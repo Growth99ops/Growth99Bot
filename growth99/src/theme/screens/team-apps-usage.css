@@ -1,1 +1,1301 @@
-/* Growth99 customization: Version 1 design for the team-apps-usage screens. */
+/* Growth99 customization: Version 1 design for the team-apps-usage screens: Team map, Published apps, Usage, the bot
+   profile and screen panels, the chat card, and the pages beside them (Files, Team files, Skill Burgers, web pages). */
+
+/* Shared pieces of the Growth99 pages (growth99/src/screens/team-apps-usage). */
+.g99-page {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 8px 8px 8px 0;
+  background: var(--color-frame);
+  color: var(--color-ink);
+  font: 400 15px/1.5 var(--font-sans);
+}
+.g99-page-card {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  background: var(--color-app);
+}
+.g99-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 28px 16px;
+}
+.g99-page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.g99-page-heading h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.g99-page-heading p {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.g99-page-body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+.g99-button,
+.g99-select {
+  display: inline-flex;
+  height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.g99-button:hover {
+  filter: brightness(1.14);
+}
+.g99-button[data-variant="primary"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.g99-select {
+  position: relative;
+  padding: 0;
+  font-weight: 400;
+}
+.g99-select select {
+  height: 100%;
+  padding: 0 34px 0 12px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+}
+.g99-select select option {
+  background: var(--color-menu);
+  color: var(--color-ink);
+}
+.g99-select svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+.g99-segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-frame);
+}
+.g99-segmented button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font: 600 14px/1.5 var(--font-sans);
+  cursor: pointer;
+}
+.g99-segmented button:hover {
+  color: var(--color-ink);
+}
+.g99-segmented button[aria-pressed="true"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: 600 13px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.g99-link:hover {
+  text-decoration: underline;
+}
+.g99-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-ink-tertiary);
+}
+.g99-dot[data-tone="working"] {
+  background: var(--color-success);
+}
+.g99-dot[data-tone="needs-you"] {
+  background: var(--color-warning);
+}
+.g99-dot[data-tone="off"] {
+  background: var(--color-danger);
+}
+.g99-chip {
+  display: inline-flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 14px;
+  background: var(--color-card);
+  color: var(--color-ink-secondary);
+  font: 600 13px var(--font-sans);
+  white-space: nowrap;
+}
+:is(.g99-page, .g99-chathead) :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Usage (growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx), over the bot list and the chat. */
+.g99-usage-host {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  background: var(--color-frame);
+}
+@media (min-width: 768px) {
+  .g99-usage-host {
+    left: 76px;
+  }
+}
+.g99-usage-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 28px 28px;
+}
+.g99-usage-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px;
+}
+.g99-usage-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--color-card);
+}
+.g99-usage-total {
+  flex: 1 1 320px;
+  gap: 10px;
+}
+.g99-usage-chart-card {
+  flex: 2 1 520px;
+}
+.g99-usage-label {
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.g99-usage-big {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.g99-usage-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-usage-change {
+  display: inline-flex;
+  height: 26px;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 55%, transparent);
+  border-radius: 13px;
+  color: var(--color-warning);
+  font-size: 13px;
+  font-weight: 600;
+}
+.g99-usage-change[data-direction="down"] {
+  border-color: color-mix(in srgb, var(--color-success) 55%, transparent);
+  color: var(--color-success);
+}
+.g99-usage-rule {
+  height: 1px;
+  margin: 6px 0;
+  background: var(--color-hairline);
+}
+.g99-usage-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.g99-usage-provider-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.g99-usage-provider-name {
+  flex-grow: 1;
+  font-weight: 600;
+}
+.g99-usage-provider-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.g99-usage-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-raised);
+}
+.g99-usage-track > div {
+  height: 100%;
+  border-radius: 3px;
+}
+.g99-usage-caption {
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-usage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.g99-usage-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.g99-usage-chart {
+  display: flex;
+  flex-grow: 1;
+  gap: 10px;
+}
+.g99-usage-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-top: -8px;
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.g99-usage-plot {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.g99-usage-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-hairline);
+  background-image: linear-gradient(var(--color-hairline) 1px, transparent 1px);
+}
+.g99-usage-bars > div {
+  min-width: 0;
+  flex: 1 1 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-accent);
+  transform-origin: bottom;
+  animation: g99-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.g99-usage-bars > div[data-current] {
+  background: var(--color-ink-tertiary);
+}
+.g99-usage-xaxis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+}
+.g99-usage-intro {
+  margin: -6px 0 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-usage-bots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.g99-usage-bot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.g99-usage-bot:hover {
+  background: var(--color-raised);
+}
+.g99-usage-bot-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.g99-usage-bot-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g99-usage-bot-state {
+  color: var(--color-warning);
+  font-size: 13px;
+}
+.g99-usage-more {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+@keyframes g99-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-usage-bars > div {
+    animation: none;
+  }
+}
+
+/* The top of the chat card (growth99/src/screens/team-apps-usage/Growth99ChatHead.tsx). Phones keep upstream's header. */
+.g99-chathead {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-chathead {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border: 1px solid var(--color-hairline);
+    border-bottom-color: var(--color-hairline);
+    border-radius: 16px 16px 0 0;
+    background: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+}
+.g99-chathead-avatar {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.g99-chathead-text {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.g99-chathead-name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g99-chathead-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.g99-chathead-status > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g99-chathead-profile {
+  display: inline-flex;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-chathead-profile:hover,
+.g99-chathead-profile[aria-expanded="true"] {
+  background: var(--color-raised);
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  /* Pages that take the place of the chat: the same rounded card on the frame as the chat. */
+  @media (min-width: 768px) {
+    main:is(:has(> header + div [data-team-canvas]), :has([data-published-apps]), :has([data-team-files]), :has([data-skill-burgers])),
+    main[data-pinned-page],
+    [data-look="app"] main:has(> [data-files-view]) {
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+    }
+    /* Team map and Apps are places of their own in the design: no bot list beside them. */
+    [data-look="app"]:has(main [data-team-canvas], main [data-published-apps]) [data-look="sidebar"] {
+      display: none;
+    }
+  }
+
+  /* Team map */
+  main:has(> header + div [data-team-canvas]) {
+    > header {
+      padding: 20px 28px 16px;
+      border: 0;
+      background: transparent;
+    }
+    > header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    > header h1 + span {
+      margin-left: 4px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+    }
+    > header p {
+      margin-top: 4px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+    }
+    > header > div:first-child > div > svg {
+      display: none;
+    }
+    > header button[aria-pressed] {
+      height: 38px;
+      gap: 8px;
+      padding: 0 4px;
+      border: 0;
+      background: transparent;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 400;
+    }
+    > header button[aria-pressed] > span[aria-hidden] {
+      width: 42px;
+      height: 26px;
+      border-radius: 13px;
+      background: var(--color-raised);
+    }
+    > header button[aria-pressed="true"] > span[aria-hidden] {
+      background: var(--color-accent);
+    }
+    > header button[aria-pressed] > span[aria-hidden] > span {
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      background: var(--color-ink-secondary);
+      box-shadow: none;
+    }
+    > header button[aria-pressed="true"] > span[aria-hidden] > span {
+      left: 19px;
+      background: #ffffff;
+      transform: none;
+    }
+    > header summary {
+      height: 38px;
+      gap: 8px;
+      padding: 0 14px;
+      border-color: var(--color-accent);
+      border-radius: 10px;
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    > header summary:hover {
+      filter: brightness(1.14);
+    }
+    > header summary svg {
+      width: 16px;
+      height: 16px;
+    }
+    > header + div {
+      border-top: 1px solid var(--color-hairline);
+      background-color: var(--color-frame);
+      background-image: radial-gradient(var(--color-hairline) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    [data-team-canvas] {
+      background: transparent;
+    }
+    [data-team-key] {
+      border-color: var(--color-hairline);
+      border-radius: 20px;
+      background: var(--color-app);
+      box-shadow: none;
+    }
+    [data-team-key] h2 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+    [data-team-key] article {
+      border-color: transparent;
+      border-radius: 14px;
+      background: var(--color-card);
+    }
+    [data-team-key] article:hover {
+      background: var(--color-raised);
+    }
+    [data-team-key] article > div {
+      border-top-color: var(--color-hairline);
+    }
+    /* The message box and the zoom control float on the canvas as pills. */
+    div:has(> input[placeholder]),
+    div:has(> textarea[placeholder]) {
+      border-radius: 27px;
+    }
+    [aria-label="Zoom out"] {
+      border-radius: 10px;
+    }
+    div:has(> [aria-label="Zoom out"]) {
+      height: 46px;
+      box-sizing: border-box;
+      align-items: center;
+      padding: 0 4px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 23px;
+      background: var(--color-card);
+    }
+    div:has(> [aria-label="Zoom out"]) button {
+      color: var(--color-ink-secondary);
+    }
+    div:has(> [aria-label="Zoom out"]) button:not([aria-label="Zoom out"], [aria-label="Zoom in"]) {
+      font-size: 13px;
+    }
+  }
+
+  /* Published apps */
+  main:has([data-published-apps]) {
+    > header {
+      padding: 20px 28px 16px;
+      border: 0;
+      background: transparent;
+    }
+    > header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    [data-published-apps] > div {
+      max-width: none;
+      gap: 14px;
+      padding: 4px 28px 36px;
+    }
+    [data-published-apps] h2 {
+      color: var(--color-ink-secondary);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    section[aria-labelledby="published-apps-title"] {
+      margin-top: 14px;
+    }
+    [data-local-apps] > ul {
+      grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    [data-local-app] {
+      overflow: hidden;
+      border-color: transparent;
+      border-radius: 16px;
+      background: var(--color-card);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    [data-local-app]:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 30px rgb(0 0 0 / 0.28);
+    }
+    [data-local-app] > div:has([data-local-app-thumb]) {
+      padding: 16px 16px 0;
+      border: 0;
+      border-radius: 16px 16px 0 0;
+      background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+    }
+    [data-local-app]:nth-child(4n + 1) > div:has([data-local-app-thumb]) {
+      background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+    }
+    [data-local-app]:nth-child(4n + 3) > div:has([data-local-app-thumb]) {
+      background: color-mix(in srgb, var(--color-success) 14%, transparent);
+    }
+    [data-local-app]:nth-child(4n + 4) > div:has([data-local-app-thumb]) {
+      background: color-mix(in srgb, var(--identity-purple, #a78bfa) 18%, transparent);
+    }
+    [data-local-app-thumb] {
+      height: 140px;
+      aspect-ratio: auto;
+      border-radius: 10px 10px 0 0;
+      background: var(--color-frame);
+    }
+    [data-local-app] > div:last-child {
+      padding: 12px 6px 12px 14px;
+    }
+    [data-local-app-name] {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    section[aria-labelledby="published-apps-title"] > section[aria-label] {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 44px 24px;
+      border: 1px dashed var(--color-hairline);
+      border-radius: 18px;
+    }
+    section[aria-labelledby="published-apps-title"] > section[aria-label] > div:first-child {
+      width: 56px;
+      height: 56px;
+      margin: 0;
+      border-radius: 16px;
+    }
+    section[aria-labelledby="published-apps-title"] > section[aria-label] h2 {
+      margin-top: 4px;
+      color: var(--color-ink);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    section[aria-labelledby="published-apps-title"] > section[aria-label] p {
+      max-width: 430px;
+      margin-top: 0;
+      font-size: 14px;
+    }
+  }
+  .g99-apps-subtitle {
+    margin: 0;
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+  }
+  /* Published apps opens from the rail on desktop; Back stays for phones. */
+  @media (min-width: 768px) {
+    main:has([data-published-apps]) > header > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 12px;
+      row-gap: 4px;
+    }
+    main:has([data-published-apps]) > header button[aria-label]:first-child {
+      display: none;
+    }
+    main:has([data-published-apps]) > header h1 {
+      grid-column: 1;
+      line-height: 1.3;
+    }
+    .g99-apps-subtitle {
+      grid-column: 1;
+    }
+    .g99-apps-ask {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+  }
+  @media (max-width: 767px) {
+    .g99-apps-subtitle {
+      flex-basis: 100%;
+      padding-left: 44px;
+    }
+    .g99-apps-ask {
+      display: none;
+    }
+  }
+}
+
+/* The chat in Simple mode, from tablet width up: a 48px band on the frame holds the open chats (thread tabs) and the
+   chat's controls, and the chat is a card under it that starts with the bot's header (Growth99ChatHead). */
+:root[data-skin="midnight"][data-chat-tabs-frame] {
+  --color-frame: #111113;
+}
+:root[data-skin="midnight"][data-chat-tabs-frame] :is([data-sidebar], [data-places-rail], [data-chathead-tabs]) {
+  --color-panel: #111113;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    &[data-chat-tabs-frame] [data-sidebar] {
+      border-image: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) {
+      margin: 0 8px 8px 0;
+      height: calc(100% - 8px);
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    main[data-look="chat"]:has(.g99-chathead)::before {
+      content: "";
+      position: absolute;
+      inset: 48px 0 0;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+      pointer-events: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"] {
+      display: flex;
+      height: 48px;
+      box-sizing: border-box;
+      align-items: center;
+      padding: 0 0 0 0;
+      border: 0;
+      background: var(--color-frame);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"]::before,
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"]::after {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-row] {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      gap: 8px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-identity] {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      align-self: stretch;
+      margin: 0;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-identity] > :not([data-thread-tabs], [data-chathead-status]) {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] {
+      margin-left: auto;
+      gap: 4px;
+      padding-right: 8px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] > button,
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] > * > button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--color-ink-secondary);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button[data-tour="computer"].text-accent {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] [data-model-pill],
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button[aria-haspopup]:has(> span + svg) {
+      width: auto;
+      height: 38px;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-card);
+      box-shadow: none;
+      color: var(--color-ink);
+      font-size: 14px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-glass-bar="top"] {
+      background: transparent;
+    }
+
+    /* The open chats, as the design's tabs. */
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] {
+      align-items: center;
+      gap: 4px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] > [role="tablist"] {
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab-indicator,
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab + .thread-tab::before {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] :is([data-thread-tabs-bot], .thread-tab) {
+      height: 36px;
+      margin: 0;
+      box-sizing: border-box;
+      padding: 0 8px 0 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] [data-thread-tabs-bot] {
+      padding: 0 12px 0 8px;
+      gap: 8px;
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] :is([data-thread-tabs-bot], .thread-tab):hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab[aria-selected="true"] {
+      border-color: var(--color-hairline);
+      background: var(--color-app);
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] [data-thread-tabs-new] {
+      width: 36px;
+      height: 36px;
+      margin: 0;
+      border-radius: 10px;
+    }
+
+    /* The conversation. */
+    main[data-look="chat"]:has(.g99-chathead) [role="log"] > .text-center:not([data-message-row]) {
+      align-self: center;
+      margin: 16px 0 4px;
+      padding: 3px 12px;
+      border-radius: 12px;
+      background: var(--color-card);
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 18px;
+    }
+  }
+
+  [data-look="user-bubble"][data-chat-bubble="simple"] {
+    padding: 11px 16px;
+  }
+  [data-look="bot-bubble"][data-chat-bubble="simple"] {
+    padding: 12px 16px;
+    background: var(--color-card);
+  }
+  [data-look="composer"] {
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+  }
+  @media (min-width: 768px) {
+    [data-look="composer"] {
+      padding: 6px 6px 6px 8px;
+    }
+    [data-look="composer"] [data-composer-row] {
+      align-items: center;
+      gap: 6px;
+    }
+    [data-look="composer"] [data-composer-row] button[aria-haspopup="menu"][aria-label],
+    [data-look="composer"] [data-composer-actions] button {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    [data-look="composer"] [data-composer-row] > div:first-of-type button > svg {
+      width: 19px;
+      height: 19px;
+    }
+    [data-look="composer"] textarea,
+    [data-look="composer"] .mention-editor-mirror {
+      font-size: 15px;
+      line-height: 24px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    [data-look="composer"] [data-call-button="composer"],
+    [data-look="composer"] button[type="submit"],
+    [data-look="composer"] [data-composer-actions] button[aria-label^="Send"] {
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+    }
+  }
+}
+
+/* The bot's profile (upstream's bot panel in Simple mode) is a page of its own in the design, from tablet width up: it
+   takes the place of the bot list and the chat, as a card on the frame, until it is closed. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    [data-look="app"]:has(aside#bot-panel[role="dialog"]) :is([data-look="sidebar"], main[data-look="chat"]) {
+      display: none;
+    }
+    [data-look="app"] aside#bot-panel[role="dialog"] {
+      position: static;
+      width: auto;
+      min-width: 0;
+      flex: 1 1 auto;
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+      box-shadow: none;
+    }
+    aside#bot-panel > div {
+      position: relative;
+    }
+    aside#bot-panel > div > div:first-child {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 2;
+      height: auto;
+      padding: 16px 20px 0;
+    }
+    aside#bot-panel > div > div:first-child > :is(button, div) > :is(span, button),
+    aside#bot-panel > div > div:first-child > button {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+    aside#bot-panel > div > div:first-child button:hover,
+    aside#bot-panel > div > div:first-child button:hover > span {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside#bot-panel > div > div:last-child {
+      padding: 28px 28px 28px;
+    }
+    aside#bot-panel > div > div:last-child > div:first-child:has([data-panel-avatar]) {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-right: 150px;
+    }
+    aside#bot-panel div:has(> [data-panel-avatar]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 20px;
+      align-items: center;
+      justify-items: start;
+      text-align: left;
+    }
+    aside#bot-panel [data-panel-avatar] {
+      grid-row: 1 / span 2;
+      border-radius: 24px;
+    }
+    aside#bot-panel [data-panel-avatar] > [data-avatar],
+    aside#bot-panel [data-panel-avatar] > [data-avatar] > :is(svg, img) {
+      width: 96px !important;
+      height: 96px !important;
+    }
+    aside#bot-panel [data-panel-name-row] {
+      align-self: end;
+      margin: 0;
+      justify-content: flex-start;
+    }
+    aside#bot-panel [data-panel-rename] {
+      padding: 0;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    aside#bot-panel [data-panel-label] {
+      align-self: start;
+      margin-top: 6px;
+      padding: 0;
+      color: var(--color-ink-secondary);
+      font-size: 15px;
+    }
+    aside#bot-panel [role="tablist"] {
+      max-width: 1100px;
+      margin: 20px auto 0;
+      justify-content: flex-start;
+      padding: 0 0 14px;
+      background: var(--color-app);
+    }
+    aside#bot-panel [role="tablist"] > div {
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-frame);
+    }
+    aside#bot-panel [role="tablist"] [data-panel-tab] {
+      height: auto;
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    aside#bot-panel [role="tablist"] [data-panel-tab][aria-selected="true"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside#bot-panel [role="tabpanel"],
+    aside#bot-panel [data-panel-page-view] {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    aside#bot-panel [data-panel-page-view] {
+      max-width: 760px;
+      padding-top: 8px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-child > h3 {
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-child > p {
+      font-size: 14px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:last-child > :is(section, div) {
+      border-radius: 18px;
+    }
+    aside#bot-panel [data-panel-tabpanel="details"] {
+      columns: 3 320px;
+      column-gap: 14px;
+    }
+    aside#bot-panel [data-panel-tabpanel] [data-panel-card] {
+      break-inside: avoid;
+      margin: 0 0 14px;
+      padding: 12px 8px;
+      border-radius: 18px;
+      background: var(--color-card);
+    }
+    aside#bot-panel [data-panel-tabpanel] [data-panel-card] > div:first-child:has(> span.truncate) {
+      margin: 6px 12px 8px;
+      color: var(--color-ink);
+      font-size: 16px;
+      font-weight: 700;
+    }
+  }
+}
+
+/* The bot's screen beside the chat (upstream ComputerPanel): its views as a segmented control on the frame, over a card. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    aside[data-computer-panel] {
+      border-left: 0;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) {
+      display: flex;
+      height: 48px;
+      box-sizing: border-box;
+      align-items: center;
+      margin: 0;
+      padding: 0 8px 0 0;
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    aside[data-computer-panel] [role="tablist"] {
+      margin: 0;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"] {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"]:hover {
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"][aria-selected="true"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] [data-computer-panel-close] {
+      display: inline-flex;
+      width: 38px;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+    aside[data-computer-panel] [data-computer-panel-close]:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] {
+      margin: 0 8px 8px 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] {
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-hairline);
+      border-radius: 0;
+      background: transparent;
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] .text-ink {
+      font-size: 14px;
+      font-weight: 400;
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] + div {
+      margin: 0;
+      border-radius: 0;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > :only-child,
+    aside[data-computer-panel] > [role="tabpanel"] > :not([data-testid="browser-switch-row"]):first-child {
+      margin: 12px;
+    }
+  }
+  [data-look="switch"][aria-checked="true"] {
+    background: var(--color-accent);
+  }
+}
+
+/* Skill Burgers, Team files, Files and pinned web pages: the same page header and spacing as Apps. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  :is(main:has([data-skill-burgers]), main:has([data-team-files]), main:has(> header > svg + h1), main[data-pinned-page]) > header {
+    padding: 20px 28px 16px;
+    border: 0;
+    background: transparent;
+  }
+  :is(main:has([data-skill-burgers]), main:has([data-team-files]), main:has(> header > svg + h1)) > header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  main:has(> header > svg + h1) > header > svg {
+    display: none;
+  }
+  :is(main:has([data-skill-burgers]), main:has([data-team-files])) > header button[aria-label]:first-child {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+  :is([data-skill-burgers], [data-team-files]) > div {
+    max-width: none;
+    padding: 4px 28px 36px;
+  }
+  main:has(> header > svg + h1) > header + div > div {
+    max-width: 760px;
+    margin: 0;
+    padding: 4px 28px 36px;
+  }
+  [data-skill-burgers] > div > section:only-child {
+    padding: 44px 24px;
+    border: 1px dashed var(--color-hairline);
+    border-radius: 18px;
+  }
+  [data-skill-burgers] > div > section:only-child h2 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  [data-skill-burgers] li,
+  [data-team-files] li {
+    border-radius: 16px;
+  }
+}
+
+/* Cards in the conversation that wait for the person (an approval, a question) are the design's "Needs you" cards. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  :is([data-look="approval-card"], [data-look="ask-card"][data-ask-card="pending"]) {
+    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+    border-radius: 16px;
+    background: var(--color-card);
+    box-shadow: none;
+  }
+  [data-look="ask-card"][data-ask-card="settled"],
+  [data-setup-card] {
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  :is([data-look="approval-card"], [data-look="ask-card"]) [data-ask-header] {
+    font-size: 14px;
+  }
+  :is([data-look="approval-card"], [data-look="ask-card"]) [data-ask-kicker] {
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+  [data-ask-choice]:not(:disabled):hover {
+    background: var(--color-raised);
+  }
+}
