@@ -15,6 +15,8 @@ import { forYouCount, inboxFixes } from "@/components/inbox/inbox-view";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
 import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
+import { Growth99UsageHost } from "../screens/team-apps-usage/Growth99UsagePage";
+import { closeGrowth99Usage, openGrowth99Usage, useGrowth99UsageOpen } from "../screens/team-apps-usage/usage-page-state";
 
 const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const SMALL = { ...ICON, width: 19, height: 19 };
@@ -87,19 +89,21 @@ export function Growth99Rail() {
   const inbox = useInboxSupport() !== "no";
   const count = useInboxCount();
   const homeOpen = useHomeOpen();
+  const usageOpen = useGrowth99UsageOpen();
   const desktop = useMediaQuery(SIDEBAR_INLINE);
-  const at: Place = homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
+  const at: Place = usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
   const go = (place: Place) => {
     if (place !== "inbox" && inboxOpen) closeInbox();
+    if (place !== "usage") closeGrowth99Usage();
     if (place === "home") return openHome();
     closeHome();
+    if (place === "usage") return openGrowth99Usage();
     switch (place) {
       case "bots": return dispatch({ type: "showChat" });
       case "inbox": return inboxOpen ? closeInbox() : openInbox();
       case "automate": return dispatch({ type: "showRoutines" });
       case "team": return dispatch({ type: "showTeamMap" });
       case "apps": return dispatch({ type: "showPublishedApps" });
-      case "usage": return dispatch({ type: "toggleAppSettings", open: true, section: "usage" });
     }
   };
   const routinesNeedYou = useAutomationsNeedYou();
@@ -119,18 +123,19 @@ export function Growth99Rail() {
       </RailItem>
       <RailItem label="Team" icon={PATHS.team} active={at === "team"} onClick={() => go("team")} />
       <RailItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
-      <RailItem label="Usage" icon={PATHS.usage} active={false} onClick={() => go("usage")} />
+      <RailItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
       <div className="g99-rail-spacer" />
       <button type="button" className="g99-rail-button" aria-label="Help" title="Help" onClick={() => void openExternalLink(HELP_CENTER_URL)}>
         <Icon d={PATHS.help} small />
       </button>
       <ThemeToggle />
-      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); dispatch({ type: "toggleAppSettings", open: true }); }}>
+      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
         <Icon d={PATHS.settings} small />
       </button>
       <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail circle /></div>
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
+      <Growth99UsageHost />
     </nav>
   );
 }
