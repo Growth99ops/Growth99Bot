@@ -127,3 +127,314 @@
     }
   }
 }
+
+/* The Growth99 rail (growth99/src/rail/Growth99Rail.tsx): the design's 76px column of places. Phones keep upstream's
+   drawer, so the rail shows from tablet width up. */
+.g99-rail {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-rail {
+    display: flex;
+    flex: 0 0 76px;
+    width: 76px;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 0;
+    box-sizing: border-box;
+    background: var(--color-frame);
+    color: var(--color-ink-secondary);
+    font-family: var(--font-sans);
+  }
+}
+.g99-rail-logo {
+  display: flex;
+  margin-bottom: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.g99-rail-logo:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.14);
+}
+.g99-rail-item {
+  position: relative;
+  display: flex;
+  width: 64px;
+  height: 54px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font: 600 11px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.g99-rail-item:hover,
+.g99-rail-button:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-rail-item[aria-current="page"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-rail-badge {
+  position: absolute;
+  top: 4px;
+  left: 36px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-frame);
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font: 700 11px/14px var(--font-sans);
+  text-align: center;
+}
+.g99-rail-dot {
+  position: absolute;
+  top: 9px;
+  left: 39px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+}
+.g99-rail-spacer {
+  flex: 1;
+}
+.g99-rail-button {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.g99-rail-account {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.g99-rail :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-rail * {
+    transition: none !important;
+  }
+}
+
+/* The top of the bot list (growth99/src/sidebar/Growth99SidebarHeader.tsx). */
+.g99-sidebar-header {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-sidebar-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 8px 4px 10px;
+    font-family: var(--font-sans);
+  }
+}
+.g99-sidebar-title {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-right: 52px;
+}
+.g99-search {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 0 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-inset);
+  color: var(--color-ink-tertiary);
+  font: 400 15px var(--font-sans);
+  text-align: left;
+  cursor: text;
+}
+.g99-search:hover {
+  color: var(--color-ink-secondary);
+}
+.g99-filters {
+  display: flex;
+  gap: 18px;
+  padding: 6px 14px 4px;
+}
+.g99-filter {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-tertiary);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-filter:hover {
+  color: var(--color-ink-secondary);
+}
+.g99-filter[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-ink);
+}
+.g99-filter-empty {
+  margin: 8px 14px 0;
+  color: var(--color-ink-tertiary);
+  font-size: 13px;
+}
+.g99-sidebar-header :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* What moved out of the bot list on desktop: Inbox, search and the account went to the rail and the list header. The
+   footer keeps upstream's cloud and storage notices; only its account row and tool links go. Phones keep everything. */
+@media (min-width: 768px) {
+  [data-look="sidebar"] {
+    [data-glass-bar="top"] {
+      position: relative;
+    }
+    [data-sidebar-top-row] {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      height: auto;
+      padding: 0;
+      z-index: 1;
+    }
+    [data-sidebar-top-row] > :not([data-sidebar-top-buttons]),
+    [data-sidebar-search-toggle],
+    [data-sidebar-rail-top] {
+      display: none;
+    }
+    [data-sidebar-top-buttons] button[aria-haspopup],
+    [data-sidebar-top-buttons] > button:last-child {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--color-ink);
+      color: var(--color-app);
+    }
+    div:has(> [data-sidebar-inbox]),
+    div:has(> input[aria-label]):has(> svg),
+    [data-sidebar-footer="simple"],
+    [data-sidebar-nav],
+    [data-sidebar-tools-fold],
+    div:has(> div > button > [data-sidebar-account]) {
+      display: none;
+    }
+    [data-sidebar-tiles] {
+      padding: 4px 0 0;
+    }
+    [data-sidebar-tile="primary"] {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 12px;
+      width: 100%;
+      height: auto;
+      padding: 9px 10px;
+      text-align: left;
+    }
+    [data-sidebar-tile="primary"] [data-avatar] {
+      width: 40px;
+      height: 40px;
+    }
+    [data-sidebar-section-line] {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-tertiary);
+    }
+  }
+}
+
+/* The Chief of Staff tile as a row, and the chat header with the bot on the left, as in the design. */
+@media (min-width: 768px) {
+  [data-look="sidebar"] {
+    [data-sidebar-tiles] {
+      justify-content: flex-start;
+      max-height: none;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    [data-sidebar-tile="primary"] > span:last-child {
+      flex: 1;
+      margin-top: 0;
+      justify-content: flex-start;
+    }
+    [data-sidebar-tile="primary"] > span:last-child > span {
+      color: var(--color-ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 20px;
+      text-align: left;
+    }
+  }
+  [data-look="chat-header"] {
+    padding: 12px 18px;
+  }
+  [data-chathead-row] {
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  [data-chathead-identity] {
+    flex: 1;
+    order: -1;
+    justify-content: flex-start;
+    justify-self: start;
+    margin: 0;
+  }
+  [data-chathead-pill] {
+    gap: 12px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-chathead-pill] [data-avatar] {
+    width: 40px;
+    height: 40px;
+  }
+  [data-chathead-pill] [data-avatar] > svg {
+    width: 40px;
+    height: 40px;
+  }
+  [data-chathead-pill] > span[dir] {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+}

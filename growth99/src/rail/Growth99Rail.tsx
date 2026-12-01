@@ -1,0 +1,127 @@
+// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then Help, the
+// theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
+// Plain English on purpose (growth99/README.md).
+import { useSyncExternalStore, type ReactNode } from "react";
+
+import { HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
+import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
+import { useTeamPeople } from "@/state/team-people";
+import { SidebarProfileMenu } from "@/components/SidebarProfileMenu";
+import { useAutomationsNeedYou } from "@/components/SidebarFooterNav";
+import { forYouCount, inboxFixes } from "@/components/inbox/inbox-view";
+
+const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const SMALL = { ...ICON, width: 19, height: 19 };
+
+function Icon({ d, small = false }: { d: string; small?: boolean }) {
+  return <svg aria-hidden="true" {...(small ? SMALL : ICON)}><path d={d} /></svg>;
+}
+
+const PATHS = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  bots: "M6 9h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z M12 9V5 M9 14h.01 M15 14h.01",
+  inbox: "M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5",
+  automate: "M13 3L5 14h6l-1 7 8-11h-6z",
+  team: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
+  apps: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+  usage: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
+  help: "M12 21a9 9 0 100-18 9 9 0 000 18z M9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5 M12 17h.01",
+  sun: "M12 17a5 5 0 100-10 5 5 0 000 10z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",
+  moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
+  settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
+};
+
+export function Growth99Logo() {
+  return (
+    <svg role="img" aria-label="Growth99 bots" width="38" height="38" viewBox="0 0 40 40">
+      <rect width="40" height="40" rx="12" fill="#7AA2FF" />
+      <path d="M20 12.5V9" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="20" cy="8" r="2.2" fill="#FFFFFF" />
+      <rect x="9" y="12.5" width="22" height="18" rx="7" fill="#FFFFFF" />
+      <circle cx="16" cy="21.5" r="2.4" fill="#0A1230" />
+      <circle cx="24" cy="21.5" r="2.4" fill="#0A1230" />
+    </svg>
+  );
+}
+
+type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage";
+
+function RailItem({ label, icon, active, onClick, children }: { label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
+  return (
+    <button type="button" className="g99-rail-item" aria-current={active ? "page" : undefined} onClick={onClick}>
+      <Icon d={icon} />
+      <span>{label}</span>
+      {children}
+    </button>
+  );
+}
+
+function useInboxCount(): number {
+  const view = useInboxView();
+  const team = useTeamPeople();
+  return forYouCount(view) + inboxFixes(team?.needsYou, view).length;
+}
+
+function ThemeToggle() {
+  const skin = useSyncExternalStore(subscribeSkin, readSkin, () => THEME_SKINS.dark);
+  const isDark = skin !== THEME_SKINS.light;
+  const label = isDark ? "Switch to light theme" : "Switch to dark theme";
+  return (
+    <button type="button" className="g99-rail-button" aria-label={label} title={label}
+      onClick={() => applySkinChoice(isDark ? THEME_SKINS.light : THEME_SKINS.dark)}>
+      <Icon d={isDark ? PATHS.sun : PATHS.moon} small />
+    </button>
+  );
+}
+
+export function Growth99Rail() {
+  const dispatch = useStoreDispatch();
+  const view = useStoreSelector((state) => state.activeView);
+  const { open: inboxOpen } = useInboxPanel();
+  const inbox = useInboxSupport() !== "no";
+  const count = useInboxCount();
+  const at: Place = inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
+  const go = (place: Place) => {
+    if (place !== "inbox" && inboxOpen) closeInbox();
+    switch (place) {
+      case "home":
+      case "bots": return dispatch({ type: "showChat" });
+      case "inbox": return inboxOpen ? closeInbox() : openInbox();
+      case "automate": return dispatch({ type: "showRoutines" });
+      case "team": return dispatch({ type: "showTeamMap" });
+      case "apps": return dispatch({ type: "showPublishedApps" });
+      case "usage": return dispatch({ type: "toggleAppSettings", open: true, section: "usage" });
+    }
+  };
+  const routinesNeedYou = useAutomationsNeedYou();
+
+  return (
+    <nav aria-label="Workspace" data-growth99-rail="" className="g99-rail">
+      <button type="button" className="g99-rail-logo" aria-label="Growth99 home" onClick={() => go("home")}><Growth99Logo /></button>
+      <RailItem label="Home" icon={PATHS.home} active={false} onClick={() => go("home")} />
+      <RailItem label="Bots" icon={PATHS.bots} active={at === "bots"} onClick={() => go("bots")} />
+      {inbox && (
+        <RailItem label="Inbox" icon={PATHS.inbox} active={at === "inbox"} onClick={() => go("inbox")}>
+          {count > 0 && <span className="g99-rail-badge" aria-label={`${count} waiting`}>{count > 99 ? "99+" : count}</span>}
+        </RailItem>
+      )}
+      <RailItem label="Automate" icon={PATHS.automate} active={at === "automate"} onClick={() => go("automate")}>
+        {routinesNeedYou && <span className="g99-rail-dot" aria-label="An automation needs you" />}
+      </RailItem>
+      <RailItem label="Team" icon={PATHS.team} active={at === "team"} onClick={() => go("team")} />
+      <RailItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
+      <RailItem label="Usage" icon={PATHS.usage} active={false} onClick={() => go("usage")} />
+      <div className="g99-rail-spacer" />
+      <button type="button" className="g99-rail-button" aria-label="Help" title="Help" onClick={() => void openExternalLink(HELP_CENTER_URL)}>
+        <Icon d={PATHS.help} small />
+      </button>
+      <ThemeToggle />
+      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => dispatch({ type: "toggleAppSettings", open: true })}>
+        <Icon d={PATHS.settings} small />
+      </button>
+      <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail circle /></div>
+    </nav>
+  );
+}
