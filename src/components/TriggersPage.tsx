@@ -27,6 +27,7 @@ import { TOOL_PAGE_TITLE, ToolPage, ToolPageActions, ToolPageHeader } from "./To
 import { UndoToast, useUndoToast } from "./UndoToast";
 import { WebhookEditor } from "./WebhookTrigger";
 import { schedulableBots, useTeamPeople } from "@/state/team-people";
+import { AutomationRows } from "../../growth99/src/screens/automations/AutomationRows"; // growth99: the fork's customizations (growth99/README.md)
 
 /** The bot filter earns its place only on a long list shared by several bots. */
 const FILTER_FROM = 9;
@@ -126,6 +127,7 @@ export function TriggersPage({ onBack, onOpenRoom }: { onBack: () => void; onOpe
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-3xl p-4 sm:p-6">
               <LimitWarnings botFilter={showFilter ? botFilter : "all"} />
+              {/* growth99: the Version 1 automation rows (growth99/README.md) */}<AutomationRows automations={listed} actions={actions} openId={openId} onOpen={setOpenId} onEdit={(automation) => setEditing({ kind: automation.kind, id: automation.id })} onSwitched={setAll.forget} />
               {state.routinesUnreadable && <div role="alert" className="mb-4 rounded-lg bg-danger/10 p-3 text-[12px] leading-relaxed text-danger" data-routines-unreadable="">{t("routines.unreadable")}</div>}
               {all.length === 0 && !state.routinesUnreadable && state.routinesLoadState !== "loading" && state.hydrated ? (
                 <section aria-label={t("automations.empty.title")} className="px-6 py-16 text-center">
