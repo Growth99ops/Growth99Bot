@@ -1,1 +1,642 @@
-/* Growth99 customization: Version 1 design for the settings screens. */
+/* Growth99 customization: Version 1 design for the settings screens. Settings opens as a page beside the rail, not as
+   a pop-up: a side list of places and pages, then a centred column of cards, each with its title inside. Everything is
+   restyled through upstream's own markers (`data-look="settings"`, `data-settings-*`, `.settings-card`, `.ui-button`),
+   so every upstream page, including ones the design does not draw, gets the same look. */
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  --g99-set-user-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0116 0'/%3E%3C/svg%3E");
+  --g99-set-browser-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 9h18M7 6.5h.01M10 6.5h.01'/%3E%3C/svg%3E");
+  --g99-set-server-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='7' rx='2'/%3E%3Crect x='3' y='13' width='18' height='7' rx='2'/%3E%3Cpath d='M7 7.5h.01M7 16.5h.01'/%3E%3C/svg%3E");
+}
+
+/* The page: it fills everything right of the rail, a card on the frame like the chat. Phones keep upstream's sheet. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) {
+    .glass-popup-frame[data-settings-sheet] {
+      left: 76px;
+      padding: 8px 8px 8px 0;
+      background: var(--color-frame);
+    }
+    .glass-popup-frame[data-settings-sheet] > .glass-scrim {
+      display: none;
+    }
+    .glass-popup-frame[data-settings-sheet] > [data-look="settings"] {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+      box-shadow: none;
+      animation: none;
+    }
+    [data-look="settings"] div:has(> [data-settings-scroll]) > button:first-child {
+      display: none;
+    }
+
+    /* The rail shows where you are: Settings, or Usage while its page is open. */
+    body:has([data-settings-sheet]) .g99-rail-item[aria-current="page"] {
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+    body:has([data-settings-sheet]) .g99-rail-button[aria-label="Settings"],
+    body:has([data-settings-page-open="usage"]) .g99-rail-item:has(+ .g99-rail-spacer) {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    body:has([data-settings-page-open="usage"]) .g99-rail-button[aria-label="Settings"] {
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+  }
+  :root[data-skin="daylight"] body:has([data-settings-sheet]):not(:has([data-settings-page-open="usage"])) .g99-rail-button[aria-label="Settings"] {
+    background: var(--color-app);
+  }
+}
+
+/* Side list of places and pages. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] nav:has([data-settings-group], [data-settings-results], [data-settings-no-match]) {
+    width: 260px;
+    border-right: 1px solid var(--color-hairline);
+    box-shadow: none;
+    font-family: var(--font-sans);
+
+    > div:first-child {
+      padding: 18px 12px 0;
+    }
+    > div:first-child > div:has(> input[data-settings-search]) {
+      height: 38px;
+      gap: 8px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--color-card);
+      color: var(--color-ink-tertiary);
+    }
+    > div:first-child > div:has(> input[data-settings-search]):focus-within {
+      outline: 2px solid var(--color-focus);
+      outline-offset: -2px;
+    }
+    > div:first-child svg {
+      width: 16px;
+      height: 16px;
+    }
+    input[data-settings-search] {
+      font-size: 14px;
+      line-height: 20px;
+    }
+    > div:nth-child(2) {
+      gap: 2px;
+      padding: 8px 12px 12px;
+    }
+    [data-settings-group] {
+      gap: 2px;
+      margin-top: 0;
+    }
+    [data-settings-group] > div {
+      gap: 2px;
+      margin-top: 2px;
+    }
+    [data-settings-group="account"]::before {
+      content: "";
+      display: block;
+      height: 1px;
+      margin: 8px 6px;
+      background: var(--color-hairline);
+    }
+    button:is([data-settings-page], [data-settings-hit], [data-settings-key-result]) {
+      height: auto;
+      min-height: 40px;
+      gap: 10px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 20px;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+    button:is([data-settings-page], [data-settings-hit], [data-settings-key-result]):hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    button[data-settings-page][aria-current="page"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    button[data-settings-page] > span:first-child {
+      width: 20px;
+    }
+    button[data-settings-page] > span:first-child > svg {
+      width: 17px;
+      height: 17px;
+      color: inherit;
+    }
+    button[data-settings-identity] > span:first-child {
+      width: 20px;
+      height: 20px;
+      border-radius: 0;
+      background: currentColor;
+      mask: var(--g99-set-server-icon) center / 17px 17px no-repeat;
+    }
+    button[data-settings-identity][data-settings-page="account"] > span:first-child {
+      mask-image: var(--g99-set-user-icon);
+    }
+    button[data-settings-identity][data-settings-page="app"] > span:first-child {
+      mask-image: var(--g99-set-browser-icon);
+    }
+    button[data-settings-identity] > span:first-child > * {
+      visibility: hidden;
+    }
+    button[data-settings-identity] > span:nth-child(2) > span:first-child {
+      color: inherit;
+      font-size: 14px;
+      font-weight: inherit;
+      line-height: 20px;
+    }
+    button[data-settings-identity] > span:nth-child(2) > span:last-child,
+    [data-settings-hit-location] {
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    [data-settings-hit-title] {
+      color: inherit;
+      font-size: 14px;
+    }
+    [data-settings-block="advanced-mode"] {
+      height: auto;
+      padding: 10px 22px 18px;
+      box-shadow: none;
+    }
+    [data-settings-block="advanced-mode"] > span {
+      color: var(--color-ink);
+      font-size: 14px;
+    }
+  }
+}
+
+/* The page column: centred, at most 760 wide, cards 14 apart. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-scroll] {
+    padding: 24px 32px 32px;
+    scrollbar-gutter: auto;
+
+    > div {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+  }
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+  font-family: var(--font-sans);
+
+  [data-settings-page-body] {
+    gap: 14px;
+  }
+
+  /* Page title: 24 bold, then one line in the secondary ink. */
+  @media (min-width: 768px) {
+    [data-settings-header] {
+      gap: 2px;
+      padding: 0 0 14px;
+    }
+  }
+  [data-settings-header] > div:has(> #settings-page-title) {
+    height: auto;
+    min-height: 32px;
+  }
+  [data-settings-header-action] {
+    padding-inline-end: 0;
+  }
+  #settings-page-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+  }
+  [data-settings-scope], [data-settings-intro] {
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  [data-settings-header]:has([data-settings-intro]) [data-settings-scope],
+  [data-settings-scope] > span:first-child:not([aria-hidden]) {
+    display: none;
+  }
+  [data-settings-scope] span {
+    color: inherit;
+  }
+  [data-settings-scope] > span[aria-hidden] {
+    width: 8px;
+    height: 8px;
+  }
+
+  /* A titled group is one card: its title inside, its rows below, parted by full hairlines. A card on its own (a
+     notice, a summary) gets the same fill. */
+  .settings-card {
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  .settings-card::after {
+    content: none;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) {
+    gap: 0;
+    padding: 18px 4px;
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  @media (max-width: 767.98px) {
+    :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) {
+      padding-inline: 0;
+    }
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) > div:first-child:not(.settings-card) {
+    gap: 2px;
+    padding-bottom: 6px;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) section > div:first-child:not(.settings-card) > h3 {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) > div:first-child:not(.settings-card) :is(h3, h4),
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card):has(> * > section:only-child > div:first-child:not(.settings-card) h3) > * > section:only-child > div:first-child h3,
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card):has(> section > div:first-child:not(.settings-card) h3) > section > div:first-child:not(.settings-card) h3 {
+    color: var(--color-ink);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) section > div:first-child:not(.settings-card) > p,
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) > div:first-child:not(.settings-card) p {
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) > p:last-child {
+    margin-top: 8px;
+    color: var(--color-ink-tertiary);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) .settings-card {
+    border-radius: 0;
+    background: transparent;
+  }
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card) .settings-card + .settings-card {
+    margin-top: 8px;
+  }
+  /* A group holding one titled card shows that card's title only, as the card's own title. */
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card):has(> * > section:only-child > div:first-child:not(.settings-card) h3) > div:first-child:not(.settings-card),
+  :is([data-settings-page-body] > section, [data-settings-page-body] > div:not(.settings-card) > section):has(.settings-card):has(> section > div:first-child:not(.settings-card) h3) > div:first-child:not(section, .settings-card) {
+    display: none;
+  }
+  [data-settings-rows] {
+    --settings-edge: var(--color-hairline);
+  }
+  [data-settings-rows] > :not([hidden]) ~ :not([hidden], .contents),
+  [data-settings-rows] > :not([hidden]) ~ .contents > :first-child,
+  [data-settings-rows] > .contents > :not([hidden]) ~ :not([hidden], .contents) {
+    background-size: calc(100% - 32px) 1px;
+    background-position: 16px 0;
+  }
+  [data-settings-slot]:empty {
+    display: none;
+  }
+
+  /* Rows: a 15 semibold title over a 13 secondary line. */
+  [data-setting-row] [id],
+  [data-settings-rows] :is(span, div)[class~="text-[14px]"][class~="text-ink"]:first-child:not(:only-child) {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  [data-setting-row] [id] + div, [data-setting-row] [id] ~ div {
+    font-size: 13px;
+    line-height: 19px;
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button) > span:nth-last-child(2) > span:first-child {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button) > span:nth-last-child(2) > span:nth-child(2) {
+    font-size: 13px;
+    line-height: 19px;
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button) > span:last-child {
+    font-size: 14px;
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button) > span:last-child > svg:last-child {
+    width: 18px;
+    height: 18px;
+    color: var(--color-ink-tertiary);
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button):hover {
+    background-color: transparent;
+  }
+  :is([data-settings-rows] > button, [data-settings-rows] > * > button, [data-settings-fold] > button):hover > span:nth-last-child(2) > span:first-child {
+    color: var(--color-accent-text);
+  }
+  [data-settings-empty] {
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+  }
+  [data-settings-slot] > span[aria-hidden]:not(:empty) {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--color-app);
+  }
+  [data-settings-tag] {
+    height: 18px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Buttons: 34 tall, 10 round, 14 semibold; secondary on the card with a hairline, primary in the accent. */
+  .ui-button {
+    height: 34px;
+    min-height: 34px;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    transition: transform 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+  }
+  .ui-button:not(.ui-button-primary) {
+    background: var(--color-card);
+    color: var(--color-ink);
+  }
+  .ui-button:not(.ui-button-primary):enabled:is(:hover, :active) {
+    background: var(--color-raised);
+  }
+  .ui-button.ui-button-primary {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  .ui-button:enabled:hover {
+    transform: translateY(-1px);
+  }
+  .ui-button.ui-button-primary:enabled:hover {
+    filter: brightness(1.1);
+  }
+  .ui-button:enabled:active {
+    transform: scale(0.97);
+  }
+  .settings-quiet {
+    height: 34px;
+    padding: 0 8px;
+    border-radius: 10px;
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .settings-quiet:enabled:hover {
+    background: var(--color-raised);
+  }
+  [data-settings-actions] > .settings-quiet {
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    color: var(--color-ink);
+    margin-inline-end: 0;
+    padding: 0 14px;
+  }
+
+  /* AI providers: a grid of tiles, ready ones first. */
+  [data-settings-block="providers"] [data-settings-rows] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 8px;
+    padding: 6px 16px 0;
+  }
+  [data-settings-block="providers"] [data-settings-rows] > * {
+    background-image: none;
+  }
+  [data-settings-block="providers"] [data-simple-engine] {
+    min-height: 0;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: var(--color-app);
+  }
+  [data-settings-block="providers"] [data-simple-engine]:has(.bg-success) {
+    order: -1;
+  }
+  [data-settings-block="providers"] [data-simple-engine] > span[aria-hidden]:first-child {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--color-card);
+  }
+  [data-settings-block="providers"] [data-simple-engine] > span:nth-child(2) > span:first-child {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  [data-settings-block="providers"] [data-simple-engine] > span:nth-child(2) > span:has(> .bg-success) {
+    color: var(--color-success);
+    font-weight: 600;
+  }
+  [data-settings-block="providers"] [data-simple-engine] .ui-button {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 12px;
+  }
+  [data-settings-block="providers"] [data-simple-engine]:not(:has(.bg-success)) > .ui-button {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  [data-settings-block="providers"] [data-settings-fold] {
+    grid-column: 1 / -1;
+  }
+  [data-settings-block="providers"] [data-settings-fold] > button {
+    padding-inline: 0;
+  }
+
+  /* Switch: 42 by 26, a 20 knob. */
+  [data-switch]:not([class*="h-4"]) {
+    width: 42px;
+    height: 26px;
+    background: var(--color-raised);
+    box-shadow: none;
+  }
+  [data-switch]:not([class*="h-4"]) > span {
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: var(--color-ink-secondary);
+    box-shadow: none;
+  }
+  [data-switch][aria-checked="true"]:not([class*="h-4"]) {
+    background: var(--color-accent);
+  }
+  [data-switch][aria-checked="true"]:not([class*="h-4"]) > span {
+    left: 19px;
+    background: #fff;
+  }
+
+  /* Choices drawn as a row of chips: the chosen one in the accent. */
+  :is([data-settings-segmented], [data-settings-control] [role="radiogroup"]) {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  :is([data-settings-segmented], [data-settings-control] [role="radiogroup"]) > button {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    background: var(--color-app);
+    box-shadow: none;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  :is([data-settings-segmented], [data-settings-control] [role="radiogroup"]) > button[aria-checked="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  /* Fields: 34 tall (a text box 40), 10 round, on the page colour with a hairline. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-settings-search]), select, textarea) {
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-app);
+    box-shadow: none;
+    color: var(--color-ink);
+    font-size: 14px;
+  }
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-settings-search]), select) {
+    min-height: 34px;
+    border-radius: 10px;
+    padding-inline: 12px;
+  }
+  textarea {
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  [data-settings-select] > select {
+    padding-inline-end: 32px;
+  }
+  :is(input, textarea)::placeholder {
+    color: var(--color-ink-tertiary);
+  }
+}
+
+/* The overview's title: the place's server mark in a 52 tile beside its name. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="overview"] [data-settings-header] {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    align-content: center;
+  }
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="overview"] [data-settings-header]::before {
+    content: "";
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    align-self: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--color-card);
+  }
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="overview"] [data-settings-header]::after {
+    content: "";
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    align-self: center;
+    justify-self: center;
+    width: 24px;
+    height: 24px;
+    background: var(--color-accent-text);
+    mask: var(--g99-set-server-icon) center / contain no-repeat;
+  }
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="overview"] [data-settings-header] > * {
+    grid-column: 2;
+  }
+}
+
+/* Cards and sections rise in, one after another, as in the design. */
+@keyframes g99-settings-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] > * {
+  animation: g99-settings-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] > :nth-child(2) { animation-delay: 70ms; }
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] > :nth-child(3) { animation-delay: 140ms; }
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] > :nth-child(n + 4) { animation-delay: 210ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Settings → People → Department access (growth99/src/DepartmentAccessCard.tsx): rows like every other card. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-growth99="department-access"] {
+  h4 {
+    color: var(--color-ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  p {
+    font-size: 13px;
+    line-height: 19px;
+  }
+  ul:has(> li[data-department]) {
+    border: 0;
+    border-radius: 0;
+  }
+  li[data-department] {
+    padding: 12px 0;
+    border-color: var(--color-hairline);
+  }
+  li[data-department] > div:first-child > span:first-child {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  li[data-department] > div:first-child > span:nth-child(2) {
+    font-size: 13px;
+  }
+  li[data-department] label {
+    font-size: 14px;
+  }
+  [data-role] {
+    padding: 12px 14px;
+    border-color: var(--color-hairline);
+    border-radius: 12px;
+    background: var(--color-app);
+  }
+  [data-role] > div:first-child > input {
+    min-height: 0;
+    padding-inline: 4px;
+    border-color: transparent;
+    background: transparent;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [data-role] li {
+    padding-block: 3px;
+    background: var(--color-raised);
+    font-size: 13px;
+  }
+}

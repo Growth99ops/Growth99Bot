@@ -23,6 +23,8 @@ import { SettingsShellContext, type SettingsShell, type SettingsSub } from "./se
 import { SettingsNav, hitLabel, pageLabel } from "./SettingsNav";
 import { SettingsPageHeader } from "./SettingsPageHeader";
 import { SettingsSkeletonCard, SettingsUnreachable } from "./SettingsStates";
+// growth99: the fork's customizations (growth99/README.md).
+import { SettingsBesideRail } from "../../../growth99/src/screens/settings/SettingsBesideRail";
 
 const NARROW = "(max-width: 767.98px)";
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -169,6 +171,7 @@ export function SettingsWindow() {
             data-settings-page-open={target.page} data-settings-advanced={ctx.advanced ? "" : undefined}
             className="glass-surface glass-popup animate-pop-in relative flex flex-col overflow-hidden text-ink">
             <span id="app-settings-title" className="sr-only">{t("settings.title")}</span>
+            {/* growth99: the rail's places close Settings */}<SettingsBesideRail />
             {narrow && (
               <div className="flex shrink-0 flex-col">
                 <span aria-hidden="true" className="mx-auto mt-2 h-1 w-8 rounded-full bg-ink/15" />
