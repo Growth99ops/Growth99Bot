@@ -5,12 +5,16 @@ import { useSyncExternalStore, type ReactNode } from "react";
 
 import { HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
+import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
 import { useTeamPeople } from "@/state/team-people";
 import { SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { useAutomationsNeedYou } from "@/components/SidebarFooterNav";
 import { forYouCount, inboxFixes } from "@/components/inbox/inbox-view";
+import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
+import { Growth99Home } from "../screens/inbox-home/Growth99Home";
+import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
 
 const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const SMALL = { ...ICON, width: 19, height: 19 };
@@ -82,11 +86,14 @@ export function Growth99Rail() {
   const { open: inboxOpen } = useInboxPanel();
   const inbox = useInboxSupport() !== "no";
   const count = useInboxCount();
-  const at: Place = inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
+  const homeOpen = useHomeOpen();
+  const desktop = useMediaQuery(SIDEBAR_INLINE);
+  const at: Place = homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
   const go = (place: Place) => {
     if (place !== "inbox" && inboxOpen) closeInbox();
+    if (place === "home") return openHome();
+    closeHome();
     switch (place) {
-      case "home":
       case "bots": return dispatch({ type: "showChat" });
       case "inbox": return inboxOpen ? closeInbox() : openInbox();
       case "automate": return dispatch({ type: "showRoutines" });
@@ -100,7 +107,7 @@ export function Growth99Rail() {
   return (
     <nav aria-label="Workspace" data-growth99-rail="" className="g99-rail">
       <button type="button" className="g99-rail-logo" aria-label="Growth99 home" onClick={() => go("home")}><Growth99Logo /></button>
-      <RailItem label="Home" icon={PATHS.home} active={false} onClick={() => go("home")} />
+      <RailItem label="Home" icon={PATHS.home} active={at === "home"} onClick={() => go("home")} />
       <RailItem label="Bots" icon={PATHS.bots} active={at === "bots"} onClick={() => go("bots")} />
       {inbox && (
         <RailItem label="Inbox" icon={PATHS.inbox} active={at === "inbox"} onClick={() => go("inbox")}>
@@ -118,10 +125,12 @@ export function Growth99Rail() {
         <Icon d={PATHS.help} small />
       </button>
       <ThemeToggle />
-      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => dispatch({ type: "toggleAppSettings", open: true })}>
+      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); dispatch({ type: "toggleAppSettings", open: true }); }}>
         <Icon d={PATHS.settings} small />
       </button>
       <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail circle /></div>
+      {homeOpen && <Growth99Home />}
+      {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
     </nav>
   );
 }
