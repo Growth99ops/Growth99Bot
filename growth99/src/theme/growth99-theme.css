@@ -4,6 +4,12 @@
    `[data-skin]` blocks, and this file loads after upstream's styles.css. A few shades are a step darker or lighter than
    the design's so every text colour clears 4.5:1 on every surface it sits on, hover included. */
 
+@import "./screens/inbox-home.css";
+@import "./screens/automations.css";
+@import "./screens/team-apps-usage.css";
+@import "./screens/settings.css";
+
+
 :root[data-skin="midnight"] {
   --code-color-scheme: dark;
   --color-app: #1b1b1e;
