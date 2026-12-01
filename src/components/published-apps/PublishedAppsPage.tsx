@@ -14,7 +14,7 @@ import { PublishedAppCard, type DeleteProblem } from "./PublishedAppCard";
 import { chatOfApp, LocalAppsSection, openAppWindow, SECTION_TITLE } from "./LocalAppsSection";
 import { LocalAppView } from "./LocalAppView";
 import { openLocalApp, useLocalApps, useOpenLocalApp } from "@/lib/local-apps";
-import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select"; import { Growth99AppsHeader } from "../../../growth99/src/screens/team-apps-usage/Growth99AppsHeader"; // growth99: subtitle and Ask button
 
 const DELETE_PROBLEMS: Record<PublishedAppDeleteRefusal, LocaleKey> = {
   gone: "publishedApps.delete.failed", failed: "publishedApps.delete.failed", forbidden: "publishedApps.delete.forbidden",
@@ -101,7 +101,7 @@ function AppsList() {
   return (
     <ToolPage label={t("publishedApps.title")}>
       <ToolPageHeader backLabel={t("automations.back")} onBack={() => dispatch({ type: "showChat" })} backRef={back}>
-        <h1 className={TOOL_PAGE_TITLE}>{t("publishedApps.title")}</h1>
+        <h1 className={TOOL_PAGE_TITLE}>{t("publishedApps.title")}</h1>{/* growth99: subtitle and Ask button */}<Growth99AppsHeader />
       </ToolPageHeader>
       <div className="min-h-0 flex-1 overflow-y-auto" data-published-apps={apps ? apps.length : "loading"}>
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 p-4 sm:p-6">
