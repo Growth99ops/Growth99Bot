@@ -1,4 +1,5 @@
-// A real server, an admin and two members: DevOps and Infra see only their own department's bots.
+// A real server, an admin and two members: DevOps and Infra see only their own department's bots, and everyone reads the
+// title an admin set.
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -122,10 +123,19 @@ posixOnly("Growth99 department access, end to end", () => {
     expect(await botNames(ANA)).toEqual(expect.arrayContaining(["Helper", "Netbot"]));
   });
 
+  it("lets admins set the title that everyone reads", async () => {
+    expect((await api("GET", "/api/growth99/branding", undefined, ANA)).body).toEqual({ title: null });
+    expect((await api("PUT", "/api/growth99/branding", { title: "Growth99 Bots" }, ANA)).status).toBe(403);
+    expect((await api("PUT", "/api/growth99/branding", { title: "  Growth99   Bots " })).body).toEqual({ title: "Growth99 Bots" });
+    expect((await api("GET", "/api/growth99/branding", undefined, RAJ)).body).toEqual({ title: "Growth99 Bots" });
+    expect((await api("PUT", "/api/growth99/branding", { title: "x".repeat(61) })).status).toBe(400);
+  });
+
   it("records each change in the admin activity log", async () => {
     const activity = await api("GET", "/api/admin-activity");
     const actions = JSON.stringify(activity.body);
     expect(actions).toContain("department-access.role.create");
     expect(actions).toContain("department-access.department.update");
+    expect(actions).toContain("branding.title.update");
   });
 });

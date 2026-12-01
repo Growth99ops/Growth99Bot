@@ -78,6 +78,27 @@ HTTP API (admin session, or the owner on the server's own machine):
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
 the HTTP API) and `growth99/src/DepartmentAccessCard.tsx` (the settings card).
 
+### Custom title
+
+Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone
+on the server sees it the next time they open the app; empty goes back to the default ("MausBot"). An unread count
+still shows in front of it. It changes the tab only: the name of an installed web app comes from a fixed file, and the
+name inside the app's own text is unchanged.
+
+- Saved in `<data dir>/growth99/branding.json`. A missing or damaged file falls back to the default.
+- `GET /api/growth99/branding` (any signed-in person) and `PUT /api/growth99/branding` with `{ "title": "…" | null }`
+  (admins). Each change is a `branding.title.update` row in Settings → Activity.
+- Code: `growth99/server/branding/branding.ts`, `growth99/src/custom-title.ts` (applied at start, after upstream's
+  brand) and `growth99/src/TitleSettingRow.tsx`.
+
+### Switching accounts when a limit is reached: not built, on purpose
+
+Upstream already moves a conversation to **another AI** when its AI reaches a usage limit, and to a **pay-per-use API
+key** on the same AI. Set the order in Settings → AI (backups and Automatic recovery). See "When an engine runs out" in
+[docs/self-hosting.md](../docs/self-hosting.md). Upstream deliberately refuses to rotate between several sign-ins of
+the same subscription (Claude, ChatGPT, Gemini, Antigravity…) to get past a limit (`limitBackupAllowed` in
+`server/limit-failover.ts`), because that breaks the providers' terms and can get the accounts closed. Do not add it.
+
 ### Using bots from your own application (Bot API)
 
 Nothing to add here: upstream already has a per-bot HTTP API, documented in [docs/bot-api.md](../docs/bot-api.md).

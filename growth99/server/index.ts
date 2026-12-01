@@ -1,6 +1,7 @@
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
+import { createBrandingRoutes } from "./branding/branding.ts";
 import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
 import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
 
@@ -30,5 +31,6 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
     people: deps.people,
     record: deps.record,
   }));
+  deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   return { departmentAccess, close: () => departmentAccess?.close() };
 }
