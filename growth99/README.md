@@ -78,6 +78,26 @@ HTTP API (admin session, or the owner on the server's own machine):
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
 the HTTP API) and `growth99/src/DepartmentAccessCard.tsx` (the settings card).
 
+### Look and feel (Growth99 theme)
+
+The Growth99 design (design canvas "Growth99 OpenBot revamp") restyles upstream's two default skins: **Midnight** is
+the Growth99 dark look and **Daylight** the light one, and "Follow system" switches between them. Upstream's other
+skins (Settings → Appearance → Theme) are untouched.
+
+- `growth99/src/theme/growth99-theme.css`, loaded once after upstream's `styles.css` (hook in `src/main.tsx`).
+- Colours, the Inter font and corner radii go through upstream's own CSS variables (`--color-app`, `--color-panel`,
+  `--color-raised`, `--color-ink*`, `--color-accent*`, `--radius-*`, `--font-sans`…), which every component reads.
+- Shapes and the layout touches (the chat as a rounded, bordered card on the frame, bubble corners, the composer, bot
+  rows) use upstream's `data-look` attributes, which upstream marks for theming. No upstream component is edited.
+- Every text colour clears 4.5:1 on each surface it sits on; a few shades differ slightly from the design for that.
+- After an upstream merge, open the app in both themes. If upstream renames a variable or a `data-look` value, update
+  the stylesheet; nothing else breaks, the app only falls back to upstream's look for that part.
+
+Not done yet: the design's structural changes (the labelled icon rail on the left, the search and filters at the top of
+the bot list, the chat header's status line, and the redesigned Inbox, Automations, Team map, Apps, Home, Usage, Bot
+profile, Templates and Settings pages). Each needs new components; build them in `growth99/src/` and mount them with
+a hook, one screen at a time.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

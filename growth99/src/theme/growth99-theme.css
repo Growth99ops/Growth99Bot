@@ -1,0 +1,129 @@
+/* Growth99 customization: the Growth99 look (design canvas "Growth99 OpenBot revamp").
+   Restyles upstream's two default skins, Midnight (dark) and Daylight (light), through the same CSS variables every
+   upstream component already reads, so no upstream component is edited. `:root[data-skin]` outranks upstream's
+   `[data-skin]` blocks, and this file loads after upstream's styles.css. A few shades are a step darker or lighter than
+   the design's so every text colour clears 4.5:1 on every surface it sits on, hover included. */
+
+:root[data-skin="midnight"] {
+  --code-color-scheme: dark;
+  --color-app: #1b1b1e;
+  --color-panel: #111113;
+  --color-frame: #111113;
+  --color-raised: #2d2d33;
+  --color-raised-hover: #313137;
+  --color-composer: #242428;
+  --color-composer-ring: #303036;
+  --color-card: #242428;
+  --color-menu: #1b1b1e;
+  --color-menu-hover: #f3f3f50f;
+  --color-menu-active: #f3f3f517;
+  --color-inset: #242428;
+  --color-control: #2d2d33;
+  --color-hairline: #303036;
+  --color-edge: #f3f3f512;
+  --color-ink: #f3f3f5;
+  --color-ink-secondary: #b4b4bb;
+  --color-ink-tertiary: #9e9ea6;
+  --color-accent: #7aa2ff;
+  --color-accent-border: #7aa2ff;
+  --color-accent-text: #7aa2ff;
+  --color-focus: #7aa2ff;
+  --color-accent-ink: #0a1230;
+  --color-bubble-user: #2b4fbf;
+  --color-bubble-user-ink: #ffffff;
+  --color-success: #3dd6a3;
+  --color-success-ink: #06291d;
+  --color-danger: #ff8a80;
+  --color-danger-ink: #2a0a06;
+  --color-warning: #ffb84d;
+  --color-scrollbar: #3a3a41;
+  --identity-blue: #5b8cff;
+  --identity-purple: #a78bfa;
+  --identity-cyan: #4cc9f0;
+  --identity-pink: #ff6fb5;
+  --identity-coral: #ff7a59;
+  --identity-yellow: #ffb84d;
+  --identity-teal: #3dd6a3;
+}
+
+:root[data-skin="daylight"] {
+  --code-color-scheme: light;
+  --color-app: #ffffff;
+  --color-panel: #eef0f4;
+  --color-frame: #eef0f4;
+  --color-raised: #e3e6ec;
+  --color-raised-hover: #dde0e7;
+  --color-composer: #ffffff;
+  --color-composer-ring: #d9dce3;
+  --color-card: #f1f2f5;
+  --color-menu: #ffffff;
+  --color-menu-hover: #16171a0d;
+  --color-menu-active: #16171a14;
+  --color-inset: #ffffff;
+  --color-control: #e3e6ec;
+  --color-hairline: #d9dce3;
+  --color-edge: #16171a14;
+  --color-ink: #16171a;
+  --color-ink-secondary: #4b4f58;
+  --color-ink-tertiary: #50555f;
+  --color-accent: #2a53c9;
+  --color-accent-border: #2a53c9;
+  --color-accent-text: #2a53c9;
+  --color-focus: #2a53c9;
+  --color-accent-ink: #ffffff;
+  --color-bubble-user: #2f5bd8;
+  --color-bubble-user-ink: #ffffff;
+  --color-success: #08643f;
+  --color-success-ink: #ffffff;
+  --color-danger: #a42a20;
+  --color-danger-ink: #ffffff;
+  --color-warning: #824500;
+  --color-scrollbar: #c9cdd6;
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-normal: 400;
+  --tracking-ui: 0;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 18px;
+  --radius-4xl: 22px;
+}
+
+/* Shapes and layout from the design, on the hooks upstream marks for theming (`data-look`). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  [data-look="app"] {
+    background: var(--color-frame);
+  }
+  [data-look="sidebar"] {
+    border-right-color: transparent;
+  }
+  [data-look="sidebar-bot"] {
+    border-radius: 12px;
+  }
+  [data-look="composer"] {
+    border-radius: 22px;
+  }
+  [data-look="user-bubble"] {
+    border-radius: 18px 18px 6px 18px;
+  }
+  [data-look="bot-bubble"] {
+    border-radius: 18px 18px 18px 6px;
+  }
+  [data-look="chat-header"] {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  @media (min-width: 768px) {
+    main[data-look="chat"] {
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+  }
+}

@@ -24,6 +24,8 @@ import { signInGateShown } from "./lib/sign-in-gate";
 import { startDesktopLaunchMarks } from "./lib/launch-marks";
 import { serverFetch } from "./lib/relay-server";
 import "./styles.css";
+// growth99: the Growth99 look, over upstream's default skins (growth99/README.md).
+import "../growth99/src/theme/growth99-theme.css";
 
 // Before first paint; settleInterfaceMode must run before applySkin writes omb-skin.
 settleInterfaceMode();
