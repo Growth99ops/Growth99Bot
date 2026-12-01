@@ -1,1 +1,1015 @@
 /* Growth99 customization: Version 1 design for the automations screens. */
+
+/* The page: a rounded card on the frame, the design's header, no bot list beside it (the rail opens the bots). */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) {
+    [data-look="app"]:has(main [data-tour="automations-page"]) aside[data-look="sidebar"] {
+      display: none;
+    }
+    main:has(> header [data-tour="automations-page"]) {
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    main:has(> header [data-tour="automations-page"]) > header {
+      padding: 20px 28px 16px;
+      border-bottom: 0;
+      background: transparent;
+    }
+    main:has(> header [data-tour="automations-page"]) > header > div {
+      gap: 12px;
+    }
+    main:has(> header [data-tour="automations-page"]) > header > div > button:first-child {
+      display: none;
+    }
+  }
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) main:has(> header [data-tour="automations-page"]) {
+  & h1[data-tour="automations-page"] {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  & h1[data-tour="automations-page"]::after {
+    content: "Jobs your bots run on a schedule" / "";
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.5;
+    color: var(--color-ink-secondary);
+  }
+
+  & > header > div > div:last-child {
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  & > header select[data-look="select"] {
+    height: 38px;
+    padding: 0 34px 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    color: var(--color-ink);
+    font-size: 14px;
+  }
+  & > header [data-automations-set-all],
+  & > header button:has(> svg.lucide-plus):last-child {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 8px;
+  }
+  & > header [data-automations-set-all] {
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    color: var(--color-ink);
+  }
+  & > header [data-automations-set-all]:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  & > header [data-automations-set-all] svg {
+    width: 16px;
+    height: 16px;
+  }
+  & > header [role="group"] {
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    background: var(--color-frame);
+  }
+  & > header [role="group"] > button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  & > header [role="group"] > button[aria-pressed="false"] {
+    color: var(--color-ink-secondary);
+  }
+  & > header [role="group"] > button[aria-pressed="true"] {
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+}
+
+:root[data-skin="daylight"] main:has(> header [data-tour="automations-page"]) > header [role="group"] > button[aria-pressed="true"],
+:root[data-skin="daylight"] main:has(> header [data-tour="automations-page"]) div:has(> div > div > [role="grid"]) > div:first-child > [role="group"] > button[aria-pressed="true"] {
+  background: var(--color-app);
+}
+
+/* The list body: full width, the design's gutters. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) div:has(> [data-g99-automation-rows]) {
+    max-width: none;
+    padding: 0 20px 24px;
+  }
+}
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-g99-automation-rows] ~ ul:has(> li[data-automation]) {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-g99-automation-rows] {
+    display: none;
+  }
+}
+
+/* growth99/src/screens/automations/AutomationRows.tsx */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-auto-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  & .g99-auto-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 33%, transparent);
+    font-size: 14px;
+    color: var(--color-ink);
+  }
+  & .g99-auto-banner-dot {
+    position: relative;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-warning);
+    flex-shrink: 0;
+  }
+  & .g99-auto-banner-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    animation: g99-auto-ring 1.8s ease-out infinite;
+  }
+  & .g99-auto-banner-text {
+    flex: 1 1 300px;
+  }
+  & .g99-auto-banner-text > span {
+    color: var(--color-ink-secondary);
+  }
+
+  & .g99-auto-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--color-card);
+    animation: g99-auto-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  & .g99-auto-row[aria-current="true"] {
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+  & .g99-auto-avatar-gone {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--color-raised);
+    flex-shrink: 0;
+  }
+  & .g99-auto-main {
+    flex: 3 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  & .g99-auto-main h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    min-width: 0;
+  }
+  & .g99-auto-main h3 button {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    color: var(--color-ink);
+  }
+  & .g99-auto-main h3 button:hover {
+    color: var(--color-accent-text);
+  }
+  & .g99-auto-main p,
+  & .g99-auto-when,
+  & .g99-auto-line {
+    font-size: 13px;
+    color: var(--color-ink-secondary);
+  }
+  & .g99-auto-main p,
+  & .g99-auto-line,
+  & .g99-auto-last {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .g99-auto-when {
+    flex: 1 1 170px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .g99-auto-when svg {
+    flex-shrink: 0;
+    color: var(--color-ink-tertiary);
+  }
+  & .g99-auto-status {
+    flex: 3 1 260px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  & .g99-auto-reason {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-warning);
+  }
+  & .g99-auto-last {
+    font-size: 13px;
+    color: var(--color-ink-tertiary);
+  }
+  & .g99-auto-last-when,
+  & .g99-auto-error {
+    color: var(--color-danger);
+  }
+  & .g99-auto-error {
+    font-size: 12px;
+  }
+  & .g99-auto-fix {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  & .g99-auto-fix > button {
+    height: 34px;
+    min-width: 116px;
+    padding: 0 14px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: transparent;
+    color: var(--color-warning);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 53%, transparent);
+  }
+  & .g99-auto-fix > button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+  }
+  & .g99-auto-fix > button.g99-auto-run,
+  & .g99-auto-fix > button[data-automation-cancel-run] {
+    color: var(--color-ink);
+    border-color: var(--color-hairline);
+  }
+  & .g99-auto-fix > button.g99-auto-run:hover:not(:disabled),
+  & .g99-auto-fix > button[data-automation-cancel-run]:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  & .g99-auto-fix > button:disabled {
+    opacity: 0.5;
+  }
+  & .g99-auto-switch {
+    width: 42px;
+    height: 26px;
+  }
+  & .g99-auto-switch > span {
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+  }
+  & .g99-auto-switch[aria-checked="true"] > span {
+    left: 19px;
+  }
+  & .g99-auto-switch-gap {
+    width: 42px;
+    flex-shrink: 0;
+  }
+  & .g99-auto-more {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--color-ink-secondary);
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  & .g99-auto-more:hover {
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-auto-rows {
+  container-type: inline-size;
+}
+@container (max-width: 1060px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-auto-rows {
+    & .g99-auto-main {
+      flex-basis: 200px;
+    }
+    & .g99-auto-when {
+      flex-basis: 130px;
+    }
+    & .g99-auto-status {
+      flex-basis: 200px;
+    }
+  }
+}
+
+@keyframes g99-auto-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes g99-auto-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-auto-rows .g99-auto-row,
+  .g99-auto-rows .g99-auto-banner-dot::after {
+    animation: none;
+  }
+}
+
+/* The calendar (upstream AutomationsCalendar): the month and bots on the left, the week's own toolbar above the grid. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) main:has(> header [data-tour="automations-page"]) div:has(> div > div > [role="grid"]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  border-top: 1px solid var(--color-hairline);
+
+  & > div:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 6px;
+    padding: 14px 18px 10px;
+    border-bottom: 0;
+  }
+  & > div:first-child > button[aria-label] {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & > div:first-child > button[aria-label] svg {
+    width: 19px;
+    height: 19px;
+  }
+  & > div:first-child > [aria-live] {
+    margin-right: 6px;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  & > div:first-child > button:not([aria-label]) {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & > div:first-child > [role="group"] {
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 10px;
+    background: var(--color-frame);
+  }
+  & > div:first-child > [role="group"] > button {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  & > div:first-child > [role="group"] > button[aria-pressed="true"] {
+    background: var(--color-raised);
+    color: var(--color-ink);
+  }
+
+  & > div:nth-child(2) {
+    display: contents;
+  }
+  & > div:nth-child(2) > div:first-child:not(:has([role="grid"])) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-height: 0;
+  }
+  & > div:nth-child(2) > div:has(> [role="grid"]) {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0 18px 18px;
+    border: 0;
+    background: transparent;
+  }
+  & > div:nth-child(2) > div:last-child:not(:has([role="grid"])) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  /* Month and bots */
+  & aside:has(> section) {
+    width: 270px;
+    padding: 4px;
+    background: transparent;
+    border-right: 1px solid var(--color-hairline);
+  }
+  & aside:has(> section) > section:first-child > div:first-child > div:first-child {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  & aside:has(> section) > section:first-child > div:first-child button {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  & aside:has(> section) > section:first-child > div:nth-child(2) > * {
+    height: 28px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-tertiary);
+  }
+  & aside:has(> section) > section:first-child > div:nth-child(3) > button {
+    height: 30px;
+  }
+  & aside:has(> section) > section:first-child > div:nth-child(3) > button > span {
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+  & aside:has(> section) > div:has(+ section) {
+    display: none;
+  }
+  & aside:has(> section) > section:last-child > div:first-child > div {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-tertiary);
+  }
+  & aside:has(> section) > section:last-child > div:first-child > div > svg {
+    display: none;
+  }
+  & aside:has(> section) > section:last-child > div:first-child > span {
+    font-size: 12px;
+    padding: 1px 8px;
+    background: var(--color-card);
+  }
+  & aside:has(> section) input[type="search"] {
+    height: 36px;
+    border-radius: 10px;
+    border-color: var(--color-hairline);
+    background: var(--color-card);
+    font-size: 14px;
+  }
+  & aside:has(> section) [role="listitem"] {
+    gap: 10px;
+    padding: 5px 6px;
+    border-radius: 10px;
+  }
+  & aside:has(> section) [role="listitem"]:hover {
+    background: var(--color-raised);
+  }
+  & aside:has(> section) [role="listitem"] > svg:first-child {
+    display: none;
+  }
+  & aside:has(> section) [role="listitem"] > div > div:first-child {
+    font-size: 14px;
+    font-weight: 400;
+  }
+  & aside:has(> section) [role="listitem"] > div > div:last-child {
+    font-size: 12px;
+  }
+  & aside:has(> section) > section:last-child > p {
+    font-size: 13px;
+    color: var(--color-ink-tertiary);
+  }
+
+  /* Week grid */
+  & div:has(> [role="grid"]) > div:first-child {
+    background: var(--color-app);
+  }
+  & div:has(> [role="grid"]) > div:first-child > div {
+    height: 40px;
+    padding: 0;
+    border-right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  & div:has(> [role="grid"]) > div:first-child > div:first-child {
+    justify-content: flex-end;
+    padding-right: 8px;
+    font-size: 11px;
+    letter-spacing: 0;
+    color: var(--color-ink-tertiary);
+  }
+  & [role="columnheader"] > div:first-child {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: capitalize;
+    color: var(--color-ink-tertiary);
+  }
+  & [role="columnheader"]:has(> div:last-child.bg-accent) > div:first-child {
+    color: var(--color-ink);
+  }
+  & [role="columnheader"] > div:last-child {
+    margin: 0;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & [role="columnheader"] > div:last-child.bg-accent {
+    font-weight: 700;
+  }
+  & [role="grid"] > div:first-child > div {
+    font-size: 12px;
+    color: var(--color-ink-tertiary);
+  }
+  & [role="grid"] > [role="gridcell"] {
+    border-left: 1px solid var(--color-hairline);
+    border-right: 0;
+  }
+  & [role="grid"] button[aria-pressed] {
+    border-width: 0 0 0 3px;
+    border-radius: 8px;
+    color: var(--color-ink) !important;
+  }
+  & [role="grid"] button[aria-pressed] .text-\[11px\] {
+    font-size: 12px;
+  }
+  & [role="grid"] button[aria-pressed] .text-\[10px\] {
+    font-size: 12px;
+    opacity: 1;
+    color: var(--color-ink-secondary);
+  }
+}
+
+/* Dialogs on the page: + New ("What should happen?"), "Set it up yourself" and the editors. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) main:has(> header [data-tour="automations-page"]) {
+  & div:has(> [role="dialog"][aria-modal="true"]) {
+    background: rgba(8, 8, 10, 0.72);
+    backdrop-filter: none;
+  }
+  & [role="dialog"][aria-modal="true"] {
+    background: var(--color-app);
+    border: 1px solid var(--color-hairline);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+    animation: g99-auto-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  & [role="dialog"][aria-modal="true"] > div:first-child.sticky {
+    background: var(--color-app);
+  }
+
+  /* + New */
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > * {
+    margin-top: 0;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > div:first-child {
+    align-items: center;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) h2 {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > div:first-child > button {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > div:first-child > button svg {
+    width: 19px;
+    height: 19px;
+  }
+  & [role="dialog"] > textarea {
+    min-height: 120px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-frame);
+    font-size: 15px;
+  }
+  & [role="dialog"] > textarea:focus {
+    border-color: var(--color-accent);
+  }
+  & [role="dialog"] > label:has(select) {
+    gap: 12px;
+    font-size: 14px;
+  }
+  & [role="dialog"] > label select[data-look="select"] {
+    height: 44px;
+    padding: 0 34px 0 16px;
+    border-radius: 22px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > div:last-child {
+    padding-top: 16px;
+    border-top: 1px solid var(--color-hairline);
+  }
+  & [role="dialog"]:has(> textarea) > div:last-child > button:first-child {
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-accent-text);
+  }
+  & [role="dialog"]:has(> textarea) > div:last-child > button:first-child:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+  & [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"])) > div:last-child > button:last-child {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 10px;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & [role="dialog"] [role="radiogroup"] > button {
+    min-height: 52px;
+    border-radius: 14px;
+    font-size: 15px;
+    background: var(--color-card);
+    border-color: var(--color-hairline);
+  }
+  & [role="dialog"] [role="radiogroup"] > button[aria-checked="true"] {
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 12%, var(--color-card));
+    color: var(--color-ink);
+  }
+}
+:root[data-skin="daylight"] main:has(> header [data-tour="automations-page"]) {
+  & div:has(> [role="dialog"][aria-modal="true"]) {
+    background: rgba(22, 26, 38, 0.45);
+  }
+  & [role="dialog"][aria-modal="true"] {
+    box-shadow: 0 24px 60px rgba(30, 40, 70, 0.16);
+  }
+}
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main:has(> header [data-tour="automations-page"]) div:has(> [role="dialog"]:is(:has(> textarea), :has(> [role="radiogroup"]))) {
+    padding-top: 130px;
+  }
+}
+
+/* The side panel of one automation (upstream AutomationPanel): status, address, recent runs, actions. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) aside:has(> div > [data-automation-status]) {
+  background: var(--color-app);
+  border-left: 1px solid var(--color-hairline);
+
+  & > div:first-child {
+    padding: 20px 20px 16px;
+    border-bottom-color: var(--color-hairline);
+  }
+  & > div:first-child h2 {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  & > div:first-child p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  & > div:first-child > button {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & > div:nth-child(2) {
+    padding: 16px 20px;
+  }
+  & [data-automation-status] {
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--color-card);
+    font-size: 14px;
+  }
+  & [data-automation-status="needs-you"] {
+    background: color-mix(in srgb, var(--color-warning) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 33%, transparent);
+  }
+  & [data-automation-status] > span:first-of-type {
+    font-weight: 600;
+  }
+  & [data-automation-status] > button {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--color-warning) 53%, transparent);
+  }
+  & [data-automation-status] > button[data-automation-cancel-run] {
+    border-color: var(--color-hairline);
+  }
+  & [data-testid="automation-instructions"] {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--color-ink-secondary);
+  }
+  & section > h3 {
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink-tertiary);
+  }
+  & section > ul > li > button {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--color-card);
+    align-items: center;
+  }
+  & section > ul > li > button:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  & section.rounded-xl {
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--color-card);
+  }
+  & section.rounded-xl > h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  & > div:last-child {
+    padding: 14px 20px 18px;
+    border-top-color: var(--color-hairline);
+  }
+  & > div:last-child > button {
+    height: 38px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & > div:last-child > button.border {
+    border-color: var(--color-hairline);
+    background: var(--color-card);
+  }
+}
+
+@keyframes g99-auto-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main [role="dialog"][aria-modal="true"] {
+    animation: none;
+  }
+}
+
+/* Templates (upstream TeamLibraryPanel): the design's full page beside the rail, ready-made bots as cards. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"][aria-labelledby="team-library-title"] {
+  background: var(--color-app);
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+
+  & > header {
+    padding: 20px 28px 16px;
+    align-items: center;
+  }
+  & #team-library-title {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  & > header p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  & > header > div:last-child > button[title] {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    padding: 8px 4px;
+  }
+  & > header > div:last-child > button[title]:hover {
+    background: transparent;
+    text-decoration: underline;
+  }
+  & > div:has(> label input) {
+    padding: 0 28px 14px;
+  }
+  & > div:has(> label input) > label {
+    height: 38px;
+    border-radius: 10px;
+    background: var(--color-card);
+    color: var(--color-ink-tertiary);
+  }
+  & > div:has(> label input) input {
+    font-size: 14px;
+  }
+  & [data-template-gallery] {
+    padding: 0 28px 28px;
+  }
+  & section[aria-labelledby="ready-bots-title"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px 8px;
+  }
+  & section[aria-labelledby="ready-bots-title"] > div:first-child {
+    display: contents;
+  }
+  & #ready-bots-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & section[aria-labelledby="ready-bots-title"] > div:first-child > p {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+    color: var(--color-ink-secondary);
+  }
+  & section[aria-labelledby="ready-bots-title"] > [role="group"] {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    gap: 8px;
+  }
+  & section[aria-labelledby="ready-bots-title"] > :not(div:first-child, [role="group"]) {
+    grid-column: 1 / -1;
+  }
+  & section[aria-labelledby="ready-bots-title"] > [role="group"] > button {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    color: var(--color-ink-secondary);
+  }
+  & section[aria-labelledby="ready-bots-title"] > [role="group"] > button[aria-pressed="true"] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-frame);
+  }
+  & [data-template-gallery] div.grid:has(> article) {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) {
+    gap: 8px;
+    padding: 16px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--color-card);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) > * {
+    margin-top: 0;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) h4 {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) h4 + p {
+    font-size: 13px;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) button:has(> svg) {
+    height: 34px;
+    padding: 0 12px;
+    gap: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  & article:is([data-ready-bot], [data-catalog-template]) button:has(> svg):hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  & article[data-ready-bot] > p:nth-of-type(1) {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink);
+  }
+  & article[data-ready-bot] > p:nth-of-type(2) {
+    font-size: 13px;
+    color: var(--color-ink-secondary);
+  }
+  & article[data-ready-bot] > p.mt-auto {
+    margin-top: auto;
+    padding-top: 0;
+  }
+}
+:root[data-skin="daylight"] [role="dialog"][aria-labelledby="team-library-title"] article:is([data-ready-bot], [data-catalog-template]):hover {
+  box-shadow: 0 14px 30px rgba(30, 40, 70, 0.12);
+}
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) div:has(> [role="dialog"][aria-labelledby="team-library-title"]) {
+    background: transparent;
+  }
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"][aria-labelledby="team-library-title"] {
+    position: fixed;
+    inset: 8px 8px 8px 76px;
+    width: auto;
+    max-width: none;
+    height: auto;
+    box-shadow: none;
+    animation: none;
+
+    & > div:has(> label input) {
+      position: absolute;
+      top: 34px;
+      right: 248px;
+      padding: 0;
+    }
+    & > div:has(> label input) > label {
+      width: 220px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"][aria-labelledby="team-library-title"] article {
+    transition: none;
+  }
+}
