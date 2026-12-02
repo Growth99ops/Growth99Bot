@@ -22,6 +22,7 @@ import { t } from "@/lib/i18n";
 import { CarvedAvatar, vivid } from "./CarvedAvatar";
 import { ObjectAvatar } from "./ObjectAvatar";
 import { steelBodyImage } from "@/lib/steel-body";
+import { useGrowth99Robot } from "../../growth99/src/screens/team-apps-usage/Growth99Robot"; // growth99: robot bot faces
 
 export const EYE_SCALE = 1.12;
 export const MOUTH_WEIGHT = 11;
@@ -260,6 +261,7 @@ export function BotAvatar({ bot, size = 44, label, readable = false, ...mascotPr
     hasUrl: Boolean(profile.avatarUrl),
     imageFailed,
   });
+  const growth99Robot = useGrowth99Robot(bot, size, label ?? bot.name, outcome !== "flatImage"); if (growth99Robot) return growth99Robot; // growth99: the design's robot under the Growth99 skins
 
   if (outcome !== "flatImage") {
     return (
