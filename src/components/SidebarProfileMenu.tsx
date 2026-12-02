@@ -649,7 +649,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
     <>
       <SidebarPopoverMenu
         width={272}
-        items={withSkillBurgers(items, { show: rail && skillBurger, active: state.activeView === "skill-burgers", open: () => dispatch({ type: "showSkillBurgers" }) })} /* growth99: Skill Burgers after Announcements in the rail's menu */
+        items={withSkillBurgers(items, { show: rail && skillBurger, active: activeView === "skill-burgers", open: () => dispatch({ type: "showSkillBurgers" }) })} /* growth99: Skill Burgers after Announcements in the rail's menu */
         ariaLabel={name}
         onOpenChange={setMenuOpen}
         triggerClassName={iconOnly || simple ? cn("shrink-0", circle || simple ? "rounded-full" : "rounded-xl") : "w-full"}
