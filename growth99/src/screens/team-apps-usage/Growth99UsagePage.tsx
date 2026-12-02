@@ -204,7 +204,6 @@ function placeName(): string {
 }
 
 export function Growth99UsagePage() {
-  const dispatch = useStoreDispatch();
   const [period, setPeriod] = useState<UsagePeriod>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
   const { data, failed } = useInsights(period);
@@ -257,10 +256,6 @@ export function Growth99UsagePage() {
             </div>
           )}
           <LimitedBots />
-          <p className="g99-usage-more">
-            Every run, plan limits, caps and budgets are in{" "}
-            <button type="button" className="g99-link" onClick={() => { closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true, section: "usage" }); }}>Settings → Usage</button>.
-          </p>
         </div>
       </div>
     </main>

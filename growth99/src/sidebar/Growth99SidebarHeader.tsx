@@ -6,6 +6,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreSelector } from "@/state/store-select";
 import { customTitle, subscribeCustomTitle } from "../custom-title";
+import { Growth99SidebarRows } from "./Growth99SidebarRows";
 
 export type BotFilter = "all" | "unread" | "needs-you";
 
@@ -42,16 +43,24 @@ const FILTERS: ReadonlyArray<{ id: BotFilter; label: string }> = [
   { id: "needs-you", label: "Needs you" },
 ];
 
+function openAccountMenu() {
+  document.querySelector<HTMLButtonElement>("[data-growth99-rail] .g99-rail-account button")?.click();
+}
+
 export function Growth99SidebarHeader() {
   const [filter, setFilter] = useState<BotFilter>("all");
   const bots = useStoreSelector((state) => state.bots as readonly FilterBot[]);
   const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
   const css = useMemo(() => hiddenRowsCss(bots, filter), [bots, filter]);
   const empty = filter !== "all" && !bots.some((bot) => botMatches(bot, filter));
+  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
 
   return (
-    <div data-growth99-sidebar-header="" className="g99-sidebar-header">
-      <div className="g99-sidebar-title">{title}</div>
+    <div ref={setAnchor} data-growth99-sidebar-header="" className="g99-sidebar-header">
+      <button type="button" className="g99-sidebar-title" aria-label={`Switch workspace, ${title}`} onClick={openAccountMenu}>
+        <span>{title}</span>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
       <button type="button" className="g99-search" onClick={() => openCommandPalette()} aria-label="Search bots and chats">
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4" /></svg>
         <span>Search</span>
@@ -65,6 +74,7 @@ export function Growth99SidebarHeader() {
       </div>
       {empty && <p className="g99-filter-empty">{filter === "unread" ? "Nothing unread." : "No bot is waiting on you."}</p>}
       {css && <style>{css}</style>}
+      <Growth99SidebarRows anchor={anchor} />
     </div>
   );
 }

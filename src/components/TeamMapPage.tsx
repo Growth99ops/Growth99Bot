@@ -27,6 +27,7 @@ import { MapComposer } from "./MapComposer";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { openBotSettings } from "./bot-panel/panel-link";
 import type { TeamComputer } from "../../shared/team-computer";
+import { Growth99TeamMap } from "../../growth99/src/screens/team-apps-usage/Growth99TeamMap"; // growth99: the design's team map
 
 export function EdgeRow({ edge, bots }: { edge: TeamMapEdge; bots: Bot[] }) {
   const { state, dispatch } = useStore();
@@ -390,6 +391,7 @@ export function TeamMapPage() {
       </div>}
       <div className="relative flex min-h-0 flex-1">
       <div className="relative flex min-h-0 min-w-0 flex-1">
+      {/* growth99: the design's department grid over the canvas */}<Growth99TeamMap sections={sections} edges={edges} screens={showComputers} canManage={!remoteClient && admin !== false} onEditTeam={(section) => setTeamEditor({ section })} onInstructions={(section, label) => setContextEditor({ section, label })} onMemory={(section, label) => setMemoryEditor({ section, label })} onDeleteTeam={setDeletingTeam} />
       <TeamCanvas sections={sections} edges={edges} canManage={!remoteClient && admin !== false} onMove={requestMove} taggedBotIds={taggedBotIds} sent={sent} bottomInset={bots.length ? 96 : 0}
         settling={!remoteClient && (!computersChoiceLoaded || (showComputers && !mapComputers.answered))}
         connectedBotIds={state.settingsOpen ? edges.flatMap((edge) => edge.sourceBotId === state.selectedId ? [edge.targetBotId] : edge.targetBotId === state.selectedId ? [edge.sourceBotId] : []) : []}
