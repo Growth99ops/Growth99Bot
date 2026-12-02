@@ -550,8 +550,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // answers with a token (routes/github-sign-in.ts)
   { methods: ["GET"], path: /^\/api\/github\/sign-in$/ },
   { methods: ["POST"], path: /^\/api\/github\/sign-in\/(?:start|cancel|token|sign-out)$/ },
-  // growth99: everyone reads the custom title; only admins change it (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/branding$/ },
+  // growth99: everyone reads the custom title and whether they are view-only; only admins change anything (growth99/README.md).
+  { methods: ["GET"], path: /^\/api\/growth99\/(?:branding|me)$/ },
 ];
 
 export function requiredScope(method: string, path: string, features: { sharedComputers?: boolean } = {}): Scope {

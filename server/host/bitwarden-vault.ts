@@ -11,6 +11,7 @@ import type { VaultProviderFailure } from "../onepassword.ts";
 import { parseTotpKey, totpCode } from "../totp.ts";
 import type { LinkedItem, LinkedValue, VaultProvider } from "../vault/providers.ts";
 import { bitwardenRunner, forgetBitwardenAppData, installBitwardenCli, type BwResult, type BwRun } from "./bitwarden-cli.ts";
+import { noteBitwardenListing } from "../../growth99/server/bitwarden/diagnosis.ts"; // growth99: Bitwarden diagnosis
 
 const ID_PREFIX = "bitwarden:";
 const STALE_MS = 10 * 60_000;
@@ -242,6 +243,7 @@ export class BitwardenLogins implements VaultProvider {
       await this.sync(credentials, true);
       // Every value in this answer is dropped here and read again when a bot uses it.
       const listed = JSON.parse(await this.call(credentials, ["list", "items"])) as unknown;
+      noteBitwardenListing(listed, (args) => this.call(credentials, args), this.account, () => { const now = this.credentials(); return now !== null && credentialKey(now) === credentialKey(credentials); }); // growth99: why Bitwarden lists fewer items (growth99/README.md)
       const items = (Array.isArray(listed) ? listed as BwItem[] : []).filter((item) => typeof item?.id === "string" && (item.type === LOGIN || item.type === SECURE_NOTE)).slice(0, MAX_ITEMS);
       const logins: LoginEntry[] = [];
       const entries = new Map<string, ItemEntry>();

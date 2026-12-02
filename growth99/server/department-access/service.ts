@@ -3,14 +3,18 @@ import { readPolicy, writePolicy } from "./file.ts";
 import {
   departmentKey,
   followRenames,
+  isViewer,
   parseMembers,
   parseRoleIds,
   parseRoleName,
+  parseViewerEmail,
   plan,
   slugRoleId,
   type DepartmentAccessPolicy,
   type Role,
+  type ViewerScope,
   MAX_ROLES,
+  VIEWER_SCOPES,
 } from "./policy.ts";
 
 export interface AccessBot {
@@ -51,6 +55,7 @@ export interface DepartmentView {
 export interface DepartmentAccessState {
   roles: Role[];
   departments: DepartmentView[];
+  viewers: Record<string, ViewerScope>;
 }
 
 export type Failure = { ok: false; error: string; status?: number };
@@ -101,7 +106,27 @@ export class DepartmentAccess {
       roles: policy?.departments[name] ?? null,
       bots: this.deps.store.bots.filter((bot) => departmentKey(bot.section) === name).length,
     }));
-    return { roles: policy?.roles ?? [], departments };
+    return { roles: policy?.roles ?? [], departments, viewers: { ...policy?.viewers } };
+  }
+
+  /** Whether this signed-in person may only look (never true for admins: the caller checks the admin scope). */
+  viewer(email: string | undefined): boolean {
+    return isViewer(this.policy, email);
+  }
+
+  /** `scope: null` makes the person a member again. */
+  setViewer(body: { email?: unknown; scope?: unknown }): Mutation<{ email: string; scope: ViewerScope | null }> {
+    return this.change((policy) => {
+      const email = parseViewerEmail(body.email);
+      if (!email.ok) return email;
+      if (body.scope !== null && !VIEWER_SCOPES.includes(body.scope as ViewerScope)) return { ok: false, error: "scope is \"global\", \"departments\" or null for a member" };
+      const scope = body.scope as ViewerScope | null;
+      const before = policy.viewers?.[email.value] ?? null;
+      const { [email.value]: _dropped, ...rest } = policy.viewers ?? {};
+      const viewers = scope ? { ...rest, [email.value]: scope } : rest;
+      return { ok: true, value: { email: email.value, scope }, policy: { ...policy, viewers },
+        audit: { action: "department-access.viewer.update", target: { kind: "person", name: email.value }, before: { scope: before }, after: { scope } } };
+    });
   }
 
   createRole(body: { name?: unknown; members?: unknown }): Mutation<Role> {

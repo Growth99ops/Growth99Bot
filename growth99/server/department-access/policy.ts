@@ -32,7 +32,14 @@ export interface DepartmentAccessPolicy {
   /** Bots this policy restricted, with the visibility they had before, so lifting a department's restriction gives
    * each bot back what it had. Server-private: never sent to members. */
   managed: Record<string, BotVisibility>;
+  /** People with view-only access (email → scope). A "global" viewer sees every restricted department's bots; a
+   * "departments" viewer sees what their roles give them. Neither may chat, run or change anything. Absent in files
+   * saved before viewers existed. */
+  viewers?: Record<string, ViewerScope>;
 }
+
+export type ViewerScope = "global" | "departments";
+export const VIEWER_SCOPES: readonly ViewerScope[] = ["global", "departments"];
 
 export const EMPTY_POLICY: DepartmentAccessPolicy = Object.freeze({ version: POLICY_VERSION, roles: [], departments: {}, managed: {} }) as DepartmentAccessPolicy;
 
@@ -66,13 +73,14 @@ const storedSchema = z.object({
   roles: z.array(z.object({ id: z.string(), name: z.string(), members: z.array(z.string()) })).max(MAX_ROLES),
   departments: z.record(z.string(), z.array(z.string())),
   managed: z.record(z.string(), visibilitySchema),
+  viewers: z.record(z.string(), z.enum(["global", "departments"])).optional(),
 });
 
 /** A stored file as read from disk. A damaged file throws: the caller must fail closed, never treat it as empty, or a
  * broken file would silently lift every restriction. */
 export function parseStoredPolicy(value: unknown): DepartmentAccessPolicy {
   const parsed = storedSchema.parse(value);
-  return { version: POLICY_VERSION, roles: parsed.roles, departments: parsed.departments, managed: parsed.managed };
+  return { version: POLICY_VERSION, roles: parsed.roles, departments: parsed.departments, managed: parsed.managed, ...(parsed.viewers ? { viewers: parsed.viewers } : {}) };
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -120,6 +128,7 @@ export function departmentVisibility(policy: DepartmentAccessPolicy, department:
     const role = policy.roles.find((candidate) => candidate.id === id);
     for (const entry of role?.members ?? []) if (!people.includes(entry)) people.push(entry);
   }
+  for (const [email, scope] of Object.entries(policy.viewers ?? {})) if (scope === "global" && !people.includes(email)) people.push(email);
   return people.length ? { people: people.sort() } : "admins";
 }
 
@@ -175,4 +184,16 @@ export function followRenames(policy: DepartmentAccessPolicy, previous: readonly
 export function rolesOf(policy: DepartmentAccessPolicy, email: string): Role[] {
   const address = normalizeEntry(email);
   return policy.roles.filter((role) => role.members.some((entry) => entry.startsWith("@") ? address.endsWith(entry) && address.length > entry.length : entry === address));
+}
+
+/** Whether `email` may only look. Admins are never viewers: the caller checks the admin scope first. */
+export function isViewer(policy: DepartmentAccessPolicy | null, email: string | undefined): boolean {
+  return Boolean(email && policy?.viewers?.[normalizeEntry(email)]);
+}
+
+export function parseViewerEmail(raw: unknown): Result<string> {
+  if (typeof raw !== "string") return { ok: false, error: "email is required" };
+  const email = normalizeEntry(raw);
+  if (!isEntry(email) || email.startsWith("@")) return { ok: false, error: "a viewer is one person's email address" };
+  return { ok: true, value: email };
 }

@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n";
 import { connectBitwarden, disconnectBitwarden, refreshBitwarden } from "@/lib/logins";
 import { Select } from "./Select";
 import { SETTINGS_INPUT, SettingsField } from "./SettingsPrimitives";
-import { SettingsDialog } from "./settings/SettingsDialog";
+import { SettingsDialog } from "./settings/SettingsDialog"; import { BitwardenDiagnosis } from "../../growth99/src/BitwardenDiagnosis"; // growth99: Bitwarden diagnosis
 
 // Security: the API key and master password are typed here once and never come back; the form forgets them once sent.
 
@@ -61,6 +61,7 @@ export function BitwardenConnection({ status, disabled, team, onChange }: {
       </div>
       {team && <p className="text-[12px] leading-4 text-ink-tertiary" data-bitwarden-team>{t("settings.vault.bitwarden.team")}</p>}
       {status.connected && status.error && <p role="alert" className="text-[12px] leading-4 text-danger">{status.error}</p>}
+      {/* growth99: what Bitwarden returned and why logins may be missing */}{status.connected && !team && <BitwardenDiagnosis listed={status.items ?? 0} />}
       {error && !open && <p role="alert" className="text-[12px] leading-4 text-danger">{error}</p>}
       {open && !status.connected && (
         <SettingsDialog title={t("settings.vault.bitwarden.connect")} onClose={() => { forget(); setOpen(false); }}
