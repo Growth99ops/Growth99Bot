@@ -3,6 +3,7 @@ import { api, type ConfigStatus } from "@/state/store";
 import { t } from "@/lib/i18n";
 import { avatarMarks } from "@/lib/avatar-marks";
 import { saveTeamProfile } from "@/lib/own-profile";
+import { saveOwnName } from "../../growth99/src/own-name"; // growth99: own name
 import { IMAGE_MAX_BYTES, imageAttachmentFromFile, isImageFile } from "@/lib/composer-attachments";
 import type { LocaleKey } from "@/locales";
 import { botAvatarUrlFromStoredPath } from "../../shared/bot-avatar";
@@ -172,6 +173,7 @@ export function ProfileFields() {
         .catch(() => {});
       return;
     }
+    if (saveOwnName(name.trim(), email.trim().toLowerCase(), (profile) => dispatch({ type: "profileSaved", profile }))) return; // growth99: own name
     void serverFetch("/api/config", {
       method: "PUT",
       headers: { "content-type": "application/json" },

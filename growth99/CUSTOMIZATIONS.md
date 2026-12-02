@@ -45,6 +45,8 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `src/components/ModelPicker.tsx` | Two imports (`PoolMenuLine`, `chatPickSetsDefault`); one JSX line after `<UsageMenuRows … />`; `const updateBotDefault = !threadId` becomes `!threadId \|\| chatPickSetsDefault()`. | "Pool of N accounts · … in use" in the model menu; an admin's pick in chat sets the bot's model. |
 | `scripts/testing/web-app-assets.test.ts` | The expected manifest `name` is `Growth99 Bot`. | The manifest is a static file, so the test sees the Growth99 name. |
 | `server/chatgpt-plan-api.test.ts` | The product name in one expected message matches `.+?` instead of `\S+`. | That test's server runs as its own process, with the Growth99 name, which has a space. |
+| `src/components/ProfileSettings.tsx` | One `import { saveOwnName } …`; one line at the start of the non-Team-Cloud branch of the Name field's `save()`: `if (saveOwnName(…)) return;`. | For anyone but the owner, the Name field saves their own name (`growth99/src/own-name.ts`) instead of the owner's profile. |
+| `src/components/settings/pages/FeaturesPage.tsx` | One `import { GroupChatsFeatureRow } …`; one JSX line after the `promotions` row. | Settings → Features → Department group chats. |
 
 No other upstream file is changed. The Dockerfile copies the whole repository (`COPY . .`), and the server bundle
 follows imports, so `growth99/` is in the image without any Docker change.

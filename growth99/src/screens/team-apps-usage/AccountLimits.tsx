@@ -1,7 +1,8 @@
-// Growth99 customization: the Usage page's AI accounts, one tile per connected account of every provider, with what is
-// left of each limit window. Limits come from upstream's own reading (`/api/plan-usage`, the same as Settings →
-// Spending); an account that provider does not report says why instead of disappearing.
+// Growth99 customization: the Usage page's AI accounts. One row per provider that has a connected account; opening it
+// shows each of its accounts with what is left of every limit window. Limits come from upstream's own reading
+// (`/api/plan-usage`, the same as Settings → Spending); an account that provider does not report says why.
 import { useCallback, useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 
 import { engineDisplayName } from "@/lib/engine-name";
 import { api } from "@/state/store";
@@ -103,7 +104,8 @@ export function AccountLimits({ admin }: { admin: boolean }) {
   };
 
   const rows = new Map((report?.providers ?? []).map((row) => [row.id, row]));
-  const accounts = instances.filter((instance) => !instance.readOnly && (rows.has(instance.instanceId) || instance.snapshot.state === "available"));
+  const accounts = instances.filter((instance) => connected(instance, rows.get(instance.instanceId)));
+  const providers = groupByProvider(accounts);
   const anyPooled = accounts.some((instance) => poolOn(pool, instance.driverKind));
 
   return (
@@ -112,34 +114,16 @@ export function AccountLimits({ admin }: { admin: boolean }) {
         <h2 id="g99-usage-accounts">AI accounts and limits</h2>
         {admin && <button type="button" className="g99-link" disabled={loading} onClick={() => void load(true)}>{loading ? "Refreshing…" : "Refresh"}</button>}
       </div>
-      <p className="g99-usage-intro">
-        Every connected account, with what is left before each limit resets. Turn on Pool accounts on a provider in
-        Settings → AI to let bots move between its accounts at a limit.
-      </p>
+      <p className="g99-usage-intro">Each connected provider. Open one to see its accounts and what is left before each limit resets.</p>
       {!admin && <p className="g99-usage-intro">Only admins see each account&apos;s limits.</p>}
       {error && <p role="alert" className="g99-usage-intro text-danger">{error}</p>}
       {admin && (
-        <div className="g99-limits-grid">
-          {accounts.map((instance) => {
-            const row = rows.get(instance.instanceId);
-            const meters = row?.ok ? metersOf(row) : [];
-            const using = bots.filter((bot) => !bot.hidden && bot.modelSelection?.instanceId === instance.instanceId).length;
-            const email = instance.snapshot.account?.email?.trim();
-            return (
-              <article key={instance.instanceId} className="g99-limit-tile" data-pooled={poolOn(pool, instance.driverKind) ? "" : undefined}>
-                <header className="g99-limit-head">
-                  <span className="g99-limit-name">{engineDisplayName(instance)}</span>
-                  {row?.plan && <span className="g99-limit-chip">{row.plan}</span>}
-                  {poolOn(pool, instance.driverKind) && <span className="g99-limit-chip" data-kind="pool">Pool</span>}
-                </header>
-                {email && <span className="g99-usage-caption g99-limit-email">{email}</span>}
-                {meters.length ? meters.map((meter) => <MeterRow key={meter.label} meter={meter} />)
-                  : <span className="g99-usage-caption">{report || error ? whyNoLimits(instance, row) : "Reading limits…"}</span>}
-                <span className="g99-usage-caption">{using ? `${using} ${using === 1 ? "bot uses" : "bots use"} it` : "No bot uses it as its model"}</span>
-              </article>
-            );
-          })}
-          {!accounts.length && <p className="g99-usage-intro">No AI account is connected yet.</p>}
+        <div className="g99-providers">
+          {providers.map((group) => (
+            <ProviderRow key={group.driverKind} group={group} rows={rows} pooled={poolOn(pool, group.driverKind)} reading={!report && !error}
+              using={(instanceId) => bots.filter((bot) => !bot.hidden && bot.modelSelection?.instanceId === instanceId).length} />
+          ))}
+          {!providers.length && <p className="g99-usage-intro">{report || error ? "No AI account is connected yet." : "Reading accounts…"}</p>}
         </div>
       )}
       {admin && anyPooled && (
@@ -152,5 +136,79 @@ export function AccountLimits({ admin }: { admin: boolean }) {
         </label>
       )}
     </section>
+  );
+}
+
+interface ProviderGroup { driverKind: string; label: string; accounts: InstanceInfo[] }
+
+const PROVIDER_LABEL: Record<string, string> = {
+  antigravityAgent: "Antigravity (Google)",
+  claudeAgent: "Claude",
+  codex: "ChatGPT and Codex",
+  grokAgent: "Grok",
+  opencodeGo: "OpenCode",
+};
+
+/** Signed in and running here, or reporting limits: an installed AI nobody signed in to is not a connected account. */
+export function connected(instance: InstanceInfo, row: PlanProvider | undefined): boolean {
+  if (instance.readOnly) return false;
+  if (row?.ok) return true;
+  return instance.snapshot.state === "available" && instance.snapshot.authenticated === true;
+}
+
+export function groupByProvider(accounts: readonly InstanceInfo[]): ProviderGroup[] {
+  const groups = new Map<string, ProviderGroup>();
+  for (const instance of accounts) {
+    const group = groups.get(instance.driverKind) ?? { driverKind: instance.driverKind, label: PROVIDER_LABEL[instance.driverKind] ?? engineDisplayName(instance), accounts: [] };
+    group.accounts.push(instance);
+    groups.set(instance.driverKind, group);
+  }
+  return [...groups.values()];
+}
+
+function ProviderRow({ group, rows, pooled, reading, using }: {
+  group: ProviderGroup;
+  rows: ReadonlyMap<string, PlanProvider>;
+  pooled: boolean;
+  reading: boolean;
+  using(instanceId: string): number;
+}) {
+  const [open, setOpen] = useState(false);
+  const tightest = group.accounts.flatMap((instance) => { const row = rows.get(instance.instanceId); return row?.ok ? metersOf(row) : []; })
+    .sort((a, b) => b.usedPercent - a.usedPercent)[0];
+  const count = `${group.accounts.length} ${group.accounts.length === 1 ? "account" : "accounts"}`;
+  const meta = tightest ? `${count} · lowest: ${100 - Math.round(tightest.usedPercent)}% left (${tightest.label})` : count;
+  const bodyId = `g99-provider-${group.driverKind}`;
+  return (
+    <div className="g99-provider" data-open={open ? "" : undefined}>
+      <button type="button" className="g99-provider-head" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((now) => !now)}>
+        <ChevronRight size={16} aria-hidden="true" className="g99-provider-chevron" />
+        <span className="g99-provider-name">{group.label}</span>
+        <span className="g99-provider-meta">{meta}</span>
+        {pooled && <span className="g99-limit-chip" data-kind="pool">Pool</span>}
+      </button>
+      {open && (
+        <div id={bodyId} className="g99-limits-grid">
+          {group.accounts.map((instance) => {
+            const row = rows.get(instance.instanceId);
+            const meters = row?.ok ? metersOf(row) : [];
+            const bots = using(instance.instanceId);
+            const email = instance.snapshot.account?.email?.trim();
+            return (
+              <article key={instance.instanceId} className="g99-limit-tile">
+                <header className="g99-limit-head">
+                  <span className="g99-limit-name">{email || engineDisplayName(instance)}</span>
+                  {row?.plan && <span className="g99-limit-chip">{row.plan}</span>}
+                </header>
+                {email && <span className="g99-usage-caption g99-limit-email">{engineDisplayName(instance)}</span>}
+                {meters.length ? meters.map((meter) => <MeterRow key={meter.label} meter={meter} />)
+                  : <span className="g99-usage-caption">{reading ? "Reading limits…" : whyNoLimits(instance, row)}</span>}
+                <span className="g99-usage-caption">{bots ? `${bots} ${bots === 1 ? "bot uses" : "bots use"} it` : "No bot uses it as its model"}</span>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

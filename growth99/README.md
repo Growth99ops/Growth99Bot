@@ -35,7 +35,8 @@ Admins open **Settings → People → Department access**. There they:
 - create **roles**: a name and a list of people (email addresses, or `@domain` for everyone at a domain);
 - give each **department** (sidebar section; "General" is the bots with no department) to one or more roles.
 - give a department to **people directly** (an address or `@domain`), with or without roles;
-- turn **department group chats** off, for every department (and "Everyone") or one department at a time.
+- turn **department group chats** off, for every department (and "Everyone") or one department at a time. The
+  all-departments switch is also in **Settings → Features → Department group chats**.
 
 Choosing **Only chosen roles and people** changes nothing until a role or person is picked, so a department is never
 hidden by accident. A role member who is not on the server's sign-in list shows "not invited": they cannot sign in, so
@@ -132,7 +133,8 @@ attribute, update the stylesheet: the page only falls back to upstream's look, n
   rename the default bot in its settings if it is still called MausBot.
 - Upstream keeps one profile on a self-hosted server, the owner's, and sent it to everyone, so every signed-in person
   saw the owner's name. Each person now gets their own name (Settings → Your name on this server, else one made from
-  their address) and address; the owner keeps the full profile. Code: `growth99/shared/product-name.ts`,
+  their address) and address; the owner keeps the full profile. For them, the Name field in Settings → You and your
+  bots saves that own name and shows it at once. Code: `growth99/shared/product-name.ts`,
   `growth99/server/people/own-profile.ts`.
 
 ### Custom title
@@ -211,12 +213,13 @@ providers** (when every account of a pooled provider is limited, try other provi
 
 ### Usage page
 
-**Usage** shows, in this order: every connected AI account's limits (one tile per account, every provider; an account
-that does not report limits says why), bots that hit a limit, then upstream's Settings → Spending sections as they are:
-the overview and chart, turns, cost per turn, cache hit rate, turn time, when work happened, tokens by type, spend by
-person, the breakdown by bot, model, person, engine, automation, department or day, and every run with its detailed
-breakdown. **All time** shows the total and the monthly chart (upstream's insights stop at a year).
-Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `AccountLimits.tsx`.
+**Usage** shows, in this order: upstream's Settings → Spending charts (overview, turns, cost per turn, cache hit rate,
+turn time, when work happened, tokens by type, spend by person), then **AI accounts and limits**, then bots that hit a
+limit. The breakdown table and the runs list stay in Settings → Spending. AI accounts has one row per provider with a
+connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out); opening a row shows
+each of its accounts with every limit window. **All time** shows the total and the monthly chart (upstream's insights
+stop at a year). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`,
+`AccountLimits.tsx`.
 
 ### Usage since the beginning
 

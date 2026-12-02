@@ -8,7 +8,7 @@ import { createBrandingRoutes } from "./branding/branding.ts";
 import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
 import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
 import { createViewerGate } from "./department-access/viewer-gate.ts";
-import { createOwnProfile, type OwnerProfile } from "./people/own-profile.ts";
+import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 
 export { withAccountPool } from "./account-pool/pool.ts";
@@ -47,7 +47,10 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   // First in the table, so a view-only person's writes stop before any upstream route runs.
   deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
     groupChats: () => departmentAccess?.state().hiddenGroupChats ?? { all: false, departments: [] },
-    appInfo: () => ({ accountPool: currentPool() }),
+    appInfo: (ctx) => ({
+      accountPool: currentPool(),
+      ownsProfile: deps.teamCloud || ctx.auth.kind !== "session" || isOwner(ctx.auth.session, deps.ownerProfile(), deps.people().admins),
+    }),
   }));
   deps.routes.push(createDepartmentAccessRoutes({
     access: departmentAccess,

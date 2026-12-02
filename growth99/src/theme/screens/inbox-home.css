@@ -325,7 +325,7 @@
 .g99-home-body {
   display: flex;
   width: 100%;
-  max-width: 1000px;
+  max-width: 1240px;
   height: max-content;
   flex-direction: column;
   gap: 16px;

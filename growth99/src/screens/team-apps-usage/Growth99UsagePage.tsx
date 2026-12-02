@@ -283,8 +283,6 @@ export function Growth99UsagePage() {
           </div>
         </header>
         <div className="g99-page-body g99-usage-body">
-          <AccountLimits admin={signedInAdmin()} />
-          <LimitedBots />
           {allTime ? <>
             {failed && !data && <p role="alert" className="g99-usage-intro">Usage could not be loaded. Try again in a moment.</p>}
             {!data && !failed && <p role="status" className="g99-usage-intro">Loading usage…</p>}
@@ -295,6 +293,8 @@ export function Growth99UsagePage() {
               </div>
             )}
           </> : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading usage…</p>}><SpendingDetail period={period} metric={metric} /></Suspense>}
+          <AccountLimits admin={signedInAdmin()} />
+          <LimitedBots />
         </div>
       </div>
     </main>
