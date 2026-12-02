@@ -35,7 +35,7 @@ export function viewOnlyRefusal(method: string, path: string): boolean {
 export interface ViewerGateOptions {
   groupChats?(): HiddenGroupChats;
   /** More of what every signed-in person's app reads once at start, beside viewOnly. */
-  appInfo?(): Record<string, unknown>;
+  appInfo?(ctx: RouteContext): Record<string, unknown>;
 }
 
 /** Answers what the app asks once at start (whether this person may only look, which group chats it hides, …), then
@@ -44,7 +44,7 @@ export function createViewerGate(viewer: (email: string | undefined) => boolean,
   const groupChats = () => options.groupChats?.() ?? { all: false, departments: [] };
   return async (ctx) => {
     if (ctx.path === ME_PATH && ctx.method === "GET") {
-      return ctx.json(ctx.res, 200, { ...options.appInfo?.(), admin: isAdmin(ctx), viewOnly: !isAdmin(ctx) && viewer(sessionEmail(ctx)), hiddenGroupChats: groupChats() });
+      return ctx.json(ctx.res, 200, { ...options.appInfo?.(ctx), admin: isAdmin(ctx), viewOnly: !isAdmin(ctx) && viewer(sessionEmail(ctx)), hiddenGroupChats: groupChats() });
     }
     if (ctx.path === OPEN_DEFAULT_GROUP && ctx.method === "POST" && groupChats().all) {
       ctx.req.resume();

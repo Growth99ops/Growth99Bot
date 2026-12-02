@@ -19,11 +19,15 @@ export function accountLabel(instance: Pick<InstanceInfo, "instanceId" | "displa
 /** The "Pool accounts" switch on a provider's accounts card. */
 export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceInfo[] }) {
   const settings = useAccountPool();
+  const bots = useStoreSelector((state) => state.bots);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const driverKind = accounts[0]?.driverKind;
   if (!driverKind || accounts.length < 2) return null;
   const on = poolOn(settings, driverKind);
+  const counts = accounts.map((account) => ({ account, bots: bots.filter((bot) => bot.modelSelection?.instanceId === account.instanceId).length }));
+  const busiest = counts.sort((a, b) => b.bots - a.bots)[0];
+  const inUse = busiest && busiest.bots > 0 ? `${accountLabel(busiest.account)} (${busiest.bots} ${busiest.bots === 1 ? "bot" : "bots"})` : "";
 
   const toggle = async (next: boolean) => {
     setBusy(true);
@@ -50,23 +54,45 @@ export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceIn
         </span>
         <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(event) => void toggle(event.target.checked)} className="mt-1 accent-accent" aria-label="Pool accounts" />
       </label>
-      {on && <p className="mt-1 text-[12px] text-ink-secondary">Use accounts: fill first, in the order listed above.</p>}
+      {on && <p className="mt-1 text-[12px] text-ink-secondary">{`Use accounts: fill first, in the order listed above.${inUse ? ` In use now: ${inUse}.` : ""}`}</p>}
       {error && <p role="alert" className="mt-1 text-[12px] text-danger">{error}</p>}
     </div>
   );
 }
 
-/** "Pool of 4 accounts · ted@… in use", at the top of the chat's model menu, when the thread's provider is pooled. */
+/** In the chat's model menu, a pooled provider shows once: "Pool of 4 accounts · ted@… in use" above the account the
+ * thread is on (or the provider's first account), with its other accounts' groups hidden. The server moves between them. */
 export function PoolMenuLine({ instanceId }: { instanceId: string }) {
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
   const active = instances.find((instance) => instance.instanceId === instanceId);
-  if (!active || !poolOn(settings, active.driverKind)) return null;
-  const pool = instances.filter((instance) => instance.driverKind === active.driverKind);
-  if (pool.length < 2) return null;
+  const hidden = pooledDuplicates(instances, settings, instanceId);
+  const pool = active && poolOn(settings, active.driverKind) ? instances.filter((instance) => instance.driverKind === active.driverKind) : [];
+  const css = hidden.length ? `${hidden.map((id) => `[data-simple-provider="${id.replace(/["\\]/g, "")}"]`).join(",\n")} { display: none !important; }` : "";
   return (
-    <div data-growth99="pool-line" className="truncate px-3 pb-1 pt-2 text-[12px] text-ink-secondary" title={pool.map(accountLabel).join("\n")}>
-      Pool of {pool.length} accounts · {accountLabel(active)} in use
-    </div>
+    <>
+      {css && <style data-growth99="pool-menu">{css}</style>}
+      {active && pool.length > 1 && (
+        <div data-growth99="pool-line" className="truncate px-3 pb-1 pt-2 text-[12px] text-ink-secondary" title={pool.map(accountLabel).join("\n")}>
+          Pool of {pool.length} accounts · {accountLabel(active)} in use
+        </div>
+      )}
+    </>
   );
+}
+
+/** The accounts of pooled providers the menu leaves out: all but one per provider, keeping the one in use. */
+export function pooledDuplicates(instances: readonly Pick<InstanceInfo, "instanceId" | "driverKind">[], settings: PoolSettings, inUse: string): string[] {
+  const byProvider = new Map<string, string[]>();
+  for (const instance of instances) {
+    if (!poolOn(settings, instance.driverKind)) continue;
+    byProvider.set(instance.driverKind, [...(byProvider.get(instance.driverKind) ?? []), instance.instanceId]);
+  }
+  const hidden: string[] = [];
+  for (const ids of byProvider.values()) {
+    if (ids.length < 2) continue;
+    const kept = ids.includes(inUse) ? inUse : ids[0];
+    hidden.push(...ids.filter((id) => id !== kept));
+  }
+  return hidden;
 }

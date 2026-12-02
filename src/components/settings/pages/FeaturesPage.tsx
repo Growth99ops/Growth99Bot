@@ -6,6 +6,7 @@ import { api, type ConfigStatus } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { SettingRow, SettingsGroup, SettingsRows, Switch } from "../../SettingsPrimitives";
 import { useSettingsShell } from "../settings-shell";
+import { GroupChatsFeatureRow } from "../../../../growth99/src/GroupChatsFeatureRow"; // growth99: department group chats
 
 const COPY: Record<Feature, { title: LocaleKey; line: LocaleKey }> = {
   skillBurger: { title: "settings.features.skillBurger", line: "settings.features.skillBurgerLine" },
@@ -56,6 +57,7 @@ export function FeaturesPage() {
         <FeatureRow name="suggestedReplies" />
         {ctx.advanced && <FeatureRow name="skillsLibrary" />}
         <FeatureRow name="promotions" />
+        {/* growth99: department group chats */}<GroupChatsFeatureRow />
       </SettingsRows>
     </SettingsGroup>
   );

@@ -2432,3 +2432,64 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   background: var(--color-card);
   padding: 18px 20px;
 }
+
+/* Usage: the per-group breakdown table stays in Settings → Spending (it is the insights panel's last block) */
+[data-growth99="usage-spending"] [data-testid="usage-insights"] > div:last-child {
+  display: none;
+}
+
+/* Usage: one row per connected provider; its accounts open below it */
+.g99-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.g99-provider {
+  border: 1px solid var(--color-hairline);
+  border-radius: 14px;
+  background: var(--color-app);
+}
+.g99-provider-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: start;
+  color: var(--color-ink);
+}
+.g99-provider-head:hover {
+  background: var(--color-raised);
+}
+.g99-provider-head:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.g99-provider-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.g99-provider-meta {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--color-ink-secondary);
+}
+.g99-provider-chevron {
+  flex-shrink: 0;
+  color: var(--color-ink-secondary);
+  transition: transform 150ms ease;
+}
+.g99-provider[data-open] .g99-provider-chevron {
+  transform: rotate(90deg);
+}
+.g99-provider > .g99-limits-grid {
+  padding: 0 14px 14px;
+}
+.g99-limit-tile {
+  background: var(--color-card);
+}
