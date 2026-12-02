@@ -98,9 +98,15 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
 - Every upstream file touched is a one-line hook listed in [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
 
-Known differences from the design (each would need upstream's own components changed):
-- Settings: a few rows keep upstream's controls or extra cards (see the settings notes in git history); Devices keeps
-  upstream's legend meaning; You and your bots is one card, not three.
+Known differences from the design (kept because closing them would drop an upstream feature or needs real data):
+- Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
+  bots keeps the About me text box and "Your name on this server"; Appearance keeps upstream's extra layout and pinned
+  settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
+- Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
+  languages keep upstream's text.
+- Chat: the model button shows the real model, department headers keep upstream's collapse and ⋯ menu, and the call
+  button stays in the composer.
+- Automations calendar: blocks follow the real schedules; dragging a block's edge to resize is not available there.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
 attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
