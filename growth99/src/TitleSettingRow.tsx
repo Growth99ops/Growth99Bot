@@ -50,9 +50,9 @@ export function TitleSettingRow() {
       <form data-growth99="title" className="flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); if (changed) void save(draft); }}>
         <input value={draft} onChange={(e) => { setDraft(e.target.value); setDone(false); }} maxLength={MAX_TITLE} placeholder={PRODUCT_NAME}
           aria-label="Title" disabled={busy}
-          className="w-[13rem] rounded-lg border border-hairline/40 bg-inset px-3 py-1.5 text-[13px] text-ink placeholder:text-ink-secondary focus:outline-none disabled:opacity-50" />
+          className="h-[34px] w-[170px] rounded-[10px] border border-hairline bg-app px-3 text-[14px] text-ink placeholder:text-ink-secondary focus:outline-none disabled:opacity-50" />
         {changed && <button type="submit" disabled={busy} className="ui-button ui-button-primary">{busy ? <Loader2 size={13} className="animate-spin" /> : null}Save</button>}
-        {!changed && saved && <button type="button" disabled={busy} className="ui-button" onClick={() => void save(null)}>Reset</button>}
+        {!changed && saved && <button type="button" disabled={busy} className="settings-quiet cursor-pointer" onClick={() => void save(null)}>Reset</button>}
       </form>
     </SettingRow>
   );
