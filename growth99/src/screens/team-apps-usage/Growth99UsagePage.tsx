@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
+import { PlanUsage } from "@/components/PlanUsage";
 import { providersOf, niceTicks } from "@/components/usage/UsageInsights";
 import { formatTokens, usdText } from "@/lib/usage";
 import { formatCost, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
@@ -13,14 +14,19 @@ import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insi
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 
 type Metric = "cost" | "tokens";
+/** Upstream's periods, plus everything since the first recorded turn (`/api/growth99/usage/all-time`). */
+type Period = UsagePeriod | "allTime";
+const PERIODS: readonly Period[] = [...USAGE_PERIODS, "allTime"];
+const MONTHLY_AFTER_DAYS = 120;
 
-const PERIOD_LABEL: Record<UsagePeriod, string> = {
+const PERIOD_LABEL: Record<Period, string> = {
   today: "Today",
   week: "This week",
   month: "This month",
   lastMonth: "Last month",
   days30: "Last 30 days",
   days90: "Last 90 days",
+  allTime: "All time",
 };
 
 const CHART_HEIGHT = 310;
@@ -37,21 +43,43 @@ function viewerTimeZone(): string {
   }
 }
 
-function useInsights(period: UsagePeriod): { data: UsageInsights | null; failed: boolean } {
-  const range = useMemo(() => localPeriodRange(period), [period]);
+/** Long ranges read better by month: hundreds of daily bars are too thin to point at. */
+function byMonth(data: UsageInsights): UsageInsights {
+  if (data.unit !== "day" || data.buckets.length <= MONTHLY_AFTER_DAYS) return data;
+  const months = new Map<string, InsightBucket>();
+  for (const bucket of data.buckets) {
+    const key = bucket.start.slice(0, 7);
+    const month = months.get(key);
+    if (!month) {
+      months.set(key, { ...bucket, start: key, models: { ...bucket.models }, modelCosts: { ...bucket.modelCosts } });
+      continue;
+    }
+    for (const field of ["input", "cachedInput", "output", "reasoning", "turns", "costUsd", "unpriced", "errors", "durationMs", "timedTurns"] as const) month[field] += bucket[field];
+  }
+  return { ...data, buckets: [...months.values()] };
+}
+
+/** The upstream period whose range stands in while "All time" is picked (only for the export link, which it hides). */
+const rangePeriod = (period: Period): UsagePeriod => (period === "allTime" ? "days90" : period);
+
+function useInsights(period: Period): { data: UsageInsights | null; failed: boolean } {
+  const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
   const [state, setState] = useState<{ data: UsageInsights | null; failed: boolean }>({ data: null, failed: false });
   useEffect(() => {
     let current = true;
-    const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${encodeURIComponent(viewerTimeZone())}`;
-    api<UsageInsights>(`/api/usage/insights?${query}`)
+    const zone = encodeURIComponent(viewerTimeZone());
+    const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${zone}`;
+    api<UsageInsights>(period === "allTime" ? `/api/growth99/usage/all-time?tz=${zone}` : `/api/usage/insights?${query}`)
+      .then(byMonth)
       .then((data) => { if (current) setState({ data, failed: false }); })
       .catch(() => { if (current) setState((previous) => ({ data: previous.data, failed: true })); });
     return () => { current = false; };
-  }, [range.from, range.to]);
+  }, [range.from, range.to, period]);
   return state;
 }
 
 function bucketLabel(start: string, long = false): string {
+  if (start.length === 7) return new Date(`${start}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
   if (start.length > 10) {
     const hour = Number(start.slice(11, 13));
     return new Date(Date.UTC(2023, 0, 1, hour)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" });
@@ -73,13 +101,13 @@ function Icon({ d, size = 16 }: { d: string; size?: number }) {
   );
 }
 
-function TotalCard({ data, metric, period }: { data: UsageInsights; metric: Metric; period: UsagePeriod }) {
+function TotalCard({ data, metric, period }: { data: UsageInsights; metric: Metric; period: Period }) {
   const total = metric === "cost" ? data.totals.costUsd ?? 0 : tokensOf(data.totals);
   const before = metric === "cost" ? data.previous.costUsd ?? 0 : tokensOf(data.previous);
-  const change = before > 0 ? (total - before) / before : null;
+  const change = before > 0 && period !== "allTime" ? (total - before) / before : null;
   const providers = providersOf(data.models, metric);
   const providerTotal = providers.reduce((sum, provider) => sum + (metric === "cost" ? provider.costUsd : provider.tokens), 0);
-  const days = period === "today" ? "today" : `${data.totals.days} days`;
+  const days = period === "today" ? "today" : period === "allTime" ? `since ${new Date(`${data.from}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}` : `${data.totals.days} days`;
   return (
     <section className="g99-usage-card g99-usage-total" aria-labelledby="g99-usage-total">
       <span id="g99-usage-total" className="g99-usage-label">{metric === "cost" ? "Total spend" : "Total tokens"}</span>
@@ -127,7 +155,8 @@ function DailyChart({ data, metric }: { data: UsageInsights; metric: Metric }) {
   const top = ticks[ticks.length - 1] || 1;
   const first = buckets[0]?.start, last = buckets[buckets.length - 1]?.start;
   const middle = buckets[Math.floor(buckets.length / 2)]?.start;
-  const title = data.unit === "hour" ? (metric === "cost" ? "Hourly spend" : "Hourly tokens") : (metric === "cost" ? "Daily spend" : "Daily tokens");
+  const step = data.unit === "hour" ? "Hourly" : first?.length === 7 ? "Monthly" : "Daily";
+  const title = `${step} ${metric === "cost" ? "spend" : "tokens"}`;
   const span = first && last ? `${bucketLabel(first)} to ${bucketLabel(last)}` : "";
   return (
     <section className="g99-usage-card g99-usage-chart-card" aria-labelledby="g99-usage-daily">
@@ -198,16 +227,72 @@ function LimitedBots() {
   );
 }
 
+interface PoolSettings { enabled: boolean; otherProviders: boolean }
+
+/** Every connected AI account with what is left of its limits (upstream's own reading, the same as Settings → Spending),
+ * and the account pool switch. Admins only: a member's request is refused and nothing shows. */
+function AiAccounts() {
+  const [pool, setPool] = useState<PoolSettings | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void api<PoolSettings>("/api/growth99/account-pool").then(setPool).catch(() => setPool(null));
+  }, []);
+  if (!pool) return null;
+  const save = async (change: Partial<PoolSettings>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setPool(await api<PoolSettings>("/api/growth99/account-pool", { method: "PUT", body: JSON.stringify(change) }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="g99-usage-card" aria-labelledby="g99-usage-accounts" data-growth99="ai-accounts">
+      <div className="g99-usage-card-head">
+        <h2 id="g99-usage-accounts">AI accounts</h2>
+      </div>
+      <p className="g99-usage-intro">What each connected account has left before its limit resets.</p>
+      <div className="g99-pool">
+        <label className="g99-pool-row">
+          <input type="checkbox" checked={pool.enabled} disabled={busy} onChange={(event) => void save({ enabled: event.target.checked })} />
+          <span className="g99-pool-text">
+            <span className="g99-pool-title">Account pool</span>
+            <span className="g99-usage-caption">
+              When a bot&apos;s account reaches its limit, the bot carries on with another connected account that still has room
+              (after the bot&apos;s own backups) and moves back once the limit resets. Antigravity accounts and pay-per-use API keys
+              pool with each other. Several sign-ins to the same Claude, ChatGPT or Grok plan never stand in for each other:
+              those providers&apos; terms forbid it and can close the accounts.
+            </span>
+          </span>
+        </label>
+        <label className="g99-pool-row">
+          <input type="checkbox" checked={pool.otherProviders} disabled={busy || !pool.enabled} onChange={(event) => void save({ otherProviders: event.target.checked })} />
+          <span className="g99-pool-text">
+            <span className="g99-pool-title">Also use other providers</span>
+            <span className="g99-usage-caption">When every account of the bot&apos;s own provider is limited, try other providers&apos; accounts on their default model.</span>
+          </span>
+        </label>
+        {error && <p role="alert" className="text-danger">{error}</p>}
+      </div>
+      <PlanUsage />
+    </section>
+  );
+}
+
 function placeName(): string {
   const host = typeof window === "undefined" ? "" : window.location.host;
   return host && window.location.protocol.startsWith("http") ? host : "this server";
 }
 
 export function Growth99UsagePage() {
-  const [period, setPeriod] = useState<UsagePeriod>("days30");
+  const [period, setPeriod] = useState<Period>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
   const { data, failed } = useInsights(period);
-  const range = useMemo(() => localPeriodRange(period), [period]);
+  const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -228,8 +313,8 @@ export function Growth99UsagePage() {
           <div className="g99-page-actions">
             <label className="g99-select">
               <span className="sr-only">Period</span>
-              <select value={period} onChange={(event) => setPeriod(event.target.value as UsagePeriod)}>
-                {USAGE_PERIODS.map((option) => <option key={option} value={option}>{PERIOD_LABEL[option]}</option>)}
+              <select value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
+                {PERIODS.map((option) => <option key={option} value={option}>{PERIOD_LABEL[option]}</option>)}
               </select>
               <Icon size={14} d="M6 9l6 6 6-6" />
             </label>
@@ -240,10 +325,12 @@ export function Growth99UsagePage() {
                 </button>
               ))}
             </div>
-            <a className="g99-button" href={usageExportHref(range)} download>
-              <Icon d="M12 4v11 M7 10l5 5 5-5 M5 20h14" />
-              Export CSV
-            </a>
+            {period !== "allTime" && (
+              <a className="g99-button" href={usageExportHref(range)} download>
+                <Icon d="M12 4v11 M7 10l5 5 5-5 M5 20h14" />
+                Export CSV
+              </a>
+            )}
           </div>
         </header>
         <div className="g99-page-body g99-usage-body">
@@ -256,6 +343,7 @@ export function Growth99UsagePage() {
             </div>
           )}
           <LimitedBots />
+          <AiAccounts />
         </div>
       </div>
     </main>

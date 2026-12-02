@@ -1,4 +1,4 @@
-// Growth99 customization: Settings → Appearance → Look → Title. Plain English on purpose (growth99/README.md).
+// Growth99 customization: Settings → Appearance → Look → Title, then Tab icon. Plain English on purpose (growth99/README.md).
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 
@@ -6,6 +6,7 @@ import { PRODUCT_NAME } from "@/lib/brand";
 import { api } from "@/state/api";
 import { SettingRow } from "@/components/SettingsPrimitives";
 import { applyCustomTitle, BRANDING_PATH } from "./custom-title";
+import { FaviconSettingRow } from "./FaviconSettingRow";
 
 export const MAX_TITLE = 60;
 
@@ -41,7 +42,7 @@ export function TitleSettingRow() {
   };
 
   const changed = draft.trim() !== (saved ?? "");
-  return (
+  return (<>
     <SettingRow
       title="Title"
       subtitle="What the browser tab shows, for everyone on this server. Empty uses the default."
@@ -55,5 +56,6 @@ export function TitleSettingRow() {
         {!changed && saved && <button type="button" disabled={busy} className="settings-quiet cursor-pointer" onClick={() => void save(null)}>Reset</button>}
       </form>
     </SettingRow>
-  );
+    <FaviconSettingRow />
+  </>);
 }

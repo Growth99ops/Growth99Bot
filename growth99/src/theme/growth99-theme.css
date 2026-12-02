@@ -728,3 +728,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* View-only people (Settings → People → Access levels): no message box, a line saying why instead. Every skin. */
+:root[data-g99-view-only] [data-look="composer"] {
+  display: none;
+}
+:root[data-g99-view-only] div:has(> [data-look="composer"])::after {
+  content: "You have view-only access. Ask an admin for member access to chat.";
+  display: block;
+  position: relative;
+  z-index: 1;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-card);
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  text-align: center;
+}

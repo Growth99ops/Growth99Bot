@@ -51,6 +51,11 @@ export function createDepartmentAccessRoutes(deps: DepartmentAccessRouteDeps): R
       return answer(access.updateRole(role[1]!, input));
     }
     if (role && method === "DELETE") return answer(access.deleteRole(role[1]!));
+    if (path === `${BASE}/viewers` && method === "PUT") {
+      const input = await body();
+      if (!input) return json(res, 400, { error: "send a JSON object" });
+      return answer(access.setViewer(input));
+    }
     if (path === `${BASE}/departments` && method === "PUT") {
       const input = await body();
       if (!input) return json(res, 400, { error: "send a JSON object" });

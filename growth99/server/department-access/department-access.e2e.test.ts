@@ -124,11 +124,42 @@ posixOnly("Growth99 department access, end to end", () => {
   });
 
   it("lets admins set the title that everyone reads", async () => {
-    expect((await api("GET", "/api/growth99/branding", undefined, ANA)).body).toEqual({ title: null });
+    expect((await api("GET", "/api/growth99/branding", undefined, ANA)).body).toEqual({ title: null, favicon: null });
     expect((await api("PUT", "/api/growth99/branding", { title: "Growth99 Bots" }, ANA)).status).toBe(403);
-    expect((await api("PUT", "/api/growth99/branding", { title: "  Growth99   Bots " })).body).toEqual({ title: "Growth99 Bots" });
-    expect((await api("GET", "/api/growth99/branding", undefined, RAJ)).body).toEqual({ title: "Growth99 Bots" });
+    expect((await api("PUT", "/api/growth99/branding", { title: "  Growth99   Bots " })).body).toEqual({ title: "Growth99 Bots", favicon: null });
+    expect((await api("GET", "/api/growth99/branding", undefined, RAJ)).body).toEqual({ title: "Growth99 Bots", favicon: null });
     expect((await api("PUT", "/api/growth99/branding", { title: "x".repeat(61) })).status).toBe(400);
+  });
+
+  it("lets admins set the tab icon without touching the title", async () => {
+    const icon = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    expect((await api("PUT", "/api/growth99/branding", { favicon: icon }, ANA)).status).toBe(403);
+    expect((await api("PUT", "/api/growth99/branding", { favicon: "https://example.com/x.png" })).status).toBe(400);
+    expect((await api("PUT", "/api/growth99/branding", { favicon: icon })).body).toEqual({ title: "Growth99 Bots", favicon: icon });
+    expect((await api("GET", "/api/growth99/branding", undefined, RAJ)).body).toEqual({ title: "Growth99 Bots", favicon: icon });
+    expect((await api("PUT", "/api/growth99/branding", { favicon: null })).body).toEqual({ title: "Growth99 Bots", favicon: null });
+  });
+
+  it("lets a global viewer see every department but change nothing", async () => {
+    expect(await botNames(RAJ)).not.toContain("Deployer");
+    expect((await api("PUT", `${BASE_PATH}/viewers`, { email: RAJ, scope: "global" }, ANA)).status).toBe(403);
+    expect((await api("PUT", `${BASE_PATH}/viewers`, { email: "@example.test", scope: "global" })).status).toBe(400);
+    expect((await api("PUT", `${BASE_PATH}/viewers`, { email: RAJ, scope: "global" })).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await botNames(RAJ)).toEqual(expect.arrayContaining(["Deployer", "Helper", "Netbot"]));
+    expect((await api("GET", "/api/growth99/me", undefined, RAJ)).body).toEqual({ viewOnly: true });
+    expect((await api("GET", "/api/growth99/me", undefined, ANA)).body).toEqual({ viewOnly: false });
+
+    const helper = (await api("GET", "/api/bots")).body.bots.find((bot: { name: string }) => bot.name === "Helper");
+    const refused = await api("POST", `/api/bots/${helper.id}/messages`, { text: "hello" }, RAJ);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error).toContain("view-only");
+    expect((await api("POST", `/api/bots/${helper.id}/read`, {}, RAJ)).status).not.toBe(403);
+
+    expect((await api("PUT", `${BASE_PATH}/viewers`, { email: RAJ, scope: null })).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(await botNames(RAJ)).not.toContain("Deployer");
+    expect((await api("GET", "/api/growth99/me", undefined, RAJ)).body).toEqual({ viewOnly: false });
   });
 
   it("records each change in the admin activity log", async () => {
@@ -137,5 +168,7 @@ posixOnly("Growth99 department access, end to end", () => {
     expect(actions).toContain("department-access.role.create");
     expect(actions).toContain("department-access.department.update");
     expect(actions).toContain("branding.title.update");
+    expect(actions).toContain("branding.favicon.update");
+    expect(actions).toContain("department-access.viewer.update");
   });
 });
