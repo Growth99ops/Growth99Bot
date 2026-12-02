@@ -3,6 +3,7 @@ import { useAdvancedMode } from "@/lib/interface-mode";
 import { t } from "@/lib/i18n";
 import { BotAvatar } from "./Avatar";
 import { RenameTitle } from "./RenameTitle";
+import { NewChatGreeting } from "../../growth99/src/screens/inbox-home/NewChatGreeting"; // growth99: the design's greeting
 
 /** A chat with no messages yet: the bot, its name (renamable in Advanced) and what it is for. */
 export function EmptyChat({ bot }: { bot: Bot }) {
@@ -28,6 +29,7 @@ export function EmptyChat({ bot }: { bot: Bot }) {
       <div className="max-w-[360px] text-[14px] text-ink-secondary">
         {bot.description || t("chat.emptyPrompt")}
       </div>
+      {/* growth99: the design's greeting and @bot chips; the stylesheet shows it in place of the lines above */}<NewChatGreeting bot={bot} />
     </div>
   );
 }

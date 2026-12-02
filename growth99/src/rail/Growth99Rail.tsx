@@ -1,7 +1,7 @@
 // Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then Help, the
 // theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
 // Plain English on purpose (growth99/README.md).
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
@@ -9,11 +9,14 @@ import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
 import { useTeamPeople } from "@/state/team-people";
+import { shortcutLabel } from "@/components/ShortcutHint";
 import { SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { useAutomationsNeedYou } from "@/components/SidebarFooterNav";
-import { forYouCount, inboxFixes } from "@/components/inbox/inbox-view";
+import { inboxFixes } from "@/components/inbox/inbox-view";
+import { Growth99Logo } from "./Growth99Logo";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
+import { AnnouncementsHead } from "../screens/inbox-home/AnnouncementsHead";
 import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
 import { Growth99UsageHost } from "../screens/team-apps-usage/Growth99UsagePage";
 import { closeGrowth99Usage, openGrowth99Usage, useGrowth99UsageOpen } from "../screens/team-apps-usage/usage-page-state";
@@ -39,18 +42,6 @@ const PATHS = {
   settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
 };
 
-export function Growth99Logo() {
-  return (
-    <svg role="img" aria-label="Growth99 bots" width="38" height="38" viewBox="0 0 40 40">
-      <rect width="40" height="40" rx="12" fill="#7AA2FF" />
-      <path d="M20 12.5V9" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="20" cy="8" r="2.2" fill="#FFFFFF" />
-      <rect x="9" y="12.5" width="22" height="18" rx="7" fill="#FFFFFF" />
-      <circle cx="16" cy="21.5" r="2.4" fill="#0A1230" />
-      <circle cx="24" cy="21.5" r="2.4" fill="#0A1230" />
-    </svg>
-  );
-}
 
 type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage";
 
@@ -64,10 +55,11 @@ function RailItem({ label, icon, active, onClick, children }: { label: string; i
   );
 }
 
+/** Every line still waiting on the person: the asks, and the news they have not read. */
 function useInboxCount(): number {
   const view = useInboxView();
   const team = useTeamPeople();
-  return forYouCount(view) + inboxFixes(team?.needsYou, view).length;
+  return (view?.rows ?? []).filter((row) => row.tab === "needs-you" || row.unread).length + inboxFixes(team?.needsYou, view).length;
 }
 
 function ThemeToggle() {
@@ -82,7 +74,16 @@ function ThemeToggle() {
   );
 }
 
+/** The New bot keys for the stylesheet to show in the new menu, which upstream's Simple mode leaves out. */
+function useNewBotKeys() {
+  useEffect(() => {
+    const keys = shortcutLabel("new-bot");
+    if (keys) document.documentElement.style.setProperty("--g99-new-bot-keys", JSON.stringify(keys));
+  }, []);
+}
+
 export function Growth99Rail() {
+  useNewBotKeys();
   const dispatch = useStoreDispatch();
   const view = useStoreSelector((state) => state.activeView);
   const { open: inboxOpen } = useInboxPanel();
@@ -91,7 +92,7 @@ export function Growth99Rail() {
   const homeOpen = useHomeOpen();
   const usageOpen = useGrowth99UsageOpen();
   const desktop = useMediaQuery(SIDEBAR_INLINE);
-  const at: Place = usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : "bots";
+  const at: Place | null = usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : view === "chat" ? "bots" : null;
   const go = (place: Place) => {
     if (place !== "inbox" && inboxOpen) closeInbox();
     if (place !== "usage") closeGrowth99Usage();
@@ -132,10 +133,11 @@ export function Growth99Rail() {
       <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
         <Icon d={PATHS.settings} small />
       </button>
-      <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail circle /></div>
+      <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail /></div>
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
       <Growth99UsageHost />
+      {desktop && <AnnouncementsHead />}
     </nav>
   );
 }
