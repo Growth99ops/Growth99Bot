@@ -104,8 +104,9 @@ Known differences from the design (kept because closing them would drop an upstr
   settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
 - Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
   languages keep upstream's text.
-- Chat: the model button shows the real model, department headers keep upstream's collapse and ⋯ menu, and the call
-  button stays in the composer.
+- Chat: the model button shows the real model (in Advanced mode it stays in the composer), department headers keep
+  upstream's collapse and ⋯ menu, and the call button stays in the composer. In Advanced mode, thread lists, Tools and
+  the account row move to the tabs bar and the rail.
 - Automations calendar: blocks follow the real schedules; dragging a block's edge to resize is not available there.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
