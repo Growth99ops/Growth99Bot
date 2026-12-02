@@ -507,6 +507,9 @@
       [data-scroll-fade-frame] > div {
         padding: 4px 8px 12px 0;
       }
+      [data-scroll-fade-frame] > div > div > div:first-child {
+        padding-top: 0;
+      }
       [data-sidebar-section-id] {
         gap: 0;
       }
@@ -593,11 +596,13 @@
         width: 15px;
         height: 15px;
         margin-left: auto;
+        opacity: 1;
       }
       [data-sidebar-section-line] > button[aria-haspopup] {
         width: 20px;
         height: 20px;
         color: var(--color-ink-tertiary);
+        opacity: 1;
       }
     }
   }
@@ -656,4 +661,70 @@
   .g99-show-all:hover {
     text-decoration: underline;
   }
+}
+
+/* Advanced mode's bot list in the design's shape. What the design has no place for stays reachable elsewhere: a bot's
+   threads in the chat's tabs bar, Tools (Automate, Team, Apps) and the account menu in the rail, a department's delete in
+   the Team map's department menu. Dragging a row or a department still reorders it. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="sidebar"] {
+    [data-sidebar-recent],
+    [data-glass-bar="top"] > div:has(> div > input[aria-label]),
+    [data-sidebar-section-id="builtin:bots"] > [data-section],
+    [data-look="sidebar-bot"] [data-testid="bot-role"],
+    div:has(> [data-look="sidebar-bot"]) > button[aria-expanded][aria-label$=" threads"],
+    div:has(> [data-look="sidebar-bot"]) + [role="group"][aria-label$=" threads"],
+    [data-section] > button[aria-label^="Delete"],
+    [data-section] > span[draggable],
+    [data-glass-bar="bottom"] [data-tour="tools"],
+    [data-glass-bar="bottom"] div:has(> [data-sidebar-bottom-buttons]) {
+      display: none;
+    }
+    [data-section]:not([data-sidebar-section-line]) {
+      height: auto;
+      padding: 14px 10px 6px;
+      border-radius: 0;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child {
+      padding: 0;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child > span {
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child > svg {
+      order: 2;
+      width: 15px;
+      height: 15px;
+      margin-left: auto;
+      color: var(--color-ink-tertiary);
+    }
+    [data-section]:not([data-sidebar-section-line]) > button[aria-label^="Share"] {
+      width: 20px;
+      height: 20px;
+      color: var(--color-ink-tertiary);
+    }
+    [data-look="sidebar-bot"] > div:nth-child(2) > div:first-child > span:first-child > [role="button"] {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    [data-look="sidebar-bot"] > div:nth-child(2) > div:nth-child(2) > span:not(:first-child) {
+      display: none;
+    }
+    div:has(> [data-look="sidebar-bot"]) > button[aria-label^="New"] {
+      top: 50%;
+      background: var(--color-raised);
+    }
+  }
+}
+.g99-row-preview {
+  display: block;
+  overflow: hidden;
+  color: var(--color-ink-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

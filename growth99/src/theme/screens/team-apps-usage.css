@@ -1182,6 +1182,9 @@ button.g99-chip:hover {
       width: 100%;
       justify-content: flex-start;
     }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div > button:has(~ [role="tablist"]) {
+      display: none;
+    }
     aside[data-computer-panel] [role="tablist"] {
       margin: 0;
       gap: 2px;
@@ -1343,7 +1346,10 @@ button.g99-chip:hover {
   @media (min-width: 768px) {
     main[data-look="chat"]:has(.g99-chathead) {
       --chat-column-max: none;
-      [role="log"][data-simple-rows] {
+      .glass-scroller:has(> [role="log"]) {
+        padding-inline: 0;
+      }
+      [role="log"] {
         max-width: none;
         padding-inline: 24px;
         gap: 12px;
@@ -2170,5 +2176,106 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
     border: 1px solid var(--color-hairline);
     background: var(--color-card);
     color: var(--color-ink);
+  }
+}
+
+/* Advanced mode's chat in the design's shape: every reply a bubble, the composer on one line with the AI picker as its
+   chip, and Chat activity as an icon in the tabs bar. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main[data-look="chat"]:has(.g99-chathead) {
+    [data-chat-bubble] {
+      padding: 12px 16px;
+    }
+    [data-look="user-bubble"][data-chat-bubble] {
+      padding: 11px 16px;
+    }
+    [data-look="bot-bubble"][data-chat-bubble] {
+      width: fit-content;
+      background: var(--color-card);
+      border-radius: 18px 18px 18px 6px;
+    }
+    [data-chathead-tabs="advanced"] {
+      padding: 0;
+    }
+    [data-chathead-row] > section {
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    [data-chathead-row] > section > button {
+      width: 38px;
+      height: 38px;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--color-ink-secondary);
+      font-size: 0;
+    }
+    [data-chathead-row] > section > button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    [data-chathead-row] > section > button > svg {
+      width: 19px;
+      height: 19px;
+    }
+    [data-look="composer"]:has([data-composer-tools]) {
+      padding: 6px 6px 6px 8px;
+      border-radius: 22px;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+    }
+    [data-composer-row] > [data-composer-tools] {
+      display: contents;
+    }
+    [data-composer-tools] > div:has([data-composer-plus]) {
+      order: 0;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) > .mention-editor {
+      order: 1;
+      flex: 1 1 0;
+    }
+    [data-composer-tools] > :not(:has([data-composer-plus])) {
+      order: 2;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) > [data-composer-actions] {
+      order: 3;
+      margin: 0;
+    }
+    [data-composer-tools] button[data-tour="model"] {
+      height: 28px;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 14px;
+      background: var(--color-card);
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    [data-composer-tools] button[data-tour="model"]:hover {
+      color: var(--color-ink);
+    }
+  }
+}
+.g99-bp-layer {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-bp-layer {
+    position: fixed;
+    inset: 8px 8px 8px 76px;
+    z-index: 40;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    border-radius: 16px;
+    background: var(--color-app);
+    box-shadow: 0 0 0 8px var(--color-frame);
   }
 }

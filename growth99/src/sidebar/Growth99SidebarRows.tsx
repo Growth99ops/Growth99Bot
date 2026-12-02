@@ -55,17 +55,34 @@ function RowMeta({ bot, now }: { bot: Bot; now: number }) {
   );
 }
 
-function rowsIn(root: Element): Map<string, Element> {
-  const rows = new Map<string, Element>();
+interface Row {
+  row: Element;
+  /** The row's text column when upstream shows no preview line in it (Advanced mode, with the bot's threads open). */
+  bare: Element | null;
+}
+
+function rowsIn(root: Element): Map<string, Row> {
+  const rows = new Map<string, Row>();
   for (const row of root.querySelectorAll('[data-look="sidebar-bot"][data-sidebar-bot-row]')) {
     const id = row.getAttribute("data-sidebar-bot-row");
-    if (id) rows.set(id, row);
+    const text = row.children[1] ?? null;
+    const bare = text && [...text.children].filter((child) => !child.classList.contains("g99-row-preview")).length === 1 ? text : null;
+    if (id) rows.set(id, { row, bare });
   }
   return rows;
 }
 
-function sameRows(a: Map<string, Element>, b: Map<string, Element>): boolean {
-  return a.size === b.size && [...a].every(([id, row]) => b.get(id) === row);
+function sameRows(a: Map<string, Row>, b: Map<string, Row>): boolean {
+  return a.size === b.size && [...a].every(([id, row]) => b.get(id)?.row === row.row && b.get(id)?.bare === row.bare);
+}
+
+const MARKS = /[*_`#>~[\]]/g;
+
+/** The design's second line: what the bot is doing, else the last thing said, as plain text. */
+export function previewLine(bot: Pick<Bot, "busy" | "messages">): string {
+  if (bot.busy) return "Working";
+  const last = [...(bot.messages ?? [])].reverse().find((message) => typeof message.text === "string" && message.text.trim());
+  return last?.text?.replace(MARKS, "").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
 }
 
 function useNow(): number {
@@ -80,7 +97,7 @@ function useNow(): number {
 export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) {
   const dispatch = useStoreDispatch();
   const bots = useStoreSelector((state) => state.bots);
-  const [rows, setRows] = useState<Map<string, Element>>(() => new Map());
+  const [rows, setRows] = useState<Map<string, Row>>(() => new Map());
   const [list, setList] = useState<Element | null>(null);
   const now = useNow();
   const root = anchor?.closest('[data-look="sidebar"]') ?? null;
@@ -103,9 +120,13 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
 
   return (
     <>
-      {[...rows].map(([id, row]) => {
+      {[...rows].map(([id, { row }]) => {
         const bot = byId.get(id);
         return bot ? createPortal(<RowMeta bot={bot} now={now} />, row, `g99-meta-${id}`) : null;
+      })}
+      {[...rows].map(([id, { bare }]) => {
+        const bot = byId.get(id);
+        return bot && bare ? createPortal(<span className="g99-row-preview" dir="auto">{previewLine(bot)}</span>, bare, `g99-preview-${id}`) : null;
       })}
       {list && shown > 0 && createPortal(
         <button type="button" className="g99-show-all" onClick={() => dispatch({ type: "showTeamMap" })}>{`Show all ${shown} bots`}</button>,
