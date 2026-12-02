@@ -8,6 +8,7 @@ import { BotAvatar } from "@/components/Avatar";
 import { SoulField } from "@/components/SoulField";
 import { skillSwitchOn, useManagedSkills } from "@/components/bot-settings/SkillsSection";
 import { useBotSettingsDerived } from "@/components/bot-settings/useBotSettingsDerived";
+import { BackupAis } from "@/components/bot-panel/BackupAis";
 import { openBotSettings } from "@/components/bot-panel/panel-link";
 import { isBotHeld, isPausedHere, setPaused } from "@/lib/bot-pause";
 import { modelLabel } from "@/lib/model-label";
@@ -30,6 +31,7 @@ const ICONS = {
   spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
   globe: "M12 21a9 9 0 100-18 9 9 0 000 18z M3 12h18 M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z",
   lock: "M6 11h12v9H6z M8 11V8a4 4 0 018 0v3",
+  gear: "M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z",
 };
 
 function Icon({ d, size = 16 }: { d: string; size?: number }) {
@@ -208,6 +210,21 @@ function WorksWith({ bot }: { bot: Bot }) {
   );
 }
 
+/** The bot's model and the backups it moves to when that model's account is limited or signed out: upstream's own
+ * backup list (Bot settings → Backup AIs), here so it is one click from the chat. */
+function ModelAndBackups({ bot, model }: { bot: Bot; model: string }) {
+  const dispatch = useStoreDispatch();
+  const { patch } = useBotSettingsDerived(bot);
+  return (
+    <Card title="Model and backups" className="g99-bp-models" action={
+      <button type="button" className="g99-button" onClick={() => openBotSettings(dispatch, "model")}>Change model</button>
+    }>
+      <p className="g99-bp-muted">{`${bot.name} uses ${model}.`}</p>
+      <BackupAis bot={bot} onChange={(fallback) => patch({ fallback })} />
+    </Card>
+  );
+}
+
 function MoreMenu({ bot, onAll, onClose }: { bot: Bot; onAll(): void; onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -261,6 +278,9 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
         <button type="button" className="g99-button g99-bp-message" data-variant="primary" onClick={() => dispatch({ type: "toggleSettings", open: false })}>
           <Icon d={ICONS.bot} />Message
         </button>
+        <button type="button" className="g99-button" data-g99-settings="" onClick={onAll}>
+          <Icon d={ICONS.gear} />Settings
+        </button>
         {admin === true && (
           <button type="button" className="g99-button" disabled={held} title={held ? "Paused with its department or every bot" : undefined} onClick={togglePause}>
             <Icon d={paused ? ICONS.play : ICONS.pause} />{paused ? "Resume" : "Pause"}
@@ -279,6 +299,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
           <RecentChats bot={bot} onAll={onAll} />
         </div>
         <div className="g99-bp-right">
+          <ModelAndBackups bot={bot} model={model} />
           <Skills bot={bot} onManage={() => openPage("skills")} />
           <CanUse bot={bot} />
           <WorksWith bot={bot} />

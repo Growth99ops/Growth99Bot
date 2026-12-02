@@ -2310,3 +2310,35 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
   font-size: 14px;
   font-weight: 600;
 }
+
+/* Bot profile: upstream's backup list inside the Model and backups card, and the Profile button over upstream's panel */
+.g99-bp-models [data-panel-row="backups"] {
+  padding: 0;
+}
+.g99-bp-models [data-panel-row="backups"] > div:first-child {
+  display: none;
+}
+.g99-bp-back {
+  order: -1;
+  flex: none;
+  width: auto;
+  height: 32px;
+  padding-inline: 12px;
+  margin-inline-end: 4px;
+  white-space: nowrap;
+}
+#bot-panel > .g99-bp-back,
+aside[aria-labelledby="bot-settings-title"] > .g99-bp-back {
+  position: absolute;
+  top: 12px;
+  right: 160px;
+  z-index: 30;
+}
+#bot-panel:has(> .g99-bp-back),
+aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
+  position: relative;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) aside#bot-panel > div > div:first-child > button.g99-bp-back {
+  width: auto;
+  border-radius: 999px;
+}

@@ -74,9 +74,11 @@ HTTP API (admin session, or the owner on the server's own machine):
 | `PATCH /api/growth99/department-access/roles/<id>` | `{ name?, members? }` | `200 { value: role, … }` |
 | `DELETE /api/growth99/department-access/roles/<id>` | | `200` |
 | `PUT /api/growth99/department-access/departments` | `{ department, roles: [ids] \| null }` | `200`; `null` means Everyone |
+| `PUT /api/growth99/department-access/viewers` | `{ email, scope: "global" \| "departments" \| null }` | `200`; see Access levels |
 
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
-the HTTP API) and `growth99/src/DepartmentAccessCard.tsx` (the settings card).
+the HTTP API, `viewer-gate.ts` refuses viewers' writes) and `growth99/src/DepartmentAccessCard.tsx` with
+`growth99/src/AccessLevels.tsx` (the settings card).
 
 ### Look and feel (Growth99 design, Version 1)
 
@@ -125,13 +127,94 @@ name inside the app's own text is unchanged.
 - Code: `growth99/server/branding/branding.ts`, `growth99/src/custom-title.ts` (applied at start, after upstream's
   brand) and `growth99/src/TitleSettingRow.tsx`.
 
-### Switching accounts when a limit is reached: not built, on purpose
+### Tab icon
 
-Upstream already moves a conversation to **another AI** when its AI reaches a usage limit, and to a **pay-per-use API
-key** on the same AI. Set the order in Settings → AI (backups and Automatic recovery). See "When an engine runs out" in
-[docs/self-hosting.md](../docs/self-hosting.md). Upstream deliberately refuses to rotate between several sign-ins of
-the same subscription (Claude, ChatGPT, Gemini, Antigravity…) to get past a limit (`limitBackupAllowed` in
-`server/limit-failover.ts`), because that breaks the providers' terms and can get the accounts closed. Do not add it.
+Admins upload the browser tab's icon in **Settings → Appearance → Look → Tab icon**, under Title. Pictures become a
+64px square PNG in the browser before upload; SVG and ICO files keep their own file. Reset goes back to the default.
+
+- Saved in `<data dir>/growth99/branding.json` beside the title (`favicon`, a `data:image/…` URI, at most 200,000
+  characters). `PUT /api/growth99/branding` takes `{ "favicon": "data:image/…" | null }`; each change is a
+  `branding.favicon.update` row in Settings → Activity.
+- Applied after upstream's brand, and cached in each browser, so a returning visitor's sign-in page shows it too. A
+  browser that never signed in shows the default until it does (the sign-in page cannot read the server's setting).
+- The installed web app's icon comes from the fixed `manifest.webmanifest` and does not change.
+- Code: `growth99/server/branding/branding.ts`, `growth99/src/custom-title.ts`, `growth99/src/FaviconSettingRow.tsx`.
+
+### Bitwarden: why it shows fewer logins
+
+Upstream lists every item `bw list items` returns, personal and shared, with no folder or collection filter. A login
+appears when it has a password; a secure note or custom field appears as a secret. When the count is lower than
+expected (often 0), **Settings → Vault → Bitwarden** now shows what Bitwarden actually returned: item counts by type,
+shared vs own, logins whose password is hidden, and each organization with the account's membership status. It names
+the usual causes: an organization membership accepted but never **confirmed** by an admin (Bitwarden shares nothing
+until then), no collection access, collections set to "Can view, except passwords", or items shared with another
+account.
+
+- Counts only: no item name, field or value is kept. The organization list is read from Bitwarden when an admin opens
+  the panel, and only while the same account is still connected.
+- `GET /api/growth99/bitwarden/diagnosis` (admins). Code: `growth99/server/bitwarden/diagnosis.ts`,
+  `growth99/src/BitwardenDiagnosis.tsx`.
+
+### Account pool
+
+**Usage → AI accounts** lists every connected AI account with what is left of its 5-hour and weekly limits
+(upstream's own reading, the same as Settings → Spending), and an **Account pool** switch.
+
+With the pool on, when a bot's account reaches its limit, the other connected accounts become its backups after the
+bot's own: first the same provider's accounts (same model when they offer it), then, with **Also use other providers**,
+other providers' accounts on their default model. Upstream's limit takeover still decides which one really takes over:
+it skips accounts that are not ready, limited, signed out or missing the bot's tools, and moves the conversation back
+once the limit resets. Each change is an `account-pool.update` row in Settings → Activity.
+
+What the pool will not do, on purpose: rotate between several sign-ins to the **same Claude, ChatGPT or Grok plan**.
+Upstream refuses that (`limitBackupAllowed` in `server/limit-failover.ts`) because it breaks those providers' terms and
+can get the accounts closed; the pool goes through the same check, so those accounts only stand in while the main one is
+signed out, or when they are pay-per-use API keys. Antigravity accounts are not under that rule upstream and pool with
+each other. Do not loosen this.
+
+- Saved in `<data dir>/growth99/account-pool.json`. `GET`/`PUT /api/growth99/account-pool` with
+  `{ "enabled": bool, "otherProviders": bool }` (admins).
+- Code: `growth99/server/account-pool/pool.ts`; the Usage page's `AiAccounts`.
+
+### Usage since the beginning
+
+The Usage page's period menu has **All time**: every turn since the first one recorded, by month once the range is
+longer than 120 days. Upstream's ledger (`<data dir>/usage/YYYY-MM.jsonl`) was never pruned; only its insights were
+capped at a year. Export CSV stays per period (at most a year, upstream's limit).
+`GET /api/growth99/usage/all-time?tz=…` (admins). Code: `growth99/server/usage/all-time.ts`.
+
+### Access levels: member, department viewer, global viewer
+
+In **Settings → People → Department access → Access levels**, each signed-in user (not admins) gets one level:
+
+| Level | Sees | Can |
+| --- | --- | --- |
+| Member | the departments their roles give them (and departments left on Everyone) | chat, run automations, everything upstream lets a member do |
+| Department viewer | the same as a member | look only: bots, chats, files, usage |
+| Global viewer | every department, restricted or not | look only |
+| Admin (People → Make admin) | everything | everything |
+
+- A viewer's writes are refused on the server (`growth99/server/department-access/viewer-gate.ts`, first in the routes
+  table), except marking things read and signing out. Their app hides the message box (`/api/growth99/me`).
+- A global viewer is added to every restricted department's audience, so they see those bots without a role.
+- Bots that someone restricted by hand in Bot settings → Who can see it, outside department access, are not widened.
+- Viewers must be able to sign in: invite them as User first. People who sign in through an `@domain` entry can be
+  made viewers by typing their address.
+- Saved in `department-access.json` (`viewers`). `PUT /api/growth99/department-access/viewers` with
+  `{ "email": "…", "scope": "global" | "departments" | null }`; each change is a `department-access.viewer.update` row.
+
+### Bot profile: model, backups and Settings
+
+The bot profile (the chat header's Profile button) has a **Model and backups** card: the bot's model with Change model,
+and upstream's backup list to add, reorder or remove the AIs it moves to at a usage limit. A **Settings** button opens
+upstream's full Bot settings in the same panel; the panel then keeps opening on Settings in that browser until
+**Profile** (in the panel's header) is pressed.
+
+### Switching between sign-ins of the same plan: not built, on purpose
+
+See Account pool above. Upstream moves a conversation to another AI, a pay-per-use key, or (with the pool) another
+account the providers allow. It refuses to rotate sign-ins of one Claude, ChatGPT or Grok subscription to get past a
+limit. Do not add it.
 
 ### Using bots from your own application (Bot API)
 
