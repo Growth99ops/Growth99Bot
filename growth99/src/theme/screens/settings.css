@@ -773,13 +773,6 @@
   > section {
     gap: 12px;
   }
-  > section > div:first-child > h3 {
-    font-size: 0;
-  }
-  > section > div:first-child > h3::after {
-    content: "Members";
-    font-size: 16px;
-  }
   > section > div:first-child > p {
     margin-top: -6px;
     font-size: 14px;
@@ -1270,7 +1263,7 @@
       font-size: 13px;
       line-height: 19.5px;
     }
-    li[data-g99-vault-row] > div:first-child > div.min-w-0 > :nth-child(n + 2):not([dir], [data-login-hosts], [data-login-held-back], [data-g99-vault-line]) {
+    li[data-g99-vault-row] > div:first-child > div.min-w-0 > :nth-child(n + 2):not([data-login-held-back], [data-g99-vault-line]) {
       display: none;
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > [data-login-hosts] {
@@ -1339,6 +1332,9 @@
 
     section[data-settings-block="here"] {
       padding-block: 6px;
+    }
+    section[data-settings-block="here"]:not(:has([data-device-node="here"][aria-expanded="true"])) [data-settings-block="computer-name"] {
+      display: none;
     }
     section[data-settings-block="here"] [data-device-row="here"] > div:first-child > span[aria-hidden]:first-child,
     [data-device-row] > div:first-child > svg.lucide-chevron-right {
@@ -1433,7 +1429,7 @@
       border-radius: 12px;
       background: var(--color-app);
     }
-    section[data-settings-block="group-computers"] [data-settings-rows] > [data-device-row][data-device-status="online"] {
+    section[data-settings-block="group-computers"] [data-settings-rows] > [data-device-row]:is([data-g99-seen-today], [data-device-status="online"]) {
       border-style: solid;
     }
     section[data-settings-block="group-computers"] [data-settings-rows] > [data-device-row]:has([aria-expanded="true"]) {
@@ -1482,7 +1478,7 @@
       color: var(--color-ink-secondary);
     }
     section[data-settings-block="group-computers"]::after {
-      content: "Solid: connected now · Dashed: away";
+      content: "Solid: seen today · Dashed: away";
       padding: 0 16px;
       color: var(--color-ink-tertiary);
       font-size: 13px;
@@ -1711,6 +1707,7 @@
       font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 12px;
       text-align: start;
+      word-break: break-all;
     }
     section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li > div > div > dl {
       grid-column: 1 / -1;
@@ -1722,14 +1719,6 @@
    own titles. */
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-block="about-you"] {
-    .settings-card > div:has(> [data-settings-field] #profile-name) {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 16px 12px;
-    }
-    .settings-card > div:has(> [data-settings-field] #profile-name) > :not([data-settings-field]) {
-      grid-column: 1 / -1;
-    }
     .settings-card > div:has(> [data-settings-field] #profile-name) > div:first-child > [data-avatar] {
       width: 58px;
       height: 58px;
@@ -1754,8 +1743,6 @@
     }
     .settings-card > div:has(> [data-settings-field] #profile-name) > div:has(> textarea) {
       gap: 10px;
-      padding-top: 16px;
-      border-top: 1px solid var(--color-hairline);
     }
     .settings-card > div:has(> [data-settings-field] #profile-name) > div:has(> textarea) > label {
       color: var(--color-ink);
@@ -1769,6 +1756,515 @@
       padding: 12px 14px;
       box-shadow: none;
       font-size: 14px;
+    }
+  }
+}
+
+/* The design's wording drawn over upstream's (growth99/src/screens/settings/SettingsWording.tsx). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+  [data-g99-text] {
+    gap: 0 !important;
+    font-size: 0 !important;
+  }
+  [data-g99-text] > * {
+    display: none !important;
+  }
+  [data-g99-text]::after {
+    content: attr(data-g99-text);
+  }
+  [data-g99-text]::before {
+    margin-inline-end: 8px;
+  }
+  [data-g99-size="11"]::after { font-size: 11px; }
+  [data-g99-size="12"]::after { font-size: 12px; }
+  [data-g99-size="13"]::after { font-size: 13px; }
+  [data-g99-size="14"]::after { font-size: 14px; }
+  [data-g99-size="15"]::after { font-size: 15px; }
+  [data-g99-size="16"]::after { font-size: 16px; }
+}
+
+/* Data → the event-log limits as a number and its unit (growth99/src/screens/settings/EventLogFields.tsx); upstream's
+   switches and fields stay in the page for other skins and phones. */
+[data-g99-event-log], [data-g99-filter], [data-g99-status], [data-g99-learned-avatar] {
+  display: none;
+}
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+    [data-g99-event-log-row] [data-settings-control] > [data-switch],
+    [data-g99-event-log-row] :is(#thread-log-retention-days, #thread-log-cap-mib) {
+      display: none;
+    }
+    [data-g99-event-log-row] [id] + div > span:has(> :is(#thread-log-retention-days, #thread-log-cap-mib)) {
+      display: none;
+    }
+    [data-g99-event-log] {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+    }
+    [data-g99-event-log] > input {
+      width: 70px;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-app);
+      color: var(--color-ink);
+      font-size: 14px;
+    }
+    [data-g99-event-log] > input[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+
+    /* Activity's filters: a dropdown button each; the fields open under it. */
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(2) > [data-setting-row][data-g99-filter-row][data-g99-filter-row] {
+      position: relative;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    [data-g99-filter] {
+      display: contents;
+    }
+    [data-g99-filter] > button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-card);
+      color: var(--color-ink);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    [data-g99-filter] > button > svg {
+      color: var(--color-ink-tertiary);
+    }
+    [data-g99-filter] > button[data-active] {
+      border-color: var(--color-accent-text);
+      color: var(--color-accent-text);
+    }
+    [data-g99-filter] > button:hover {
+      background: var(--color-raised);
+    }
+    [data-g99-filter-row] > div:last-child {
+      display: none;
+    }
+    [data-g99-filter-row][data-g99-open] > div:last-child {
+      position: absolute;
+      top: 44px;
+      left: 0;
+      z-index: 20;
+      display: flex;
+      width: max-content;
+      padding: 8px 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 12px;
+      background: var(--color-card);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+    }
+    [data-g99-filter-row][data-g99-open] > div:last-child > div:first-child {
+      display: none;
+    }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(2) [data-g99-filter-row] [data-settings-control] :is(input, select) {
+      height: 34px;
+      min-height: 34px;
+      padding-inline: 10px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-app);
+      color: var(--color-ink);
+    }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(2) [data-g99-filter-row] [data-settings-control] input:not([type]) {
+      width: 200px;
+    }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(2) [data-g99-filter-row] [data-settings-control] input[type="date"] {
+      width: 140px;
+    }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(2) [data-g99-filter-row] [data-settings-select] > select {
+      max-width: 280px;
+      padding-inline-end: 30px;
+    }
+
+    /* Desktops & browser: each row's state at its end (growth99/src/screens/settings/RowStatus.tsx). */
+    [data-g99-status-row] [data-g99-status] {
+      display: inline-flex;
+    }
+    [data-g99-status] > :is(span, button) {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--color-ink-tertiary);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 19.5px;
+      white-space: nowrap;
+    }
+    [data-g99-status] > button {
+      cursor: pointer;
+    }
+    [data-g99-status] > :is(span, button) > span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    [data-g99-tone="success"] [data-g99-status] > * { color: var(--color-success); }
+    [data-g99-tone="warning"] [data-g99-status] > * { color: var(--color-warning); }
+    [data-g99-status-row="browser"] > div:last-child > div:first-child > [id] + div {
+      display: none;
+    }
+    [data-g99-status-row="browser"]:not([data-g99-open]) [data-settings-control] > [data-switch] {
+      display: none;
+    }
+    [data-g99-status-row="desktop"] > div:last-child > div:first-child > [id] + div > span[aria-hidden] {
+      display: none;
+    }
+    [data-g99-status-row="desktop"] [data-settings-control] {
+      gap: 12px;
+    }
+    [data-g99-tone="warning"][data-g99-status-row="desktop"] [data-settings-control] > .ui-button {
+      border-color: color-mix(in srgb, var(--color-warning) 53%, transparent);
+      background: transparent;
+      color: var(--color-warning);
+    }
+  }
+}
+
+/* Vault: upstream's "More" card (password managers, AI and app keys) folds under a quiet toggle, as the design shows only
+   the saved items (growth99/src/screens/settings/VaultColumns.tsx). */
+[data-g99-vault-more], [data-g99-fold] {
+  display: none;
+}
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+    [data-vault] > [data-settings-block="vault-more"]:not([data-g99-open]) {
+      display: none;
+    }
+    [data-g99-vault-more] {
+      display: flex;
+      margin-top: -10px;
+    }
+    [data-g99-vault-more] > button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    [data-g99-vault-more] > button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    [data-g99-vault-more] > button[aria-expanded="true"] > svg {
+      transform: rotate(180deg);
+    }
+  }
+}
+
+/* Overview: only the rows the design draws. "Show MausBot in the sidebar" is still found by search (it shows while a
+   search is open), and the one-time "Settings are now grouped" note is not drawn. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"]:has(input[data-settings-search]:placeholder-shown) [data-settings-block="sidebar"] [data-setting-row]:has([data-default-bot-shown]),
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] > [data-settings-rows]:has(> [data-settings-grouped-note]) {
+    display: none;
+  }
+}
+
+/* Appearance: Sidebar color as the design's colour dot (it still opens the place's own colour setting); Chat and Layout
+   as one card, so Threads follows Usage as drawn. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+    button[data-settings-door="sidebar-color"] > span:last-child > * {
+      display: none;
+    }
+    button[data-settings-door="sidebar-color"] > span:last-child {
+      font-size: 0;
+    }
+    button[data-settings-door="sidebar-color"] > span:last-child::before {
+      content: "";
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--color-hairline);
+      border-radius: 50%;
+      background: var(--color-accent);
+    }
+    button[data-settings-door="sidebar-color"] {
+      padding-block: 12px;
+    }
+    [data-settings-page-body] > section[data-settings-block="chat"]:has(+ section[data-settings-block="appearance"]) {
+      padding-bottom: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    [data-settings-page-body] > section[data-settings-block="chat"] + section[data-settings-block="appearance"] {
+      margin-top: -14px;
+      padding-top: 0;
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+    [data-settings-page-body] > section[data-settings-block="chat"] + section[data-settings-block="appearance"] > div:first-child:not(.settings-card) {
+      display: none;
+    }
+    [data-settings-page-body] > section[data-settings-block="chat"] + section[data-settings-block="appearance"] [data-settings-rows] > :first-child {
+      margin-top: 1px;
+      background: linear-gradient(var(--color-hairline), var(--color-hairline)) 16px 0 / calc(100% - 32px) 1px no-repeat;
+    }
+  }
+}
+
+/* People: the design's card ends with the people; General: the away-emails line is reached from You and your bots. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+    [data-settings-block="members"] .settings-card > p:last-child:not(:first-of-type),
+    [data-settings-block="notifications"] > p:last-child {
+      display: none;
+    }
+  }
+}
+
+/* You and your bots: About you, About me and Rules for every bot as three cards, as drawn. Upstream keeps them in one
+   group, so its wrappers step aside (display: contents) and each part takes its own card's look and place. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] section[data-settings-block="about-you"][data-settings-block="about-you"]:has(.settings-card) {
+    --g99-you-gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+
+    > div:nth-child(2),
+    > div:nth-child(2) > section,
+    > div:nth-child(2) > section > .settings-card,
+    > div:nth-child(2) > section > .settings-card > div:has(> [data-settings-field] #profile-name) {
+      display: contents;
+    }
+    > div:first-child,
+    > div:nth-child(2) > section > .settings-card > div > *,
+    > div:nth-child(2) > [data-settings-rows] {
+      grid-column: 1 / -1;
+      background: var(--color-card);
+    }
+    > div:first-child {
+      order: 1;
+      padding: 18px 20px 0;
+      border-radius: 18px 18px 0 0;
+    }
+    > div:nth-child(2) > section > .settings-card > div > div:first-child {
+      order: 2;
+      padding: 12px 20px 0;
+    }
+    > div:nth-child(2) > section > .settings-card > div > [data-settings-field] {
+      order: 3;
+      grid-column: auto;
+      padding: 12px 6px 18px 20px;
+    }
+    > div:nth-child(2) > section > .settings-card > div > [data-settings-field] + [data-settings-field] {
+      padding: 12px 20px 18px 6px;
+    }
+    > div:nth-child(2) > [data-settings-rows] {
+      order: 4;
+      padding: 0 4px 6px;
+      border-radius: 0 0 18px 18px;
+    }
+    > div:nth-child(2):not(:has(> [data-settings-rows] > *)) > section > .settings-card > div > [data-settings-field] {
+      border-end-start-radius: 18px;
+    }
+    > div:nth-child(2):not(:has(> [data-settings-rows] > *)) > section > .settings-card > div > [data-settings-field] + [data-settings-field] {
+      border-end-start-radius: 0;
+      border-end-end-radius: 18px;
+    }
+    > p:last-child {
+      display: none;
+    }
+    > div:nth-child(2) > section > .settings-card > div > div:has(> textarea) {
+      order: 6;
+      margin-top: var(--g99-you-gap);
+      padding: 18px 20px;
+      border: 0;
+      border-radius: 18px;
+    }
+    > div:nth-child(2) > section > .settings-card > div > div:has(> textarea#profile-every-bot-rules) {
+      order: 7;
+    }
+    [data-settings-rows] [data-setting-row] input {
+      height: 40px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-app);
+      box-shadow: none;
+      font-size: 14px;
+    }
+  }
+}
+
+/* You and your bots → About me: the facts bots learned come first, as the design's list, then upstream's own text. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-block="about-you"] div:has(> textarea#profile-about-me) {
+    > div:has(> ul) {
+      order: 1;
+      margin: -6px 0 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    > div:has(> ul) > div:first-child {
+      display: none;
+    }
+    > div:has(> ul) > p {
+      margin: 0;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      line-height: 21px;
+    }
+    > div:has(> ul) > ul {
+      gap: 0;
+      margin-top: 2px;
+    }
+    > div:has(> ul) > ul > li {
+      flex-wrap: nowrap;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--color-hairline);
+      font-size: 14px;
+      line-height: 21px;
+    }
+    > div:has(> ul) > ul > li > [data-g99-learned-avatar] {
+      display: flex;
+      flex: none;
+      align-self: flex-start;
+      margin-top: 2px;
+    }
+    > div:has(> ul) > ul > li > span > span {
+      display: block;
+      font-size: 13px;
+      line-height: 19.5px;
+    }
+    > div:has(> ul) > ul > li > button {
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    > textarea {
+      order: 2;
+      margin-top: 4px;
+    }
+    > [role="status"] {
+      order: 3;
+    }
+  }
+}
+
+/* You and your bots: Teammates on other servers is the last row of New bots, as drawn: its title, "No teammates…" under
+   it and Add a teammate at the end (upstream's Add, which opens its own form). */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-page-body] {
+    > section[data-settings-block="new-bots"]:has(+ section[data-settings-block="remote-teammates"]) {
+      padding-bottom: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    > section[data-settings-block="new-bots"] + section[data-settings-block="remote-teammates"] {
+      position: relative;
+      margin-top: -14px;
+      padding-top: 0;
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+    > section[data-settings-block="new-bots"] + section[data-settings-block="remote-teammates"] > div:first-child {
+      margin-top: 1px;
+      padding: 12px 16px 0;
+      background: linear-gradient(var(--color-hairline), var(--color-hairline)) 16px 0 / calc(100% - 32px) 1px no-repeat;
+    }
+    > section[data-settings-block="new-bots"] + section[data-settings-block="remote-teammates"] > div:first-child h3 {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 22.5px;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-settings-rows] {
+      position: static;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-settings-empty] {
+      min-height: 0;
+      padding: 0 16px 12px;
+      font-size: 13px;
+      line-height: 19.5px;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-settings-rows] > [data-setting-row] {
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-settings-rows] > [data-setting-row] > div > div:first-child {
+      display: none;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-settings-rows] > [data-setting-row] [data-settings-control] {
+      position: absolute;
+      top: 17px;
+      right: 20px;
+    }
+    > section[data-settings-block="remote-teammates"]:has([data-settings-empty]) [data-setting-row] [data-settings-control] > .ui-button::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      background: currentColor;
+      mask: var(--g99-set-plus-icon) center / 16px 16px no-repeat;
+    }
+  }
+}
+
+/* AI: the settings past Backup model fold under one toggle (growth99/src/screens/settings/FoldAfter.tsx); a search shows
+   them at once. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+    [data-g99-fold] {
+      display: flex;
+      margin-top: -6px;
+    }
+    &:has(input[data-settings-search]:placeholder-shown) [data-g99-fold]:not([data-g99-open]) ~ * {
+      display: none;
+    }
+    &:has(input[data-settings-search]:not(:placeholder-shown)) [data-g99-fold] {
+      display: none;
+    }
+    :is([data-g99-fold], [data-g99-vault-more]) > button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    :is([data-g99-fold], [data-g99-vault-more]) > button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    :is([data-g99-fold], [data-g99-vault-more]) > button[aria-expanded="true"] > svg {
+      transform: rotate(180deg);
     }
   }
 }

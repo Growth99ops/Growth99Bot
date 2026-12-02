@@ -30,6 +30,37 @@ function rowsFor(list: HTMLElement[], logins: LoginSummary[], secrets: Array<Vau
   });
 }
 
+export function VaultMore() {
+  const [section, setSection] = useState<HTMLElement | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('[data-look="settings"]');
+    if (!root) return;
+    const scan = () => setSection(root.querySelector<HTMLElement>('[data-vault] > [data-settings-block="vault-more"]'));
+    scan();
+    const observer = new MutationObserver(scan);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (!section) return;
+    const element = document.createElement("div");
+    element.setAttribute("data-g99-vault-more", "");
+    section.before(element);
+    setHost(element);
+    return () => { element.remove(); section.removeAttribute("data-g99-open"); setHost(null); };
+  }, [section]);
+  useEffect(() => { section?.toggleAttribute("data-g99-open", open); }, [section, open]);
+  if (!host || !section) return null;
+  const title = section.querySelector("h3")?.textContent ?? "";
+  return createPortal(
+    <button type="button" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
+      {open ? `Hide password managers and keys` : `${title}: password managers and keys`}
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+    </button>, host);
+}
+
 export function VaultColumns() {
   const [elements, setElements] = useState<HTMLElement[]>([]);
   const [items, setItems] = useState<{ logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> } | null>(null);
@@ -75,12 +106,18 @@ function Columns({ row }: { row: Row }) {
   const bots = item.kind === "login" ? item.login.bots : item.secret.bots;
   const at = item.kind === "login" ? item.login.lastUsedAt : item.secret.lastUsedAt;
   return <>
-    {item.kind === "secret" && createPortal(t(sourceKey(item.secret)), hosts.line)}
+    {createPortal(item.kind === "secret" ? t(sourceKey(item.secret)) : loginLine(item.login), hosts.line)}
     {createPortal(<>
       <Who bots={bots} />
       <span data-g99-vault-used="">{at ? t("settings.logins.used", { when: relativeTime(at) }) : t("settings.logins.neverUsed")}</span>
     </>, hosts.cols)}
   </>;
+}
+
+function loginLine(login: LoginSummary): string {
+  const elsewhere = login.hosts.filter((host) => host !== login.site);
+  if (elsewhere.length) return `Login · also signs in on ${elsewhere.join(", ")}`;
+  return login.username ? `Login · ${login.username}` : "Login";
 }
 
 function sourceKey(secret: VaultSecret | LinkedSecret) {
