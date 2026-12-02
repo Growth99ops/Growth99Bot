@@ -78,6 +78,40 @@ HTTP API (admin session, or the owner on the server's own machine):
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
 the HTTP API) and `growth99/src/DepartmentAccessCard.tsx` (the settings card).
 
+### Look and feel (Growth99 design, Version 1)
+
+The whole app follows the Growth99 design canvas "Growth99 OpenBot revamp", **Version 1** pages (dark and light), on
+desktop (768px and wider). Phones keep upstream's layout with the Growth99 colours.
+
+- **Theme** (`growth99/src/theme/growth99-theme.css`, loaded after upstream's `styles.css` from `src/main.tsx`):
+  restyles upstream's default skins, **Midnight** (dark) and **Daylight** (light), through upstream's CSS variables
+  (`--color-*`, `--radius-*`, `--font-sans`: Inter). Upstream's other skins are untouched. Every text colour clears
+  4.5:1 on its surface; a few shades differ slightly from the design for that.
+- **Per-screen stylesheets** (`growth99/src/theme/screens/*.css`, imported by the theme): `inbox-home`, `automations`,
+  `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
+  class names.
+- **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
+  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; Help, theme, Settings, account), each opening
+    upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
+  - the bot list header (workspace name, search, All / Unread / Needs you filters);
+  - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1
+    automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
+- Every upstream file touched is a one-line hook listed in [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
+
+Known differences from the design (kept because closing them would drop an upstream feature or needs real data):
+- Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
+  bots keeps the About me text box and "Your name on this server"; Appearance keeps upstream's extra layout and pinned
+  settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
+- Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
+  languages keep upstream's text.
+- Chat: the model button shows the real model (in Advanced mode it stays in the composer), department headers keep
+  upstream's collapse and ⋯ menu, and the call button stays in the composer. In Advanced mode, thread lists, Tools and
+  the account row move to the tabs bar and the rail.
+- Automations calendar: blocks follow the real schedules; dragging a block's edge to resize is not available there.
+
+After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
+attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

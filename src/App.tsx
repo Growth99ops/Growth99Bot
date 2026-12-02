@@ -99,6 +99,8 @@ import { refreshPublishedApps } from "@/lib/own-published-apps";
 import { serverFetch } from "@/lib/relay-server";
 import { replaceUrl } from "@/lib/replace-url";
 import { api } from "@/state/api";
+// growth99: the fork's customizations (growth99/README.md).
+import { Growth99Rail } from "../growth99/src/rail/Growth99Rail";
 
 function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const { state, dispatch } = useStore();
@@ -436,6 +438,8 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
           className="absolute inset-0 z-30 bg-black/50 md:hidden"
         />
       )}
+      {/* growth99: the Growth99 rail (growth99/README.md) */}
+      {!calendarFocus && <Growth99Rail />}
       {!calendarFocus && <PlacesRail />}
       <NewLocalFromMenu />
       {/* A framed window shows the app, its sidebar and the chat or page, in a rounded card under the top bar and beside

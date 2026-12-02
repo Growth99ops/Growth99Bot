@@ -1,0 +1,730 @@
+/* Growth99 customization: the Growth99 look (design canvas "Growth99 OpenBot revamp").
+   Restyles upstream's two default skins, Midnight (dark) and Daylight (light), through the same CSS variables every
+   upstream component already reads, so no upstream component is edited. `:root[data-skin]` outranks upstream's
+   `[data-skin]` blocks, and this file loads after upstream's styles.css. A few shades are a step darker or lighter than
+   the design's so every text colour clears 4.5:1 on every surface it sits on, hover included. */
+
+@import "./screens/inbox-home.css";
+@import "./screens/automations.css";
+@import "./screens/team-apps-usage.css";
+@import "./screens/settings.css";
+
+
+:root[data-skin="midnight"] {
+  --code-color-scheme: dark;
+  --color-app: #1b1b1e;
+  --color-panel: #111113;
+  --color-frame: #111113;
+  --color-raised: #2d2d33;
+  --color-raised-hover: #313137;
+  --color-composer: #242428;
+  --color-composer-ring: #303036;
+  --color-card: #242428;
+  --color-menu: #1b1b1e;
+  --color-menu-hover: #f3f3f50f;
+  --color-menu-active: #f3f3f517;
+  --color-inset: #242428;
+  --color-control: #2d2d33;
+  --color-hairline: #303036;
+  --color-edge: #f3f3f512;
+  --color-ink: #f3f3f5;
+  --color-ink-secondary: #b4b4bb;
+  --color-ink-tertiary: #9e9ea6;
+  --color-accent: #7aa2ff;
+  --color-accent-border: #7aa2ff;
+  --color-accent-text: #7aa2ff;
+  --color-focus: #7aa2ff;
+  --color-accent-ink: #0a1230;
+  --color-bubble-user: #2b4fbf;
+  --color-bubble-user-ink: #ffffff;
+  --color-success: #3dd6a3;
+  --color-success-ink: #06291d;
+  --color-danger: #ff8a80;
+  --color-danger-ink: #2a0a06;
+  --color-warning: #ffb84d;
+  --color-scrollbar: #3a3a41;
+  --identity-blue: #5b8cff;
+  --identity-purple: #a78bfa;
+  --identity-cyan: #4cc9f0;
+  --identity-pink: #ff6fb5;
+  --identity-coral: #ff7a59;
+  --identity-yellow: #ffb84d;
+  --identity-teal: #3dd6a3;
+}
+
+:root[data-skin="daylight"] {
+  --code-color-scheme: light;
+  --color-app: #ffffff;
+  --color-panel: #eef0f4;
+  --color-frame: #eef0f4;
+  --color-raised: #e3e6ec;
+  --color-raised-hover: #dde0e7;
+  --color-composer: #ffffff;
+  --color-composer-ring: #d9dce3;
+  --color-card: #f1f2f5;
+  --color-menu: #ffffff;
+  --color-menu-hover: #16171a0d;
+  --color-menu-active: #16171a14;
+  --color-inset: #ffffff;
+  --color-control: #e3e6ec;
+  --color-hairline: #d9dce3;
+  --color-edge: #16171a14;
+  --color-ink: #16171a;
+  --color-ink-secondary: #4b4f58;
+  --color-ink-tertiary: #50555f;
+  --color-accent: #2a53c9;
+  --color-accent-border: #2a53c9;
+  --color-accent-text: #2a53c9;
+  --color-focus: #2a53c9;
+  --color-accent-ink: #ffffff;
+  --color-bubble-user: #2f5bd8;
+  --color-bubble-user-ink: #ffffff;
+  --color-success: #08643f;
+  --color-success-ink: #ffffff;
+  --color-danger: #a42a20;
+  --color-danger-ink: #ffffff;
+  --color-warning: #824500;
+  --color-scrollbar: #c9cdd6;
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-weight-normal: 400;
+  --tracking-ui: 0;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 18px;
+  --radius-4xl: 22px;
+}
+
+/* Shapes and layout from the design, on the hooks upstream marks for theming (`data-look`). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  [data-look="app"] {
+    background: var(--color-frame);
+  }
+  [data-look="sidebar"] {
+    border-right-color: transparent;
+  }
+  [data-look="sidebar-bot"] {
+    border-radius: 12px;
+  }
+  [data-look="composer"] {
+    border-radius: 22px;
+  }
+  [data-look="user-bubble"] {
+    border-radius: 18px 18px 6px 18px;
+  }
+  [data-look="bot-bubble"] {
+    border-radius: 18px 18px 18px 6px;
+  }
+  [data-look="chat-header"] {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  @media (min-width: 768px) {
+    main[data-look="chat"] {
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+  }
+}
+
+/* The Growth99 rail (growth99/src/rail/Growth99Rail.tsx): the design's 76px column of places. Phones keep upstream's
+   drawer, so the rail shows from tablet width up. */
+.g99-rail {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-rail {
+    display: flex;
+    flex: 0 0 76px;
+    width: 76px;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 0;
+    box-sizing: border-box;
+    background: var(--color-frame);
+    color: var(--color-ink-secondary);
+    font-family: var(--font-sans);
+  }
+}
+.g99-rail-logo {
+  display: flex;
+  margin-bottom: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.g99-rail-logo:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.14);
+}
+.g99-rail-item {
+  position: relative;
+  display: flex;
+  width: 64px;
+  height: 54px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font: 600 11px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.g99-rail-item:hover,
+.g99-rail-button:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-rail-item[aria-current="page"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-rail-badge {
+  position: absolute;
+  top: 4px;
+  left: 36px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-frame);
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font: 700 11px/14px var(--font-sans);
+  text-align: center;
+}
+.g99-rail-dot {
+  position: absolute;
+  top: 9px;
+  left: 39px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+}
+.g99-rail-spacer {
+  flex: 1;
+}
+.g99-rail-button {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.g99-rail-account {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.g99-rail :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-rail * {
+    transition: none !important;
+  }
+}
+
+/* The top of the bot list (growth99/src/sidebar/Growth99SidebarHeader.tsx). */
+.g99-sidebar-header {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-sidebar-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 4px 0 0;
+    font-family: var(--font-sans);
+  }
+}
+.g99-sidebar-title {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: calc(100% - 52px);
+  height: 40px;
+  align-items: center;
+  gap: 6px;
+  margin-left: 2px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: 700 18px/1.2 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.g99-sidebar-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.g99-sidebar-title:hover {
+  background: var(--color-raised);
+}
+.g99-search {
+  display: flex;
+  height: 40px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 4px 0 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-inset);
+  color: var(--color-ink-tertiary);
+  font: 400 15px var(--font-sans);
+  text-align: left;
+  cursor: text;
+}
+.g99-search:hover {
+  color: var(--color-ink-secondary);
+}
+.g99-filters {
+  display: flex;
+  gap: 18px;
+  padding: 4px 14px 4px;
+}
+.g99-filter {
+  padding: 0 0 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-tertiary);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-filter:hover {
+  color: var(--color-ink-secondary);
+}
+.g99-filter[aria-selected="true"] {
+  border-bottom-color: var(--color-ink);
+  color: var(--color-ink);
+}
+.g99-filter-empty {
+  margin: 8px 14px 0;
+  color: var(--color-ink-tertiary);
+  font-size: 13px;
+}
+.g99-sidebar-header :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* What moved out of the bot list on desktop: Inbox, search and the account went to the rail and the list header. The
+   footer keeps upstream's cloud and storage notices; only its account row and tool links go. Phones keep everything. */
+@media (min-width: 768px) {
+  [data-look="sidebar"] {
+    [data-glass-bar="top"] {
+      position: relative;
+    }
+    [data-sidebar-top-row] {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      height: auto;
+      padding: 0;
+      z-index: 1;
+    }
+    [data-sidebar-top-row] > :not([data-sidebar-top-buttons]),
+    [data-sidebar-search-toggle],
+    [data-sidebar-rail-top] {
+      display: none;
+    }
+    [data-sidebar-top-buttons] button[aria-haspopup],
+    [data-sidebar-top-buttons] > button:last-child {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--color-ink);
+      color: var(--color-app);
+    }
+    div:has(> [data-sidebar-inbox]),
+    div:has(> input[aria-label]):has(> svg),
+    [data-sidebar-footer="simple"],
+    [data-sidebar-nav],
+    [data-sidebar-tools-fold],
+    div:has(> div > button > [data-sidebar-account]) {
+      display: none;
+    }
+    [data-sidebar-tiles] {
+      padding: 4px 0 0;
+    }
+    [data-sidebar-tile="primary"] {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 12px;
+      width: 100%;
+      height: auto;
+      padding: 9px 10px;
+      text-align: left;
+    }
+    [data-sidebar-tile="primary"] [data-avatar] {
+      width: 40px;
+      height: 40px;
+    }
+    [data-sidebar-section-line] {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-tertiary);
+    }
+  }
+}
+
+/* The Chief of Staff tile as a row, and the chat header with the bot on the left, as in the design. */
+@media (min-width: 768px) {
+  [data-look="sidebar"] {
+    [data-sidebar-tiles] {
+      justify-content: flex-start;
+      max-height: none;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    [data-sidebar-tile="primary"] > span:last-child {
+      flex: 1;
+      margin-top: 0;
+      justify-content: flex-start;
+    }
+    [data-sidebar-tile="primary"] > span:last-child > span {
+      color: var(--color-ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 20px;
+      text-align: left;
+    }
+  }
+  [data-look="chat-header"] {
+    padding: 12px 18px;
+  }
+  [data-chathead-row] {
+    display: flex;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  [data-chathead-identity] {
+    flex: 1;
+    order: -1;
+    justify-content: flex-start;
+    justify-self: start;
+    margin: 0;
+  }
+  [data-chathead-pill] {
+    gap: 12px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-chathead-pill] [data-avatar] {
+    width: 40px;
+    height: 40px;
+  }
+  [data-chathead-pill] [data-avatar] > svg {
+    width: 40px;
+    height: 40px;
+  }
+  [data-chathead-pill] > span[dir] {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+}
+
+/* The robot bot face (growth99/src/screens/team-apps-usage/Growth99Robot.tsx) blinks now and then, as in the design. */
+.g99-robot-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g99-blink 5.5s infinite;
+}
+@keyframes g99-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-robot-eyes {
+    animation: none;
+  }
+}
+
+/* The bot list as in the design: 312px wide, 62px rows with a 40px face, the time and status column on the right
+   (growth99/src/sidebar/Growth99SidebarRows.tsx), department headers, and "Show all N bots". */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) {
+    [data-look="sidebar"][style*="--sidebar-width: 280px"] {
+      width: 312px;
+      max-width: none;
+    }
+    [data-look="sidebar"] {
+      [data-sidebar-top-row] {
+        top: 11px;
+        right: 12px;
+        padding: 0;
+      }
+      [data-sidebar-top-buttons] button[aria-label]:not([data-sidebar-search-toggle]) {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--color-ink);
+        color: var(--color-frame);
+      }
+      [data-sidebar-top-buttons] button[aria-label]:not([data-sidebar-search-toggle]) svg {
+        width: 20px;
+        height: 20px;
+      }
+      [data-scroll-fade-frame] > div {
+        padding: 4px 8px 12px 0;
+      }
+      [data-scroll-fade-frame] > div > div > div:first-child {
+        padding-top: 0;
+      }
+      [data-sidebar-section-id] {
+        gap: 0;
+      }
+      [data-look="sidebar-bot"] {
+        gap: 12px;
+        height: auto;
+        min-height: 62px;
+        padding: 9px 10px;
+        border-radius: 12px;
+      }
+      [data-look="sidebar-bot"][aria-current="page"] {
+        background: var(--color-raised);
+      }
+      [data-look="sidebar-bot"] > span:first-child {
+        margin: 0;
+      }
+      [data-look="sidebar-bot"] > span:first-child [data-avatar],
+      [data-look="sidebar-bot"] > span:first-child [data-avatar] > svg {
+        width: 40px;
+        height: 40px;
+      }
+      [data-look="sidebar-bot"] > div:nth-child(2) {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      [data-look="sidebar-bot"] > div:nth-child(2) > div:first-child {
+        padding: 0;
+      }
+      [data-look="sidebar-bot"] > div:nth-child(2) > div:first-child > span:first-child {
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 20px;
+      }
+      [data-look="sidebar-bot"] > div:nth-child(2) > div:first-child > span:not(:first-child),
+      [data-look="sidebar-bot"] [data-testid="model-badge"],
+      [data-bot-threads-fold],
+      [data-bot-new-thread],
+      [data-thread-labels] {
+        display: none;
+      }
+      [data-look="sidebar-bot"] > div:nth-child(2) > div:nth-child(2) > span:first-child {
+        color: var(--color-ink-tertiary);
+        font-size: 13px;
+        line-height: 18px;
+      }
+      [data-bot-actions] {
+        top: 50%;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        transform: translateY(-50%);
+        background: var(--color-raised);
+        opacity: 0;
+        pointer-events: none;
+      }
+      div:has(> [data-look="sidebar-bot"]):is(:hover, :has(:focus-visible)) {
+        [data-bot-actions] {
+          opacity: 1;
+          pointer-events: auto;
+        }
+        .g99-row-meta {
+          visibility: hidden;
+        }
+      }
+      [data-sidebar-section-line] {
+        height: auto;
+        padding: 14px 10px 6px;
+        border-radius: 0;
+        color: var(--color-ink-tertiary);
+      }
+      [data-sidebar-section-line] > button:first-child {
+        font-size: 12px;
+      }
+      [data-sidebar-section-line] > button:first-child > span {
+        color: var(--color-ink-tertiary);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 16px;
+      }
+      [data-sidebar-section-line] > button:first-child > svg {
+        order: 2;
+        width: 15px;
+        height: 15px;
+        margin-left: auto;
+        opacity: 1;
+      }
+      [data-sidebar-section-line] > button[aria-haspopup] {
+        width: 20px;
+        height: 20px;
+        color: var(--color-ink-tertiary);
+        opacity: 1;
+      }
+    }
+  }
+}
+@media (min-width: 768px) {
+  :root[data-skin="daylight"] [data-look="sidebar"] [data-look="sidebar-bot"][aria-current="page"] {
+    background: var(--color-app);
+  }
+}
+.g99-row-meta {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.g99-row-time {
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+.g99-row-count {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+.g99-row-meta .g99-dot[data-tone="working"] {
+  background: var(--identity-teal, #0b7a54);
+}
+.g99-row-meta .g99-dot[data-tone="needs-you"] {
+  background: var(--identity-yellow, #9a5200);
+}
+.g99-show-all {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-show-all {
+    display: block;
+    margin: 4px 10px 0;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-accent-text);
+    font: 600 13px/1.4 var(--font-sans);
+    cursor: pointer;
+  }
+  .g99-show-all:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Advanced mode's bot list in the design's shape. What the design has no place for stays reachable elsewhere: a bot's
+   threads in the chat's tabs bar, Tools (Automate, Team, Apps) and the account menu in the rail, a department's delete in
+   the Team map's department menu. Dragging a row or a department still reorders it. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="sidebar"] {
+    [data-sidebar-recent],
+    [data-glass-bar="top"] > div:has(> div > input[aria-label]),
+    [data-sidebar-section-id="builtin:bots"] > [data-section],
+    [data-look="sidebar-bot"] [data-testid="bot-role"],
+    div:has(> [data-look="sidebar-bot"]) > button[aria-expanded][aria-label$=" threads"],
+    div:has(> [data-look="sidebar-bot"]) + [role="group"][aria-label$=" threads"],
+    [data-section] > button[aria-label^="Delete"],
+    [data-section] > span[draggable],
+    [data-glass-bar="bottom"] [data-tour="tools"],
+    [data-glass-bar="bottom"] div:has(> [data-sidebar-bottom-buttons]) {
+      display: none;
+    }
+    [data-section]:not([data-sidebar-section-line]) {
+      height: auto;
+      padding: 14px 10px 6px;
+      border-radius: 0;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child {
+      padding: 0;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child > span {
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+    }
+    [data-section]:not([data-sidebar-section-line]) > button:first-child > svg {
+      order: 2;
+      width: 15px;
+      height: 15px;
+      margin-left: auto;
+      color: var(--color-ink-tertiary);
+    }
+    [data-section]:not([data-sidebar-section-line]) > button[aria-label^="Share"] {
+      width: 20px;
+      height: 20px;
+      color: var(--color-ink-tertiary);
+    }
+    [data-look="sidebar-bot"] > div:nth-child(2) > div:first-child > span:first-child > [role="button"] {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    [data-look="sidebar-bot"] > div:nth-child(2) > div:nth-child(2) > span:not(:first-child) {
+      display: none;
+    }
+    div:has(> [data-look="sidebar-bot"]) > button[aria-label^="New"] {
+      top: 50%;
+      background: var(--color-raised);
+    }
+  }
+}
+.g99-row-preview {
+  display: block;
+  overflow: hidden;
+  color: var(--color-ink-tertiary);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
