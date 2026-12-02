@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { GROWTH99_PRODUCT_NAME } from "../growth99/shared/product-name.ts";
 
 import { DATA_DIR } from "./config.ts";
 import { entitled } from "./enterprise.ts";
@@ -40,7 +41,7 @@ export type Brand = z.infer<typeof brandSchema>;
 
 export const DEFAULT_BRAND: Brand = { name: "OpenMausBot" };
 /** The product's name wherever a person reads it. OpenMausBot names only the open-source project and its repository. */
-export const PRODUCT_NAME = "MausBot";
+export const PRODUCT_NAME = GROWTH99_PRODUCT_NAME; // growth99: product name
 
 export interface BrandStatus {
   brand: Brand;

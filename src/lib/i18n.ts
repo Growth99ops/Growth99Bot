@@ -1,5 +1,6 @@
 import { productName } from "@/lib/brand";
 import { en, loadLocalePack, localeChoices, localePacks, locales, type LocaleKey, type LocalePack } from "@/locales";
+import { growth99Branded } from "../../growth99/shared/product-name";
 
 export function resolveLocale(tag: string | undefined, available: ReadonlySet<string>): string {
   if (!tag) return "en";
@@ -105,7 +106,7 @@ export function activePackComplete(): boolean {
 
 /** `{app}` is the product's name as a person reads it (productName) unless `params` names it. */
 export function t(key: LocaleKey, params?: Record<string, string | number>): string {
-  const template = activePack[key] ?? en[key];
+  const template = growth99Branded(activePack[key] ?? en[key]); // growth99: product name
   if (!params && !template.includes("{app}")) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     params && name in params ? String(params[name]) : name === "app" ? productName() : match,

@@ -3,6 +3,7 @@
 // when the two differ.
 import type { SettingsPlace } from "../../../shared/settings-places.ts";
 import { ADVANCED_PAGES, fullContext, pageById, SETTINGS_INDEX, SETTINGS_PAGES, type SettingsContext, type SettingsIndexEntry, type SettingsPage } from "./settings-index.ts";
+import { growth99Branded } from "../../../growth99/shared/product-name.ts";
 
 const HOW_TO_OPEN = "Settings opens from the menu under the person's name at the bottom of the sidebar (or Cmd+, on a Mac, Ctrl+, elsewhere). Its first entry is named after the place (This computer, My Cloud, or the server's name).";
 
@@ -38,7 +39,7 @@ function onlyOn(shows: (ctx: SettingsContext) => boolean): string | undefined {
 }
 
 function fill(text: string): string {
-  return text.replaceAll("{app}", "MausBot").replaceAll("{place}", "My Cloud");
+  return growth99Branded(text.replaceAll("{app}", "MausBot").replaceAll("{place}", "My Cloud")); // growth99: product name
 }
 
 /** The places, in Settings' own order, with their labels read from `labels` (the English catalog). */

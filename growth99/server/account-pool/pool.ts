@@ -1,8 +1,11 @@
-// Growth99 customization: the account pool. When a bot's AI account reaches its usage limit, every other connected
-// account becomes a backup after the bot's own chosen ones, so the bot keeps working. Upstream decides which of them may
-// really take over (createLimitTakeover's weighBackups): it skips accounts that are not ready, limited, signed out or
-// missing the bot's tools, and never rotates between sign-ins of the same Claude, ChatGPT or Grok subscription
-// (limitBackupAllowed: that breaks those providers' terms). Antigravity accounts and pay-per-use keys may back each other up.
+// Growth99 customization: the account pool. An admin turns pooling on per provider (Settings → AI, on the provider's
+// accounts card). With it on, every bot on one of that provider's accounts gets the provider's other accounts as backups
+// after its own chosen ones, in a fixed order starting after the account it is on: it stays on one account until that
+// account reaches its limit, then moves to the next one that can run. Upstream decides which may really take over
+// (createLimitTakeover's weighBackups): it skips accounts that are not ready, limited, signed out or missing the bot's
+// tools, moves the thread back once the first account's limit resets, and never rotates between sign-ins of the same
+// Claude, ChatGPT or Grok subscription (limitBackupAllowed: that breaks those providers' terms). Antigravity accounts and
+// pay-per-use keys may back each other up.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
@@ -14,9 +17,12 @@ import type { AuditRow } from "../department-access/service.ts";
 export const POOL_PATH = "/api/growth99/account-pool";
 
 export interface PoolSettings {
+  /** Pool every provider's accounts, unless `providers` says otherwise for one. */
   enabled: boolean;
   /** Also fall back to other providers' accounts (their default model), after every account of the bot's own provider. */
   otherProviders: boolean;
+  /** Per provider (upstream's driver kind, e.g. "antigravityAgent"): pool its accounts or not. */
+  providers?: Record<string, boolean>;
 }
 
 export interface Selection { instanceId: string; model: string; effort?: string; variant?: string }
@@ -30,7 +36,7 @@ export interface PoolEngine {
 }
 
 const OFF: PoolSettings = { enabled: false, otherProviders: false };
-const stored = z.object({ enabled: z.boolean(), otherProviders: z.boolean() }).strict();
+const stored = z.object({ enabled: z.boolean(), otherProviders: z.boolean(), providers: z.record(z.string().max(64), z.boolean()).optional() }).strict();
 
 let dataDir: string | null = null;
 let cached: PoolSettings | null = null;
@@ -62,6 +68,14 @@ export function startAccountPool(dir: string): void {
   cached = readPool(dir);
 }
 
+export function poolOn(settings: PoolSettings, driverKind: string): boolean {
+  return settings.providers?.[driverKind] ?? settings.enabled;
+}
+
+export function currentPool(): PoolSettings {
+  return current();
+}
+
 function current(): PoolSettings {
   if (cached) return cached;
   return dataDir ? (cached = readPool(dataDir)) : OFF;
@@ -69,25 +83,28 @@ function current(): PoolSettings {
 
 const offers = (engine: PoolEngine, model: string) => engine.models.default === model || engine.models.options.some((option) => option.id === model);
 
-/** The pool's backups for a bot on `from`, best first: the same provider's other accounts on the same model (or their
- * default), then, if allowed, other providers' accounts on their default model. */
+/** The pool's backups for a thread on `from`, best first: the same provider's other accounts in a fixed order starting
+ * after `from`'s, on the same model (or their default), then, if allowed, other providers' accounts on their default. */
 export function poolBackups(from: Selection, engines: readonly PoolEngine[], settings: PoolSettings): Selection[] {
-  if (!settings.enabled) return [];
   const own = engines.find((engine) => engine.instanceId === from.instanceId);
-  if (!own) return [];
+  if (!own || !poolOn(settings, own.driverKind)) return [];
   const usable = engines.filter((engine) => engine.enabled && engine.instanceId !== from.instanceId && engine.models.default);
-  const sameProvider = usable.filter((engine) => engine.driverKind === own.driverKind)
-    .map((engine): Selection => offers(engine, from.model) ? { instanceId: engine.instanceId, model: from.model, ...(from.effort ? { effort: from.effort } : {}) } : { instanceId: engine.instanceId, model: engine.models.default });
+  const provider = engines.filter((engine) => engine.driverKind === own.driverKind);
+  const after = provider.indexOf(own);
+  const ring = [...provider.slice(after + 1), ...provider.slice(0, after)].filter((engine) => usable.includes(engine));
+  const sameModel = (engine: PoolEngine): Selection => ({ instanceId: engine.instanceId, model: from.model, ...(from.effort ? { effort: from.effort } : {}), ...(from.variant ? { variant: from.variant } : {}) });
+  const sameProvider = ring.map((engine): Selection => offers(engine, from.model) ? sameModel(engine) : { instanceId: engine.instanceId, model: engine.models.default });
   const others = settings.otherProviders
     ? usable.filter((engine) => engine.driverKind !== own.driverKind).map((engine): Selection => ({ instanceId: engine.instanceId, model: engine.models.default }))
     : [];
   return [...sameProvider, ...others];
 }
 
-/** The server's `chosen` backups with the pool's after them. Hooked into createLimitTakeover in server/index.ts. */
-export function withAccountPool<T extends Selection>(chosen: T[], bot: { modelSelection: Selection } | null | undefined, engines: readonly PoolEngine[]): T[] {
-  if (!bot) return chosen;
-  const extra = poolBackups(bot.modelSelection, engines, current());
+/** The server's `chosen` backups with the pool's after them, for a thread on `from`. Hooked into createLimitTakeover in
+ * server/index.ts. */
+export function withAccountPool<T extends Selection>(chosen: T[], from: Selection | null | undefined, engines: readonly PoolEngine[]): T[] {
+  if (!from) return chosen;
+  const extra = poolBackups(from, engines, current());
   const seen = new Set(chosen.map((pick) => `${pick.instanceId}\0${pick.model}`));
   return [...chosen, ...extra.filter((pick) => !seen.has(`${pick.instanceId}\0${pick.model}`)) as T[]];
 }
@@ -112,10 +129,11 @@ export function createAccountPoolRoutes(deps: PoolRouteDeps): RouteHandler {
     }
     const before = readPool(deps.dataDir);
     const parsed = stored.partial().strict().safeParse(body);
-    if (!parsed.success) return json(res, 400, { error: "send { \"enabled\": true|false, \"otherProviders\": true|false }" });
-    const next: PoolSettings = { ...before, ...parsed.data };
+    if (!parsed.success) return json(res, 400, { error: "send { \"providers\": { \"<driver>\": true|false } }, \"enabled\" or \"otherProviders\"" });
+    const { providers, ...rest } = parsed.data;
+    const next: PoolSettings = { ...before, ...rest, ...(providers ? { providers: { ...before.providers, ...providers } } : {}) };
     writePool(deps.dataDir, next);
-    if (before.enabled !== next.enabled || before.otherProviders !== next.otherProviders) {
+    if (JSON.stringify(before) !== JSON.stringify(next)) {
       deps.record(ctx, { action: "account-pool.update", target: { kind: "account-pool" }, before: { ...before }, after: { ...next } });
     }
     return json(res, 200, next);

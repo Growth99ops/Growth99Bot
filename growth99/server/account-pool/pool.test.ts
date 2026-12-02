@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { poolBackups, readPool, startAccountPool, withAccountPool, type PoolEngine } from "./pool.ts";
+import { poolBackups, readPool, startAccountPool, withAccountPool, type PoolEngine, type Selection } from "./pool.ts";
 
 const engine = (instanceId: string, driverKind: string, models: string[], enabled = true): PoolEngine => ({
   instanceId, driverKind, enabled, models: { default: models[0]!, options: models.map((id) => ({ id })) },
@@ -40,9 +40,32 @@ describe("account pool", () => {
   it("keeps the bot's own backups first and never repeats one", () => {
     dir = mkdtempSync(join(tmpdir(), "g99-pool-"));
     startAccountPool(dir);
-    const bot = { modelSelection: { instanceId: "antigravity", model: "gemini-pro" } };
     const own = [{ instanceId: "antigravity-2", model: "gemini-pro" }];
-    expect(withAccountPool(own, bot, engines)).toEqual(own);
+    expect(withAccountPool(own, { instanceId: "antigravity", model: "gemini-pro" }, engines)).toEqual(own);
     expect(readPool(dir)).toEqual({ enabled: false, otherProviders: false });
+  });
+
+  it("pools one provider on its own switch, whatever the others say", () => {
+    const settings = { enabled: false, otherProviders: false, providers: { antigravityAgent: true } };
+    expect(poolBackups({ instanceId: "antigravity", model: "gemini-pro" }, engines, settings).map((pick) => pick.instanceId)).toEqual(["antigravity-2", "antigravity-3"]);
+    expect(poolBackups({ instanceId: "claude", model: "sonnet" }, [...engines, engine("claude-2", "claudeAgent", ["sonnet"])], settings)).toEqual([]);
+    expect(poolBackups({ instanceId: "antigravity", model: "gemini-pro" }, engines, { enabled: true, otherProviders: false, providers: { antigravityAgent: false } })).toEqual([]);
+  });
+
+  it("goes round the provider's accounts from the one the thread is on, keeping its model's thinking level", () => {
+    const settings = { enabled: false, otherProviders: false, providers: { antigravityAgent: true } };
+    expect(poolBackups({ instanceId: "antigravity-2", model: "gemini-pro", variant: "high" }, engines, settings)).toEqual([
+      { instanceId: "antigravity-3", model: "gemini-flash" },
+      { instanceId: "antigravity", model: "gemini-pro", variant: "high" },
+    ]);
+  });
+
+  it("follows the thread's model, not the bot's default", () => {
+    dir = mkdtempSync(join(tmpdir(), "g99-pool-"));
+    mkdirSync(join(dir, "growth99"), { recursive: true });
+    writeFileSync(join(dir, "growth99", "account-pool.json"), JSON.stringify({ enabled: false, otherProviders: false, providers: { antigravityAgent: true } }));
+    startAccountPool(dir);
+    expect(withAccountPool([] as Selection[], { instanceId: "antigravity-3", model: "gemini-flash" }, engines).map((pick) => pick.instanceId)).toEqual(["antigravity", "antigravity-2"]);
+    expect(withAccountPool([], undefined, engines)).toEqual([]);
   });
 });

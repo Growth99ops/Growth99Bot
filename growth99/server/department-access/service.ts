@@ -3,6 +3,8 @@ import { readPolicy, writePolicy } from "./file.ts";
 import {
   departmentKey,
   followRenames,
+  forgetDeleted,
+  groupChatHidden,
   isViewer,
   parseMembers,
   parseRoleIds,
@@ -11,6 +13,7 @@ import {
   plan,
   slugRoleId,
   type DepartmentAccessPolicy,
+  type HiddenGroupChats,
   type Role,
   type ViewerScope,
   MAX_ROLES,
@@ -49,6 +52,8 @@ export interface DepartmentAccessDeps {
 export interface DepartmentView {
   name: string;
   roles: string[] | null;
+  /** People given this department directly, on top of its roles. */
+  people: string[];
   bots: number;
 }
 
@@ -56,6 +61,7 @@ export interface DepartmentAccessState {
   roles: Role[];
   departments: DepartmentView[];
   viewers: Record<string, ViewerScope>;
+  hiddenGroupChats: HiddenGroupChats;
 }
 
 export type Failure = { ok: false; error: string; status?: number };
@@ -101,12 +107,43 @@ export class DepartmentAccess {
   state(): DepartmentAccessState {
     const policy = this.policy;
     const names = ["", ...this.deps.store.sections.map(departmentKey).filter(Boolean)];
-    const departments = [...new Set(names)].map((name) => ({
+    const departments = [...new Set(names)].map((name) => this.view(policy, name));
+    return { roles: policy?.roles ?? [], departments, viewers: { ...policy?.viewers }, hiddenGroupChats: policy?.hiddenGroupChats ?? { all: false, departments: [] } };
+  }
+
+  private view(policy: DepartmentAccessPolicy | null, name: string): DepartmentView {
+    return {
       name,
       roles: policy?.departments[name] ?? null,
+      people: policy?.people?.[name] ?? [],
       bots: this.deps.store.bots.filter((bot) => departmentKey(bot.section) === name).length,
-    }));
-    return { roles: policy?.roles ?? [], departments, viewers: { ...policy?.viewers } };
+    };
+  }
+
+  /** Whether the app hides this department's default group chat; `{ team: true }` asks about "Everyone". */
+  groupChatHidden(department: string | { team: true }): boolean {
+    return groupChatHidden(this.policy, department);
+  }
+
+  /** `all` hides every default group chat; otherwise `department` with `hidden` hides or shows one department's. */
+  setGroupChats(body: { all?: unknown; department?: unknown; hidden?: unknown }): Mutation<HiddenGroupChats> {
+    return this.change((policy) => {
+      const before = policy.hiddenGroupChats ?? { all: false, departments: [] };
+      let next = before;
+      if (body.all !== undefined) {
+        if (typeof body.all !== "boolean") return { ok: false, error: "all is true or false" };
+        next = { ...next, all: body.all };
+      }
+      if (body.department !== undefined) {
+        if (typeof body.department !== "string" || typeof body.hidden !== "boolean") return { ok: false, error: "send department and hidden: true or false" };
+        const name = departmentKey(body.department);
+        if (!name || !this.deps.store.sections.map(departmentKey).includes(name)) return { ok: false, error: "no such department", status: 404 };
+        const others = next.departments.filter((other) => other !== name);
+        next = { ...next, departments: body.hidden ? [...others, name].sort() : others };
+      }
+      return { ok: true, value: next, policy: { ...policy, hiddenGroupChats: next },
+        audit: { action: "department-access.group-chats.update", target: { kind: "department", name: typeof body.department === "string" ? body.department || "General" : "All departments" }, before: { ...before }, after: { ...next } } };
+    });
   }
 
   /** Whether this signed-in person may only look (never true for admins: the caller checks the admin scope). */
@@ -176,26 +213,38 @@ export class DepartmentAccess {
     });
   }
 
-  /** `roles: null` lifts the department's restriction: its bots get back what they had before. */
-  setDepartment(body: { department?: unknown; roles?: unknown }): Mutation<DepartmentView> {
+  /** `roles: null` lifts the department's restriction: its bots get back what they had before. Otherwise `roles` and/or
+   * `people` (addresses or @domain entries given the department directly) replace what was set. */
+  setDepartment(body: { department?: unknown; roles?: unknown; people?: unknown }): Mutation<DepartmentView> {
     return this.change((policy) => {
       if (typeof body.department !== "string") return { ok: false, error: "department is required (\"\" for General)" };
       const name = departmentKey(body.department);
       if (name && !this.deps.store.sections.map(departmentKey).includes(name)) return { ok: false, error: "no such department", status: 404 };
-      const before = policy.departments[name] ?? null;
-      let departments: Record<string, string[]>;
+      const before = { roles: policy.departments[name] ?? null, people: policy.people?.[name] ?? [] };
+      const { [name]: _departmentDropped, ...otherDepartments } = policy.departments;
+      const { [name]: _peopleDropped, ...otherPeople } = policy.people ?? {};
+      let next: DepartmentAccessPolicy;
       if (body.roles === null) {
-        const { [name]: _removed, ...rest } = policy.departments;
-        departments = rest;
+        next = { ...policy, departments: otherDepartments, people: otherPeople };
       } else {
-        const ids = parseRoleIds(body.roles, policy);
-        if (!ids.ok) return ids;
-        departments = { ...policy.departments, [name]: ids.value };
+        if (body.roles === undefined && body.people === undefined) return { ok: false, error: "send roles, people, or roles: null for Everyone" };
+        let ids = policy.departments[name] ?? [];
+        if (body.roles !== undefined) {
+          const parsed = parseRoleIds(body.roles, policy);
+          if (!parsed.ok) return parsed;
+          ids = parsed.value;
+        }
+        let people = before.people;
+        if (body.people !== undefined) {
+          const parsed = parseMembers(body.people);
+          if (!parsed.ok) return parsed;
+          people = parsed.value;
+        }
+        next = { ...policy, departments: { ...otherDepartments, [name]: ids }, people: people.length ? { ...otherPeople, [name]: people } : otherPeople };
       }
-      const roles = departments[name] ?? null;
-      const bots = this.deps.store.bots.filter((bot) => departmentKey(bot.section) === name).length;
-      return { ok: true, value: { name, roles, bots }, policy: { ...policy, departments },
-        audit: { action: "department-access.department.update", target: { kind: "department", name: name || "General" }, before: { roles: before }, after: { roles } } };
+      const value = this.view(next, name);
+      return { ok: true, value, policy: next,
+        audit: { action: "department-access.department.update", target: { kind: "department", name: name || "General" }, before, after: { roles: value.roles, people: value.people } } };
     });
   }
 
@@ -219,7 +268,7 @@ export class DepartmentAccess {
   private sync(): void {
     if (!this.policy) return;
     const current = [...this.deps.store.sections];
-    const renamed = followRenames(this.policy, this.sections, current);
+    const renamed = forgetDeleted(followRenames(this.policy, this.sections, current), current.map(departmentKey));
     this.sections = current;
     this.apply(renamed);
   }

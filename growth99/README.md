@@ -34,6 +34,15 @@ Admins open **Settings → People → Department access**. There they:
 
 - create **roles**: a name and a list of people (email addresses, or `@domain` for everyone at a domain);
 - give each **department** (sidebar section; "General" is the bots with no department) to one or more roles.
+- give a department to **people directly** (an address or `@domain`), with or without roles;
+- turn **department group chats** off, for every department (and "Everyone") or one department at a time.
+
+Choosing **Only chosen roles and people** changes nothing until a role or person is picked, so a department is never
+hidden by accident. A role member who is not on the server's sign-in list shows "not invited": they cannot sign in, so
+the role does nothing for them until they are invited in People. What the policy says about a deleted department is
+forgotten, so a new department with that name starts open. Group chats that are turned off are hidden in the sidebar
+(their messages are kept); with all of them off, the server also refuses to create one. Other people's apps pick up a
+group chat change the next time they open.
 
 The bots in a department given to roles are visible only to the people in those roles, and to admins. Departments
 left on **Everyone** behave exactly as upstream. Example: the DevOps department given to the DevOps role, and the
@@ -73,7 +82,8 @@ HTTP API (admin session, or the owner on the server's own machine):
 | `POST /api/growth99/department-access/roles` | `{ name, members? }` | `201 { value: role, roles, departments }` |
 | `PATCH /api/growth99/department-access/roles/<id>` | `{ name?, members? }` | `200 { value: role, … }` |
 | `DELETE /api/growth99/department-access/roles/<id>` | | `200` |
-| `PUT /api/growth99/department-access/departments` | `{ department, roles: [ids] \| null }` | `200`; `null` means Everyone |
+| `PUT /api/growth99/department-access/departments` | `{ department, roles?: [ids] \| null, people?: [entries] }` | `200`; `roles: null` means Everyone |
+| `PUT /api/growth99/department-access/group-chats` | `{ all: bool }` or `{ department, hidden: bool }` | `200` |
 | `PUT /api/growth99/department-access/viewers` | `{ email, scope: "global" \| "departments" \| null }` | `200`; see Access levels |
 
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
@@ -113,6 +123,17 @@ Known differences from the design (kept because closing them would drop an upstr
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
 attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
+
+### Product name and people's names
+
+- The app says **Growth99 Bot** wherever upstream says MausBot or OpenMausBot: the tab, the installed app, every
+  translated string (rewritten in `t()`, so upstream's locale files stay untouched) and server-written text. Links and
+  identifiers keep upstream's name, and so do the license and attribution files. A bot's own name is the bot's data:
+  rename the default bot in its settings if it is still called MausBot.
+- Upstream keeps one profile on a self-hosted server, the owner's, and sent it to everyone, so every signed-in person
+  saw the owner's name. Each person now gets their own name (Settings → Your name on this server, else one made from
+  their address) and address; the owner keeps the full profile. Code: `growth99/shared/product-name.ts`,
+  `growth99/server/people/own-profile.ts`.
 
 ### Custom title
 
@@ -155,26 +176,47 @@ account.
 - `GET /api/growth99/bitwarden/diagnosis` (admins). Code: `growth99/server/bitwarden/diagnosis.ts`,
   `growth99/src/BitwardenDiagnosis.tsx`.
 
-### Account pool
+### Account pool (per provider)
 
-**Usage → AI accounts** lists every connected AI account with what is left of its 5-hour and weekly limits
-(upstream's own reading, the same as Settings → Spending), and an **Account pool** switch.
+Admins turn on **Pool accounts** on a provider's accounts card in **Settings → AI** (shown once it has two or more
+accounts). Every bot on any of that provider's accounts then uses the pool, with nothing to set per bot: it stays on
+one account until that account reaches its limit, then moves to the next account in the listed order that can run, and
+moves back once the first account's limit resets. The chat's model menu says so: "Pool of 4 accounts · ted@… in use".
+**Usage → AI accounts and limits** shows every account's limits and a Pool chip on pooled ones, plus **Also use other
+providers** (when every account of a pooled provider is limited, try other providers on their default model).
 
-With the pool on, when a bot's account reaches its limit, the other connected accounts become its backups after the
-bot's own: first the same provider's accounts (same model when they offer it), then, with **Also use other providers**,
-other providers' accounts on their default model. Upstream's limit takeover still decides which one really takes over:
-it skips accounts that are not ready, limited, signed out or missing the bot's tools, and moves the conversation back
-once the limit resets. Each change is an `account-pool.update` row in Settings → Activity.
+- The pool works from the account the thread is really on, so a thread moved to Antigravity in a bot whose default is
+  Claude gets Antigravity backups. It keeps the model and its thinking level when the next account offers it.
+- Upstream's limit takeover still decides which account may take over: it skips accounts that are not ready, limited,
+  signed out or missing the bot's tools. Each change is an `account-pool.update` row in Settings → Activity.
+- What the pool will not do, on purpose: rotate between several sign-ins to the **same Claude, ChatGPT or Grok plan**
+  at a usage limit. Upstream refuses that (`limitBackupAllowed` in `server/limit-failover.ts`) because it breaks those
+  providers' terms and can get the accounts closed; the pool goes through the same check, so those accounts only stand
+  in while the one in use is signed out, or when they are pay-per-use API keys. The switch says this on those
+  providers. Antigravity accounts are not under that rule and pool fully. Do not loosen this.
+- Saved in `<data dir>/growth99/account-pool.json` (`providers` per driver kind, e.g. `"antigravityAgent": true`;
+  `enabled` is the older pool-everything switch and still counts for providers with no entry). `GET`/`PUT
+  /api/growth99/account-pool` with `{ "providers": { "<driver>": bool } }` or `{ "otherProviders": bool }` (admins).
+  Every app reads the settings from `/api/growth99/me`.
+- Code: `growth99/server/account-pool/pool.ts`, `growth99/src/pool/AccountPool.tsx`.
 
-What the pool will not do, on purpose: rotate between several sign-ins to the **same Claude, ChatGPT or Grok plan**.
-Upstream refuses that (`limitBackupAllowed` in `server/limit-failover.ts`) because it breaks those providers' terms and
-can get the accounts closed; the pool goes through the same check, so those accounts only stand in while the main one is
-signed out, or when they are pay-per-use API keys. Antigravity accounts are not under that rule upstream and pool with
-each other. Do not loosen this.
+### Model picks in chat
 
-- Saved in `<data dir>/growth99/account-pool.json`. `GET`/`PUT /api/growth99/account-pool` with
-  `{ "enabled": bool, "otherProviders": bool }` (admins).
-- Code: `growth99/server/account-pool/pool.ts`; the Usage page's `AiAccounts`.
+- For admins and the owner, a model picked in a chat's model menu also becomes the bot's model, as asking the bot
+  does, so every new chat starts on it. A member's pick stays with that chat: members never change a shared bot.
+- A thread keeps the model picked for it while that engine's last status check is unfinished. Antigravity's checks
+  often run long, and upstream then moved the thread back to the bot's model for good ("This thread's model … isn't
+  available"). If the pick really cannot run, the turn now shows the engine's own error.
+- Code: `growth99/src/model-pick.ts`, `growth99/server/models/trust-picked-engine.ts`.
+
+### Usage page
+
+**Usage** shows, in this order: every connected AI account's limits (one tile per account, every provider; an account
+that does not report limits says why), bots that hit a limit, then upstream's Settings → Spending sections as they are:
+the overview and chart, turns, cost per turn, cache hit rate, turn time, when work happened, tokens by type, spend by
+person, the breakdown by bot, model, person, engine, automation, department or day, and every run with its detailed
+breakdown. **All time** shows the total and the monthly chart (upstream's insights stop at a year).
+Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `AccountLimits.tsx`.
 
 ### Usage since the beginning
 

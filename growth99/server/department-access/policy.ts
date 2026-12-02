@@ -36,6 +36,17 @@ export interface DepartmentAccessPolicy {
    * "departments" viewer sees what their roles give them. Neither may chat, run or change anything. Absent in files
    * saved before viewers existed. */
   viewers?: Record<string, ViewerScope>;
+  /** Department name → people (addresses or @domain entries) given that department directly, on top of its roles.
+   * Absent in files saved before it existed. */
+  people?: Record<string, string[]>;
+  /** The departments' default group chats the app hides: all of them (and "Everyone"), or only the named departments'.
+   * Absent means every group chat shows, as upstream. */
+  hiddenGroupChats?: HiddenGroupChats;
+}
+
+export interface HiddenGroupChats {
+  all: boolean;
+  departments: string[];
 }
 
 export type ViewerScope = "global" | "departments";
@@ -74,20 +85,27 @@ const storedSchema = z.object({
   departments: z.record(z.string(), z.array(z.string())),
   managed: z.record(z.string(), visibilitySchema),
   viewers: z.record(z.string(), z.enum(["global", "departments"])).optional(),
+  people: z.record(z.string(), z.array(z.string())).optional(),
+  hiddenGroupChats: z.object({ all: z.boolean(), departments: z.array(z.string()) }).optional(),
 });
 
 /** A stored file as read from disk. A damaged file throws: the caller must fail closed, never treat it as empty, or a
  * broken file would silently lift every restriction. */
 export function parseStoredPolicy(value: unknown): DepartmentAccessPolicy {
   const parsed = storedSchema.parse(value);
-  return { version: POLICY_VERSION, roles: parsed.roles, departments: parsed.departments, managed: parsed.managed, ...(parsed.viewers ? { viewers: parsed.viewers } : {}) };
+  return {
+    version: POLICY_VERSION, roles: parsed.roles, departments: parsed.departments, managed: parsed.managed,
+    ...(parsed.viewers ? { viewers: parsed.viewers } : {}),
+    ...(parsed.people ? { people: parsed.people } : {}),
+    ...(parsed.hiddenGroupChats ? { hiddenGroupChats: parsed.hiddenGroupChats } : {}),
+  };
 }
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
 export function parseMembers(raw: unknown): Result<string[]> {
   if (!Array.isArray(raw)) return { ok: false, error: "members must be a list of email addresses or @domain entries" };
-  if (raw.length > MAX_ROLE_MEMBERS) return { ok: false, error: `a role holds at most ${MAX_ROLE_MEMBERS} entries` };
+  if (raw.length > MAX_ROLE_MEMBERS) return { ok: false, error: `a list holds at most ${MAX_ROLE_MEMBERS} entries` };
   const members: string[] = [];
   for (const item of raw) {
     if (typeof item !== "string") return { ok: false, error: "members must be strings" };
@@ -119,7 +137,7 @@ export function parseRoleIds(raw: unknown, policy: DepartmentAccessPolicy): Resu
 }
 
 /** What the department's bots should be visible to, or null when the policy does not manage that department. A managed
- * department whose roles name nobody is admins only: an empty role never means everyone. */
+ * department whose roles and people name nobody is admins only: an empty list never means everyone. */
 export function departmentVisibility(policy: DepartmentAccessPolicy, department: string): BotVisibility | null {
   const roleIds = policy.departments[department];
   if (!roleIds) return null;
@@ -128,6 +146,7 @@ export function departmentVisibility(policy: DepartmentAccessPolicy, department:
     const role = policy.roles.find((candidate) => candidate.id === id);
     for (const entry of role?.members ?? []) if (!people.includes(entry)) people.push(entry);
   }
+  for (const entry of policy.people?.[department] ?? []) if (!people.includes(entry)) people.push(entry);
   for (const [email, scope] of Object.entries(policy.viewers ?? {})) if (scope === "global" && !people.includes(email)) people.push(email);
   return people.length ? { people: people.sort() } : "admins";
 }
@@ -173,11 +192,45 @@ export function plan(policy: DepartmentAccessPolicy, bots: readonly PolicyBot[])
 /** Departments renamed since `previous`: one policy department that disappeared while exactly one new, unmanaged
  * department appeared is taken to be the same department under a new name, so a rename never lifts a restriction. */
 export function followRenames(policy: DepartmentAccessPolicy, previous: readonly string[], current: readonly string[]): DepartmentAccessPolicy {
-  const gone = previous.filter((name) => !current.includes(name) && name in policy.departments);
+  const gone = previous.filter((name) => !current.includes(name) && (name in policy.departments || policy.hiddenGroupChats?.departments.includes(name)));
   const added = current.filter((name) => !previous.includes(name) && !(name in policy.departments));
   if (gone.length !== 1 || added.length !== 1) return policy;
-  const { [gone[0]!]: roles, ...rest } = policy.departments;
-  return { ...policy, departments: { ...rest, [added[0]!]: roles! } };
+  const [from, to] = [gone[0]!, added[0]!];
+  return {
+    ...policy,
+    departments: renameKey(policy.departments, from, to),
+    ...(policy.people ? { people: renameKey(policy.people, from, to) } : {}),
+    ...(policy.hiddenGroupChats ? { hiddenGroupChats: { ...policy.hiddenGroupChats, departments: policy.hiddenGroupChats.departments.map((name) => (name === from ? to : name)) } } : {}),
+  };
+}
+
+function renameKey<T>(record: Record<string, T>, from: string, to: string): Record<string, T> {
+  if (!(from in record)) return record;
+  const { [from]: value, ...rest } = record;
+  return { ...rest, [to]: value! };
+}
+
+/** Drops what the policy says about departments that no longer exist, so a new department that reuses a deleted one's
+ * name starts open, as upstream. General ("") always exists. */
+export function forgetDeleted(policy: DepartmentAccessPolicy, current: readonly string[]): DepartmentAccessPolicy {
+  const exists = (name: string) => name === "" || current.includes(name);
+  const keep = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([name]) => exists(name)));
+  const departments = keep(policy.departments);
+  const people = policy.people ? keep(policy.people) : undefined;
+  const hidden = policy.hiddenGroupChats?.departments.filter(exists);
+  const unchanged = Object.keys(departments).length === Object.keys(policy.departments).length
+    && Object.keys(people ?? {}).length === Object.keys(policy.people ?? {}).length
+    && (hidden?.length ?? 0) === (policy.hiddenGroupChats?.departments.length ?? 0);
+  if (unchanged) return policy;
+  return { ...policy, departments, ...(people ? { people } : {}), ...(policy.hiddenGroupChats ? { hiddenGroupChats: { ...policy.hiddenGroupChats, departments: hidden! } } : {}) };
+}
+
+/** Whether the app hides `department`'s default group chat ("team" is the workspace-wide "Everyone" group). */
+export function groupChatHidden(policy: DepartmentAccessPolicy | null, department: string | { team: true }): boolean {
+  const hidden = policy?.hiddenGroupChats;
+  if (!hidden) return false;
+  if (hidden.all) return true;
+  return typeof department === "string" && hidden.departments.includes(department);
 }
 
 /** The roles a person belongs to, for the members list. */

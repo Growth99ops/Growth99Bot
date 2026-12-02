@@ -1,6 +1,9 @@
 // Growth99 customization: a view-only person's app hides the message box. The server refuses their writes either way
 // (growth99/server/department-access/viewer-gate.ts); this only spares them a box that cannot send.
 import { serverFetch } from "@/lib/relay-server";
+import { setSignedInAdmin } from "./me";
+import { setAccountPool } from "./pool/AccountPool";
+import { parseHiddenGroupChats, setHiddenGroupChats } from "./sidebar/group-chat-visibility";
 
 export const ME_PATH = "/api/growth99/me";
 
@@ -18,6 +21,9 @@ export async function bootstrapViewOnly(timeoutMs = 1500): Promise<void> {
     if (!res.ok) return;
     const body: unknown = await res.json();
     applyViewOnly(Boolean(body && typeof body === "object" && Reflect.get(body, "viewOnly") === true));
+    setHiddenGroupChats(parseHiddenGroupChats(body && typeof body === "object" ? Reflect.get(body, "hiddenGroupChats") : undefined));
+    setAccountPool(body && typeof body === "object" ? Reflect.get(body, "accountPool") : undefined);
+    setSignedInAdmin(Boolean(body && typeof body === "object" && Reflect.get(body, "admin") === true));
   } catch {
     // an older server or no answer: the box stays, and the server still refuses a viewer's message
   } finally {

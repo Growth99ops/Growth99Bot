@@ -56,6 +56,11 @@ export function createDepartmentAccessRoutes(deps: DepartmentAccessRouteDeps): R
       if (!input) return json(res, 400, { error: "send a JSON object" });
       return answer(access.setViewer(input));
     }
+    if (path === `${BASE}/group-chats` && method === "PUT") {
+      const input = await body();
+      if (!input) return json(res, 400, { error: "send a JSON object" });
+      return answer(access.setGroupChats(input));
+    }
     if (path === `${BASE}/departments` && method === "PUT") {
       const input = await body();
       if (!input) return json(res, 400, { error: "send a JSON object" });

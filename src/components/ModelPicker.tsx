@@ -37,6 +37,8 @@ import { useAiSwitch } from "@/lib/ai-switch";
 import { usePickerPane } from "@/lib/model-picker-pane";
 import { SimpleModelTrigger } from "./ModelPickerTrigger";
 import { USAGE_WARN_WIDENS, UsageBars, UsageMenuRows } from "./EngineUsage";
+import { PoolMenuLine } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
+import { chatPickSetsDefault } from "../../growth99/src/model-pick"; // growth99: a chat pick sets the bot's model
 import { Select } from "./Select";
 
 const COMPACT_MODEL_COUNT = 5;
@@ -453,7 +455,7 @@ export function ModelPicker({
     if (bot.busy || instance.policy) return;
     const nextSelection = modelSelectionForPick(selection, instance, model);
     if (variant !== undefined) nextSelection.variant = variant;
-    const updateBotDefault = !threadId;
+    const updateBotDefault = !threadId || chatPickSetsDefault(); // growth99: a chat pick sets the bot's model
     const targets = [currentTaskBot(profile, threadId ?? bot.threadId), ...(updateBotDefault ? [profile] : [])];
     if (targets.some((target) => modelSwitchNeedsAsk(approvalModeFor(target),
       state.instances.find((candidate) => candidate.instanceId === target.modelSelection.instanceId)?.driverKind,
@@ -913,6 +915,7 @@ export function ModelPicker({
       className={cn("menu-surface z-[80] flex flex-col overflow-hidden", motion.className)}
     >
       <UsageMenuRows engine={selection.instanceId} />
+      {/* growth99: account pool */}<PoolMenuLine instanceId={selection.instanceId} />
       {bot.busy ? <BusyModelMenu bot={shown} threadId={threadId} variants={Boolean(active?.capabilities?.modelVariants)} /> : simpleMenu ? (
         <SimpleModelMenu
           menu={simpleMenu}

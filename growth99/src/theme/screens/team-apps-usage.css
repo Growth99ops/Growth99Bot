@@ -2342,3 +2342,93 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   width: auto;
   border-radius: 999px;
 }
+
+/* Usage: AI accounts and limits, one tile per connected account */
+.g99-limits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.g99-limit-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 14px;
+  background: var(--color-app);
+  padding: 14px;
+}
+.g99-limit-tile[data-pooled] {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-hairline));
+}
+.g99-limit-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.g99-limit-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.g99-limit-chip {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-raised);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+.g99-limit-chip[data-kind="pool"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-accent-text);
+}
+.g99-limit-email {
+  margin-top: -6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g99-limit-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.g99-limit-meter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--color-ink-secondary);
+}
+.g99-limit-meter-head > span:first-child {
+  color: var(--color-ink);
+}
+.g99-limit-meter .g99-usage-track > div {
+  background: var(--color-accent);
+}
+.g99-limit-meter[data-tone="warning"] .g99-usage-track > div {
+  background: var(--color-warning);
+}
+.g99-limit-meter[data-tone="danger"] .g99-usage-track > div {
+  background: var(--color-danger);
+}
+
+/* Usage: upstream's Spending sections, full width on the page */
+.g99-usage-spending {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 24px;
+  border-radius: 18px;
+  background: var(--color-card);
+  padding: 18px 20px;
+}

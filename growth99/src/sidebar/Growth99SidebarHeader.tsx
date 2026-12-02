@@ -7,6 +7,7 @@ import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreSelector } from "@/state/store-select";
 import { customTitle, subscribeCustomTitle } from "../custom-title";
 import { Growth99SidebarRows } from "./Growth99SidebarRows";
+import { GroupChatVisibility } from "./group-chat-visibility";
 
 export type BotFilter = "all" | "unread" | "needs-you";
 
@@ -74,6 +75,7 @@ export function Growth99SidebarHeader() {
       </div>
       {empty && <p className="g99-filter-empty">{filter === "unread" ? "Nothing unread." : "No bot is waiting on you."}</p>}
       {css && <style>{css}</style>}
+      <GroupChatVisibility />
       <Growth99SidebarRows anchor={anchor} />
     </div>
   );

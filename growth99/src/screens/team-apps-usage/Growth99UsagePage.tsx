@@ -3,14 +3,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
-import { PlanUsage } from "@/components/PlanUsage";
-import { providersOf, niceTicks } from "@/components/usage/UsageInsights";
+import { SettingsEmptyRow, SettingsGroup, SettingsLook, SettingsRows, SIMPLE_CARD } from "@/components/SettingsPrimitives";
+import { RunRow, usageGroupLabel } from "@/components/UsageSection";
+import { TraceView } from "@/components/usage/TraceView";
+import { providersOf, niceTicks, UsageInsightsPanel } from "@/components/usage/UsageInsights";
+import { listenLiveFrames } from "@/lib/live-events";
 import { formatTokens, usdText } from "@/lib/usage";
-import { formatCost, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
+import { fetchTraces, formatCost, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
 import { useEngineLimits } from "@/lib/limit-resets";
 import { api } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
+import type { TraceList } from "../../../../shared/usage-trace";
+import { signedInAdmin } from "../../me";
+import { AccountLimits } from "./AccountLimits";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 
 type Metric = "cost" | "tokens";
@@ -30,6 +36,7 @@ const PERIOD_LABEL: Record<Period, string> = {
 };
 
 const CHART_HEIGHT = 310;
+const LIVE_REFRESH_MS = 4000;
 
 const tokensOf = (value: { input: number; cachedInput: number; output: number }) => value.input + value.cachedInput + value.output;
 const share = (part: number, whole: number) => whole > 0 ? part / whole : 0;
@@ -62,10 +69,11 @@ function byMonth(data: UsageInsights): UsageInsights {
 /** The upstream period whose range stands in while "All time" is picked (only for the export link, which it hides). */
 const rangePeriod = (period: Period): UsagePeriod => (period === "allTime" ? "days90" : period);
 
-function useInsights(period: Period): { data: UsageInsights | null; failed: boolean } {
+function useInsights(period: Period, enabled: boolean): { data: UsageInsights | null; failed: boolean } {
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
   const [state, setState] = useState<{ data: UsageInsights | null; failed: boolean }>({ data: null, failed: false });
   useEffect(() => {
+    if (!enabled) return;
     let current = true;
     const zone = encodeURIComponent(viewerTimeZone());
     const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${zone}`;
@@ -74,7 +82,7 @@ function useInsights(period: Period): { data: UsageInsights | null; failed: bool
       .then((data) => { if (current) setState({ data, failed: false }); })
       .catch(() => { if (current) setState((previous) => ({ data: previous.data, failed: true })); });
     return () => { current = false; };
-  }, [range.from, range.to, period]);
+  }, [range.from, range.to, period, enabled]);
   return state;
 }
 
@@ -227,59 +235,62 @@ function LimitedBots() {
   );
 }
 
-interface PoolSettings { enabled: boolean; otherProviders: boolean }
-
-/** Every connected AI account with what is left of its limits (upstream's own reading, the same as Settings → Spending),
- * and the account pool switch. Admins only: a member's request is refused and nothing shows. */
-function AiAccounts() {
-  const [pool, setPool] = useState<PoolSettings | null>(null);
-  const [busy, setBusy] = useState(false);
+/** Upstream's Settings → Spending, as is: the overview and chart, turns, cost per turn, cache hit rate, turn time, when
+ * work happened, tokens by type, spend by person, the breakdown by bot, model, person and more, then every run with its
+ * detailed breakdown. */
+function SpendingDetail({ period, metric }: { period: UsagePeriod; metric: Metric }) {
+  const range = useMemo(() => localPeriodRange(period), [period]);
+  const [version, setVersion] = useState(0);
+  const [list, setList] = useState<TraceList | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; at: number } | null>(null);
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    void api<PoolSettings>("/api/growth99/account-pool").then(setPool).catch(() => setPool(null));
-  }, []);
-  if (!pool) return null;
-  const save = async (change: Partial<PoolSettings>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setPool(await api<PoolSettings>("/api/growth99/account-pool", { method: "PUT", body: JSON.stringify(change) }));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
+    let current = true;
+    setOpen(null);
+    void fetchTraces(range)
+      .then((next) => { if (current) { setList(next); setError(null); } })
+      .catch((cause) => { if (current) setError(cause instanceof Error ? cause.message : String(cause)); });
+    return () => { current = false; };
+  }, [range, version]);
+
+  useEffect(() => listenLiveFrames({
+    onFrame: (frame) => {
+      if (frame.kind !== "runtime" || pending.current) return;
+      const type = (frame.event as { type?: string } | undefined)?.type;
+      if (type !== "turn.started" && type !== "turn.completed") return;
+      pending.current = setTimeout(() => { pending.current = null; setVersion((value) => value + 1); }, LIVE_REFRESH_MS);
+    },
+    onMissedFrames: () => setVersion((value) => value + 1),
+  }), []);
+  useEffect(() => () => { if (pending.current) clearTimeout(pending.current); }, []);
+
+  const more = () => {
+    if (!list?.next) return;
+    void fetchTraces(range, list.next).then((page) => setList((current) => current ? { ...page, roots: [...current.roots, ...page.roots] } : page));
   };
+
   return (
-    <section className="g99-usage-card" aria-labelledby="g99-usage-accounts" data-growth99="ai-accounts">
-      <div className="g99-usage-card-head">
-        <h2 id="g99-usage-accounts">AI accounts</h2>
+    <SettingsLook.Provider value={true}>
+      <div data-settings-look="simple" data-growth99="usage-spending" className="g99-usage-spending">
+        {open ? (
+          <TraceView id={open.id} at={open.at} actions={(
+            <button type="button" onClick={() => setOpen(null)} className="settings-quiet cursor-pointer">Back to runs</button>
+          )} />
+        ) : <>
+          <UsageInsightsPanel range={range} version={version} metric={metric} groupLabel={usageGroupLabel} card={SIMPLE_CARD} />
+          {error && <p role="alert" className="g99-usage-intro text-danger">{error}</p>}
+          <SettingsGroup label="Runs" block="runs">
+            <SettingsRows>
+              {list && !list.roots.length && <SettingsEmptyRow>No runs in this period.</SettingsEmptyRow>}
+              {list?.roots.length ? <ul className="flex flex-col p-1">{list.roots.map((root) => <RunRow key={root.id} root={root} onOpen={() => setOpen({ id: root.id, at: root.startedAt })} />)}</ul> : null}
+              {list?.next !== undefined && <div className="px-4 py-2"><button type="button" onClick={more} className="settings-quiet cursor-pointer">Show more</button></div>}
+            </SettingsRows>
+          </SettingsGroup>
+        </>}
       </div>
-      <p className="g99-usage-intro">What each connected account has left before its limit resets.</p>
-      <div className="g99-pool">
-        <label className="g99-pool-row">
-          <input type="checkbox" checked={pool.enabled} disabled={busy} onChange={(event) => void save({ enabled: event.target.checked })} />
-          <span className="g99-pool-text">
-            <span className="g99-pool-title">Account pool</span>
-            <span className="g99-usage-caption">
-              When a bot&apos;s account reaches its limit, the bot carries on with another connected account that still has room
-              (after the bot&apos;s own backups) and moves back once the limit resets. Antigravity accounts and pay-per-use API keys
-              pool with each other. Several sign-ins to the same Claude, ChatGPT or Grok plan never stand in for each other:
-              those providers&apos; terms forbid it and can close the accounts.
-            </span>
-          </span>
-        </label>
-        <label className="g99-pool-row">
-          <input type="checkbox" checked={pool.otherProviders} disabled={busy || !pool.enabled} onChange={(event) => void save({ otherProviders: event.target.checked })} />
-          <span className="g99-pool-text">
-            <span className="g99-pool-title">Also use other providers</span>
-            <span className="g99-usage-caption">When every account of the bot&apos;s own provider is limited, try other providers&apos; accounts on their default model.</span>
-          </span>
-        </label>
-        {error && <p role="alert" className="text-danger">{error}</p>}
-      </div>
-      <PlanUsage />
-    </section>
+    </SettingsLook.Provider>
   );
 }
 
@@ -291,7 +302,8 @@ function placeName(): string {
 export function Growth99UsagePage() {
   const [period, setPeriod] = useState<Period>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
-  const { data, failed } = useInsights(period);
+  const allTime = period === "allTime";
+  const { data, failed } = useInsights(period, allTime);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
 
   useEffect(() => {
@@ -334,16 +346,18 @@ export function Growth99UsagePage() {
           </div>
         </header>
         <div className="g99-page-body g99-usage-body">
-          {failed && !data && <p role="alert" className="g99-usage-intro">Usage could not be loaded. Try again in a moment.</p>}
-          {!data && !failed && <p role="status" className="g99-usage-intro">Loading usage…</p>}
-          {data && (
-            <div className="g99-usage-row">
-              <TotalCard data={data} metric={metric} period={period} />
-              <DailyChart data={data} metric={metric} />
-            </div>
-          )}
+          <AccountLimits admin={signedInAdmin()} />
           <LimitedBots />
-          <AiAccounts />
+          {allTime ? <>
+            {failed && !data && <p role="alert" className="g99-usage-intro">Usage could not be loaded. Try again in a moment.</p>}
+            {!data && !failed && <p role="status" className="g99-usage-intro">Loading usage…</p>}
+            {data && (
+              <div className="g99-usage-row">
+                <TotalCard data={data} metric={metric} period={period} />
+                <DailyChart data={data} metric={metric} />
+              </div>
+            )}
+          </> : <SpendingDetail period={period} metric={metric} />}
         </div>
       </div>
     </main>

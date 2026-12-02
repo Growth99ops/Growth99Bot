@@ -15,6 +15,7 @@ import { AntigravitySignIn, CommandRow, EngineSetup, EngineUpdateNotice, EngineW
 import { AntigravitySwitchCli } from "./AntigravitySwitchCli";
 import { AntigravityFreeSpace } from "./AntigravityFreeSpace";
 import { MENU_SHEET } from "./menu-recipe";
+import { PoolAccountsSwitch } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
 
 /** Providers whose accounts are listed together on one card, each signed in on its own. */
 export type AccountGroup = "claude" | "chatgpt" | "antigravity";
@@ -395,6 +396,7 @@ export function AccountsCard({ group, accounts, advanced, bare = false }: { grou
                 onSignInDone={() => endSignIn(instance.instanceId)} />
             ))}
           </ul>
+          {/* growth99: account pool */}<PoolAccountsSwitch accounts={accounts} />
           {!primary.snapshot.authenticationUnavailableReason && <>
             <AddAccount label={t(COPY[group].add)} endpoint={`/api/instances/${group}-accounts`} folder={group === "claude"}
               extra={group === "antigravity" ? { sourceInstanceId: (accounts.find((instance) => instance.snapshot.state === "available") ?? primary).instanceId } : undefined}
