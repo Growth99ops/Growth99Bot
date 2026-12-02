@@ -102,7 +102,6 @@ Known differences from the design (each would need upstream's own components cha
 - Team map stays upstream's pan-and-zoom canvas (no fixed department grid).
 - Bot profile shows upstream's sections in the design's cards, not the design's exact cards.
 - Some settings the design shows as chip rows are still upstream's dropdowns; Vault has no All / Logins / Keys tabs.
-- The automations calendar keeps upstream's 64px hour rows.
 - Your own message bubbles take the bot's colour while upstream's "Color user bubbles" setting is on.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
