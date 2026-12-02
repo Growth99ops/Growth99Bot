@@ -101,7 +101,8 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
 Known differences from the design (each would need upstream's own components changed):
 - Team map stays upstream's pan-and-zoom canvas (no fixed department grid).
 - Bot profile shows upstream's sections in the design's cards, not the design's exact cards.
-- Some settings the design shows as chip rows are still upstream's dropdowns; Vault has no All / Logins / Keys tabs.
+- Settings: a few rows keep upstream's controls or extra cards (see the settings notes in git history); Devices keeps
+  upstream's legend meaning; You and your bots is one card, not three.
 - Your own message bubbles take the bot's colour while upstream's "Color user bubbles" setting is on.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
