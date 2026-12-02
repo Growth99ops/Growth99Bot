@@ -1,12 +1,20 @@
 // Growth99 customization: Settings opens as a page beside the Growth99 rail (growth99/src/theme/screens/settings.css),
 // so going to another place in the rail closes it, as leaving any page does. It also mounts the parts the design adds to
-// upstream's settings rows: chips, the Vault's columns and the storage bar.
+// upstream's settings rows (chips, wording, the Vault's columns, the storage bar, the event-log fields, the activity
+// filters and the row states).
 import { useEffect } from "react";
 
 import { useStoreDispatch } from "@/state/store-select";
+import { ActivityFilters } from "./ActivityFilters";
 import { AttachmentsBar } from "./AttachmentsBar";
+import { DevicesSeen } from "./DevicesSeen";
+import { EventLogFields } from "./EventLogFields";
+import { FoldAfter } from "./FoldAfter";
+import { LearnedAvatars } from "./LearnedAvatars";
+import { RowStatus } from "./RowStatus";
 import { SettingsChips } from "./SettingsChips";
-import { VaultColumns } from "./VaultColumns";
+import { SettingsWording } from "./SettingsWording";
+import { VaultColumns, VaultMore } from "./VaultColumns";
 
 const RAIL_PLACES = "[data-growth99-rail] :is(.g99-rail-item, .g99-rail-logo)";
 
@@ -19,5 +27,17 @@ export function SettingsBesideRail() {
     document.addEventListener("click", leave, true);
     return () => document.removeEventListener("click", leave, true);
   }, [dispatch]);
-  return <><SettingsChips /><VaultColumns /><AttachmentsBar /></>;
+  return <>
+    <SettingsChips />
+    <SettingsWording />
+    <VaultColumns />
+    <VaultMore />
+    <AttachmentsBar />
+    <EventLogFields />
+    <ActivityFilters />
+    <RowStatus />
+    <DevicesSeen />
+    <LearnedAvatars />
+    <FoldAfter />
+  </>;
 }
