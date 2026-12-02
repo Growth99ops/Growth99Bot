@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { createPortal } from "react-dom";
 
 import { BotAvatar, InitialsAvatar } from "@/components/Avatar";
-import { ShareTemplateDialog } from "@/components/ShareTemplateDialog";
+import { ShareTemplateDialog } from "@/components/lazy-screens";
 import type { TeamMapEdge, TeamMapSection } from "@/lib/team-map";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";

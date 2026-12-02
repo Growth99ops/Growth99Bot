@@ -1,4 +1,5 @@
 // Growth99 customization: the top of the chat card in the design: the bot, its status line, how full its context is,
+import { useEffect, useRef } from "react";
 // a Profile button and the bot's actions. Upstream's header band above it keeps the thread tabs and the chat's controls.
 import { BotAvatar } from "@/components/Avatar";
 import { CONTEXT_WARNING_PERCENT } from "@/lib/context-warning";
@@ -28,12 +29,18 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
   const about = bot.title?.trim() || bot.description?.trim();
   const percent = contextPercent(bot);
   const toggleProfile = () => dispatch({ type: "toggleSettings", open: !panelOpen });
-  const face = SAFE_ID.test(bot.id) && !bot.avatarUrl
-    ? `main[data-look="chat"]:has([data-g99-chathead="${bot.id}"]) { --g99-bot-face: ${robotImage(bot)}; }`
-    : null;
+  const face = SAFE_ID.test(bot.id) && !bot.avatarUrl ? robotImage(bot) : null;
+  const root = useRef<HTMLDivElement>(null);
+  // Set after render, not in the markup: upstream's chat tests require no inline data: images in the chat's HTML.
+  useEffect(() => {
+    const main = root.current?.closest<HTMLElement>('main[data-look="chat"]');
+    if (!main) return;
+    if (face) main.style.setProperty("--g99-bot-face", face);
+    else main.style.removeProperty("--g99-bot-face");
+    return () => { main.style.removeProperty("--g99-bot-face"); };
+  }, [face]);
   return (
-    <div className="g99-chathead" data-g99-chathead={bot.id}>
-      {face && <style>{face}</style>}
+    <div ref={root} className="g99-chathead" data-g99-chathead={bot.id}>
       <Growth99ProfileHost bot={bot} />
       <button type="button" className="g99-chathead-avatar" aria-label={`Open ${bot.name}'s profile`} onClick={toggleProfile}>
         <BotAvatar bot={bot} size={44} />
