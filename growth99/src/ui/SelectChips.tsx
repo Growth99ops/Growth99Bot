@@ -2,13 +2,12 @@
 // stays the source of truth, so whatever saves it (upstream's own onChange) keeps running.
 import { useCallback, useEffect, useState } from "react";
 
-const VALUE_SETTER = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")?.set;
-
 /** Sets a select's value the way a person picking an option does. React tracks a controlled select's value through the
  * prototype's setter and only reacts to a bubbling `change` event, so both are needed for its onChange to run. */
 export function chooseOption(select: HTMLSelectElement, value: string): void {
   if (select.value === value) return;
-  if (VALUE_SETTER) VALUE_SETTER.call(select, value);
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(select), "value")?.set;
+  if (setter) setter.call(select, value);
   else select.value = value;
   select.dispatchEvent(new Event("change", { bubbles: true }));
 }

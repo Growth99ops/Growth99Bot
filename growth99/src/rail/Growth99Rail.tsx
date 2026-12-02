@@ -1,7 +1,7 @@
 // Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then Help, the
 // theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
 // Plain English on purpose (growth99/README.md).
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
@@ -10,8 +10,10 @@ import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
 import { useTeamPeople } from "@/state/team-people";
 import { shortcutLabel } from "@/components/ShortcutHint";
-import { SidebarProfileMenu } from "@/components/SidebarProfileMenu";
-import { useAutomationsNeedYou } from "@/components/SidebarFooterNav";
+import { profileInitials, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
+import { InitialsAvatar } from "@/components/Avatar";
+import { useAppTriggers } from "@/lib/app-triggers";
+import { automationsFrom, hasUnseenProblemRun } from "@/lib/automations";
 import { inboxFixes } from "@/components/inbox/inbox-view";
 import { Growth99Logo } from "./Growth99Logo";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
@@ -82,6 +84,37 @@ function useNewBotKeys() {
   }, []);
 }
 
+/** Upstream's useAutomationsNeedYou reads the whole store, so another bot's turn would redraw the rail; this selects
+ * only the answer, so the rail redraws when the answer changes. */
+function useAutomationsNeedYouNarrow(): boolean {
+  const appTriggers = useAppTriggers();
+  const routinesOnly = typeof window !== "undefined" && window.ogb?.remoteClient?.active === true;
+  const unseenProblem = useStoreSelector((state) => hasUnseenProblemRun(automationsFrom({
+    routines: state.routines, webhooks: routinesOnly ? [] : state.webhooks, appTriggers: appTriggers.triggers, runs: state.routineRuns, bots: state.bots,
+  })));
+  return unseenProblem || appTriggers.triggers.some((trigger) => trigger.enabled && trigger.problem);
+}
+
+/** Upstream's account menu reads the whole store, so it would redraw on every bot's turn; the rail shows the person's
+ * initial until a pointer or keyboard reaches it, then mounts upstream's menu (opening it when that was a click). */
+function RailAccount() {
+  const [live, setLive] = useState<"idle" | "warm" | "open">("idle");
+  const holder = useRef<HTMLDivElement>(null);
+  const initials = useStoreSelector((state) => profileInitials(state.config?.profile));
+  useEffect(() => {
+    if (live === "open") holder.current?.querySelector("button")?.click();
+  }, [live]);
+  if (live !== "idle") return <div ref={holder} className="g99-rail-account"><SidebarProfileMenu iconOnly rail /></div>;
+  return (
+    <div className="g99-rail-account">
+      <button type="button" aria-label="You, account menu" className="g99-rail-account-idle"
+        onPointerEnter={() => setLive("warm")} onFocus={() => setLive("warm")} onClick={() => setLive("open")}>
+        <InitialsAvatar initials={initials} size={32} fontSize={13} />
+      </button>
+    </div>
+  );
+}
+
 export function Growth99Rail() {
   useNewBotKeys();
   const dispatch = useStoreDispatch();
@@ -107,7 +140,7 @@ export function Growth99Rail() {
       case "apps": return dispatch({ type: "showPublishedApps" });
     }
   };
-  const routinesNeedYou = useAutomationsNeedYou();
+  const routinesNeedYou = useAutomationsNeedYouNarrow();
 
   return (
     <nav aria-label="Workspace" data-growth99-rail="" className="g99-rail">
@@ -133,7 +166,7 @@ export function Growth99Rail() {
       <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
         <Icon d={PATHS.settings} small />
       </button>
-      <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail /></div>
+      <RailAccount />
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
       <Growth99UsageHost />

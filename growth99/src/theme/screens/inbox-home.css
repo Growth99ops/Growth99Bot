@@ -1946,3 +1946,13 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
     }
   }
 }
+
+/* The rail's account button before upstream's menu mounts (growth99/src/rail/Growth99Rail.tsx, RailAccount). */
+.g99-rail-account-idle {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
