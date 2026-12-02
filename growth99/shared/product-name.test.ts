@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { growth99Branded } from "./product-name";
+import { rebrand as growth99Branded } from "./product-name";
 
 describe("growth99Branded", () => {
   it("renames the product in sentences", () => {

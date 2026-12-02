@@ -29,10 +29,10 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `src/components/TeamMapPage.tsx` | One `import { Growth99TeamMap } …` line after the `team-computer` import; `{/* growth99: … */}<Growth99TeamMap … />` before `<TeamCanvas`. | The design's Team map (You node, department grid, links) over upstream's canvas; "Show screens" shows upstream's canvas. |
 | `tsconfig.server.json` | `"growth99/server"` in `include`. | Typechecks the server customizations and their tests. |
 | `tsconfig.json` | `"growth99/src"` in `include`. | Typechecks the UI customizations. |
-| `vite.config.ts` | `"growth99/**/*.test.ts"` in the test `include` list. | Runs the customizations' tests with `vitest`. |
+| `vite.config.ts` | `"growth99/**/*.test.ts"` in the test `include` list; `"growth99/testing/upstream-names.ts"` first in `setupFiles`. | Runs the customizations' tests with `vitest`. Upstream's tests run with upstream's product name (MausBot), so they never need rewriting for the Growth99 name. |
 | `AGENTS.md` | A "Growth99 fork" section at the end. | Points coding agents at `growth99/README.md` first. |
 | `CLAUDE.md` (new file at the root; upstream has none) | Imports `AGENTS.md` and `growth99/README.md`. | Claude Code reads `CLAUDE.md`, not `AGENTS.md`. If upstream adds its own root `CLAUDE.md`, keep theirs and add the `growth99/README.md` line. |
-| `src/lib/brand.ts` | One `import { GROWTH99_PRODUCT_NAME } …`; `PRODUCT_NAME = "MausBot"` becomes `PRODUCT_NAME = GROWTH99_PRODUCT_NAME`. | The product name the app shows is Growth99 Bot (`growth99/shared/product-name.ts`). |
+| `src/lib/brand.ts` | One `import { SHOWN_PRODUCT_NAME } …`; `PRODUCT_NAME = "MausBot"` becomes `PRODUCT_NAME = SHOWN_PRODUCT_NAME`. | The product name the app shows is Growth99 Bot (`growth99/shared/product-name.ts`). |
 | `server/brand.ts` | Same as `src/lib/brand.ts`, on the server. | Server-written text (notices, sign-in mail subject lines that use it) says Growth99 Bot. |
 | `src/lib/i18n.ts` | One `import { growth99Branded } …`; in `t()`, `const template = activePack[key] ?? en[key]` becomes `growth99Branded(activePack[key] ?? en[key])`. | Every translated string that names MausBot or OpenMausBot reads Growth99 Bot, without touching the locale files. Links and identifiers are left alone. |
 | `src/components/settings/settings-places.ts` | One `import { growth99Branded } …`; `fill()`'s result goes through `growth99Branded(…)`. | Settings search labels use the Growth99 name. |
@@ -43,6 +43,8 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `server/host/limit-takeover.ts` | `chosen(botId)` in `LimitTakeoverDeps` takes an optional `from`; `weighBackups` passes it: `deps.chosen(botId, from)`. | The account pool works from the account the thread is on, not the bot's default. |
 | `src/components/EngineAccounts.tsx` | One `import { PoolAccountsSwitch } …`; one JSX line after the accounts `</ul>` in `AccountsCard`. | The per-provider Pool accounts switch in Settings → AI. |
 | `src/components/ModelPicker.tsx` | Two imports (`PoolMenuLine`, `chatPickSetsDefault`); one JSX line after `<UsageMenuRows … />`; `const updateBotDefault = !threadId` becomes `!threadId \|\| chatPickSetsDefault()`. | "Pool of N accounts · … in use" in the model menu; an admin's pick in chat sets the bot's model. |
+| `scripts/testing/web-app-assets.test.ts` | The expected manifest `name` is `Growth99 Bot`. | The manifest is a static file, so the test sees the Growth99 name. |
+| `server/chatgpt-plan-api.test.ts` | The product name in one expected message matches `.+?` instead of `\S+`. | That test's server runs as its own process, with the Growth99 name, which has a space. |
 
 No other upstream file is changed. The Dockerfile copies the whole repository (`COPY . .`), and the server bundle
 follows imports, so `growth99/` is in the image without any Docker change.

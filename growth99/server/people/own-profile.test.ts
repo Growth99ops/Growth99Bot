@@ -27,9 +27,8 @@ describe("isOwner", () => {
     expect(isOwner({ email: "amy@growth99.com", scopes: ["client"] }, { name: "T" }, ["ted@growth99.com"])).toBe(false);
   });
 
-  it("treats a paired device without an address as the owner's only when it is a full-access device on a one-admin server", () => {
+  it("leaves a device paired without an address on the owner's profile, as upstream does", () => {
     expect(isOwner({ scopes: ["admin"] }, owner, ["lalit@growth99.com"])).toBe(true);
-    expect(isOwner({ scopes: ["admin"], token: "script" }, owner, ["lalit@growth99.com"])).toBe(false);
-    expect(isOwner({ scopes: ["client"] }, owner, ["lalit@growth99.com"])).toBe(false);
+    expect(isOwner({ scopes: ["client"] }, owner, ["lalit@growth99.com"])).toBe(true);
   });
 });

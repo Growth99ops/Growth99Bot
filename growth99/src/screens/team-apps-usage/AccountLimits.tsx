@@ -7,7 +7,7 @@ import { engineDisplayName } from "@/lib/engine-name";
 import { api } from "@/state/store";
 import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
-import { poolOn, useAccountPool, setAccountPool, POOL_PATH, type PoolSettings } from "../../pool/AccountPool";
+import { poolOn, useAccountPool, setAccountPool, POOL_PATH, type PoolSettings } from "../../pool/pool-settings";
 
 interface PlanWindow { available: boolean; remainingPercent: number | null; usedPercent: number | null; resetsAt: string | null }
 interface PlanExtra { label: string; remainingPercent: number; usedPercent: number; resetsAt: string | null }

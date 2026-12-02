@@ -1,20 +1,15 @@
 // Growth99 customization: the design's full-page Usage screen, over upstream's own usage data (`/api/usage/insights`,
 // the same reading Settings → Usage charts) and engine limits. Plain English on purpose (growth99/README.md).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
-import { SettingsEmptyRow, SettingsGroup, SettingsLook, SettingsRows, SIMPLE_CARD } from "@/components/SettingsPrimitives";
-import { RunRow, usageGroupLabel } from "@/components/UsageSection";
-import { TraceView } from "@/components/usage/TraceView";
-import { providersOf, niceTicks, UsageInsightsPanel } from "@/components/usage/UsageInsights";
-import { listenLiveFrames } from "@/lib/live-events";
+import { providersOf, niceTicks } from "@/components/usage/UsageInsights";
 import { formatTokens, usdText } from "@/lib/usage";
-import { fetchTraces, formatCost, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
+import { formatCost, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
 import { useEngineLimits } from "@/lib/limit-resets";
 import { api } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
-import type { TraceList } from "../../../../shared/usage-trace";
 import { signedInAdmin } from "../../me";
 import { AccountLimits } from "./AccountLimits";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
@@ -36,7 +31,8 @@ const PERIOD_LABEL: Record<Period, string> = {
 };
 
 const CHART_HEIGHT = 310;
-const LIVE_REFRESH_MS = 4000;
+/** Upstream's Spending sections load when the page opens, not with the app. */
+const SpendingDetail = lazy(() => import("./SpendingDetail").then((module) => ({ default: module.SpendingDetail })));
 
 const tokensOf = (value: { input: number; cachedInput: number; output: number }) => value.input + value.cachedInput + value.output;
 const share = (part: number, whole: number) => whole > 0 ? part / whole : 0;
@@ -235,65 +231,6 @@ function LimitedBots() {
   );
 }
 
-/** Upstream's Settings → Spending, as is: the overview and chart, turns, cost per turn, cache hit rate, turn time, when
- * work happened, tokens by type, spend by person, the breakdown by bot, model, person and more, then every run with its
- * detailed breakdown. */
-function SpendingDetail({ period, metric }: { period: UsagePeriod; metric: Metric }) {
-  const range = useMemo(() => localPeriodRange(period), [period]);
-  const [version, setVersion] = useState(0);
-  const [list, setList] = useState<TraceList | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<{ id: string; at: number } | null>(null);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    setOpen(null);
-    void fetchTraces(range)
-      .then((next) => { if (current) { setList(next); setError(null); } })
-      .catch((cause) => { if (current) setError(cause instanceof Error ? cause.message : String(cause)); });
-    return () => { current = false; };
-  }, [range, version]);
-
-  useEffect(() => listenLiveFrames({
-    onFrame: (frame) => {
-      if (frame.kind !== "runtime" || pending.current) return;
-      const type = (frame.event as { type?: string } | undefined)?.type;
-      if (type !== "turn.started" && type !== "turn.completed") return;
-      pending.current = setTimeout(() => { pending.current = null; setVersion((value) => value + 1); }, LIVE_REFRESH_MS);
-    },
-    onMissedFrames: () => setVersion((value) => value + 1),
-  }), []);
-  useEffect(() => () => { if (pending.current) clearTimeout(pending.current); }, []);
-
-  const more = () => {
-    if (!list?.next) return;
-    void fetchTraces(range, list.next).then((page) => setList((current) => current ? { ...page, roots: [...current.roots, ...page.roots] } : page));
-  };
-
-  return (
-    <SettingsLook.Provider value={true}>
-      <div data-settings-look="simple" data-growth99="usage-spending" className="g99-usage-spending">
-        {open ? (
-          <TraceView id={open.id} at={open.at} actions={(
-            <button type="button" onClick={() => setOpen(null)} className="settings-quiet cursor-pointer">Back to runs</button>
-          )} />
-        ) : <>
-          <UsageInsightsPanel range={range} version={version} metric={metric} groupLabel={usageGroupLabel} card={SIMPLE_CARD} />
-          {error && <p role="alert" className="g99-usage-intro text-danger">{error}</p>}
-          <SettingsGroup label="Runs" block="runs">
-            <SettingsRows>
-              {list && !list.roots.length && <SettingsEmptyRow>No runs in this period.</SettingsEmptyRow>}
-              {list?.roots.length ? <ul className="flex flex-col p-1">{list.roots.map((root) => <RunRow key={root.id} root={root} onOpen={() => setOpen({ id: root.id, at: root.startedAt })} />)}</ul> : null}
-              {list?.next !== undefined && <div className="px-4 py-2"><button type="button" onClick={more} className="settings-quiet cursor-pointer">Show more</button></div>}
-            </SettingsRows>
-          </SettingsGroup>
-        </>}
-      </div>
-    </SettingsLook.Provider>
-  );
-}
-
 function placeName(): string {
   const host = typeof window === "undefined" ? "" : window.location.host;
   return host && window.location.protocol.startsWith("http") ? host : "this server";
@@ -357,7 +294,7 @@ export function Growth99UsagePage() {
                 <DailyChart data={data} metric={metric} />
               </div>
             )}
-          </> : <SpendingDetail period={period} metric={metric} />}
+          </> : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading usage…</p>}><SpendingDetail period={period} metric={metric} /></Suspense>}
         </div>
       </div>
     </main>

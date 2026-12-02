@@ -1,43 +1,13 @@
 // Growth99 customization: pool a provider's accounts (Settings → AI, on the provider's accounts card), and show the pool
 // in the chat's model menu. The server does the switching (growth99/server/account-pool/pool.ts); this is the switch and
 // the line that says which account is in use.
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 
 import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
-
-export const POOL_PATH = "/api/growth99/account-pool";
-
-export interface PoolSettings {
-  enabled: boolean;
-  otherProviders: boolean;
-  providers?: Record<string, boolean>;
-}
-
-const OFF: PoolSettings = { enabled: false, otherProviders: false };
-let current: PoolSettings = OFF;
-const watchers = new Set<() => void>();
-
-export function setAccountPool(next: unknown): void {
-  if (!next || typeof next !== "object") return;
-  const providers = Reflect.get(next, "providers");
-  current = {
-    enabled: Reflect.get(next, "enabled") === true,
-    otherProviders: Reflect.get(next, "otherProviders") === true,
-    ...(providers && typeof providers === "object" ? { providers: providers as Record<string, boolean> } : {}),
-  };
-  for (const watch of watchers) watch();
-}
-
-export function useAccountPool(): PoolSettings {
-  return useSyncExternalStore((watch) => { watchers.add(watch); return () => watchers.delete(watch); }, () => current, () => OFF);
-}
-
-export function poolOn(settings: PoolSettings, driverKind: string): boolean {
-  return settings.providers?.[driverKind] ?? settings.enabled;
-}
+import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
 
 /** Providers whose subscription terms forbid moving between sign-ins of one plan at a limit; upstream enforces it. */
 const ONE_PLAN_DRIVERS = new Set(["claudeAgent", "codex", "grokAgent"]);

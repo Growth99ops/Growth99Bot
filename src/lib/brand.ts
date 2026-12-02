@@ -1,5 +1,5 @@
 import { serverFetch } from "./relay-server";
-import { GROWTH99_PRODUCT_NAME } from "../../growth99/shared/product-name";
+import { SHOWN_PRODUCT_NAME } from "../../growth99/shared/product-name";
 export interface Brand {
   name: string;
   tagline?: string;
@@ -18,7 +18,7 @@ export interface BrandStatus {
 
 export const DEFAULT_BRAND: Brand = { name: "OpenMausBot" };
 /** The product's name wherever a person reads it. OpenMausBot names only the open-source project and its repository. */
-export const PRODUCT_NAME = GROWTH99_PRODUCT_NAME; // growth99: product name
+export const PRODUCT_NAME = SHOWN_PRODUCT_NAME; // growth99: product name
 
 let current: BrandStatus = { brand: DEFAULT_BRAND, source: "default", file: "" };
 

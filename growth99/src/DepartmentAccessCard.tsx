@@ -7,7 +7,7 @@ import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { api } from "@/state/api";
 import { Card } from "@/components/SettingsPrimitives";
 import { AccessLevels, type ViewerScope } from "./AccessLevels";
-import { setHiddenGroupChats } from "./sidebar/group-chat-visibility";
+import { setHiddenGroupChats } from "./sidebar/hidden-group-chats";
 
 export interface AccessRole { id: string; name: string; members: string[] }
 export interface AccessDepartment { name: string; roles: string[] | null; people?: string[]; bots: number }
