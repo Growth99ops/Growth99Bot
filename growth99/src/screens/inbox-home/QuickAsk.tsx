@@ -1,19 +1,19 @@
 import { useState, type FormEvent } from "react";
 
-import { BotAvatar } from "@/components/Avatar";
 import { botFaces, type BotFace } from "@/components/SidebarBotActivity";
 import { SidebarPopoverMenu } from "@/components/SidebarPopoverMenu";
 import { closeInbox } from "@/state/inbox";
 import { sameJson } from "@/state/same-json";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { closeHome } from "./home-state";
+import { RobotFace } from "./RobotFace";
 
 export function Face({ bot, size }: { bot: BotFace; size: number }) {
-  return <BotAvatar bot={bot} size={size} state="happy" motion="none" motionKey={0} animated={false} />;
+  return <RobotFace bot={bot} size={size} />;
 }
 
 const CHEVRON = "M6 9l6 6 6-6";
-const SEND = "M12 19V5 M5 12l7-7 7 7";
+const SEND = "M12 19V5 M6 11l6-6 6 6";
 
 /** Pick a bot, type the task and send: the message lands in that bot's open conversation, which then shows. */
 export function QuickAsk() {

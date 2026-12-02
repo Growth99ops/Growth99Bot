@@ -20,6 +20,7 @@ import { t } from "../lib/i18n";
 import { formatPairingCode, PAIRING_INPUT_PROBLEM_KEY, readPairingInput } from "../../shared/pairing-code";
 import { isPrivateHost } from "../../shared/private-host";
 import { serverFetch } from "../lib/relay-server";
+import { Growth99SignIn, useGrowth99SignIn } from "../../growth99/src/screens/inbox-home/Growth99SignIn"; // growth99: the design's sign-in card
 
 const input = "mt-1 w-full rounded-md border border-hairline/40 bg-inset px-3 py-2 text-[14px] text-ink outline-none focus:border-accent-border";
 const button = "mt-5 w-full rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-accent-ink disabled:opacity-50";
@@ -179,6 +180,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
     setError(null);
   }
 
+  if (useGrowth99SignIn()) return <Growth99SignIn page={{ environment, connected, opening, initialCode, reason: reasonWorthShowing(reason) || null, mode, sent, busy, error, email, otp, code, label, problem, hint, setEmail, setOtp, setSent, setCode, setLabel, newAttempt: () => setAttemptId(newAttemptId()), submitEmail, submitCode, switchMode }} />; // growth99: the design's sign-in card, drawing this page's own state and actions
   return (
     <main className="flex min-h-screen items-center justify-center bg-app px-6 text-ink">
       <div className="absolute left-3 top-12 max-w-[280px]"><DesktopWorkspaceSwitcher /></div>

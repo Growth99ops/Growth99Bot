@@ -24,15 +24,15 @@ import { NoFace, StuckAutomationRow, useStuckAutomations, type StuckAutomation }
 import { Face, QuickAsk } from "./QuickAsk";
 
 const ICONS = {
-  alert: "M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z",
+  alert: "M12 4l9 16H3z M12 10v4 M12 17h.01",
   inbox: "M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5",
   bots: "M6 9h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z M12 9V5 M9 14h.01 M15 14h.01",
-  spend: "M12 1v22 M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6",
+  spend: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
 };
 
 const RECENT_SHOWN = 4;
 const NEEDS_SHOWN = 3;
-const TEAM_SHOWN = 12;
+const TEAM_SHOWN = 6;
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -100,9 +100,12 @@ type NeedsItem = { kind: "ask"; row: InboxRow } | ({ kind: "automation" } & Stuc
 function teamLine(bot: Bot, instances: Parameters<typeof lastLine>[2]): { tone: string; text: string } {
   if (bot.activity === "waiting-on-you") return { tone: "warning", text: "Needs you" };
   if (bot.busy || bot.activity === "working") return { tone: "success", text: "Working" };
-  if (bot.unread) return { tone: "accent", text: "New reply" };
-  return { tone: "idle", text: lastLine(bot, visibleMessages(bot), instances, false) || "Ready" };
+  if (bot.activity === "dead" || bot.activity === "no-signal") return { tone: "warning", text: "Not responding" };
+  if (bot.unread) return { tone: "success", text: "New reply" };
+  return { tone: "success", text: lastLine(bot, visibleMessages(bot), instances, false) || "Ready" };
 }
+
+const lastActive = (bot: Bot): number => Math.max(0, ...(bot.tasks ?? []).filter((task) => (task.updatedAt ?? 0) > task.createdAt).map((task) => threadRecency(task)));
 
 export function Growth99Home() {
   useLeaveOnNavigation(closeHome);
@@ -190,7 +193,7 @@ export function Growth99Home() {
             </div>
             <Section title="Your team" link="Open team map" onLink={() => go(() => dispatch({ type: "showTeamMap" }))} wide>
               <div className="g99-home-team">
-                {bots.slice(0, TEAM_SHOWN).map((bot) => {
+                {[...bots].sort((a, b) => lastActive(b) - lastActive(a)).slice(0, TEAM_SHOWN).map((bot) => {
                   const line = teamLine(bot, instances);
                   return (
                     <button key={bot.id} type="button" className="g99-home-member" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
