@@ -6,12 +6,14 @@ import { Loader2, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "@/state/api";
 import { Card } from "@/components/SettingsPrimitives";
+import { AccessLevels, type ViewerScope } from "./AccessLevels";
 
 export interface AccessRole { id: string; name: string; members: string[] }
 export interface AccessDepartment { name: string; roles: string[] | null; bots: number }
 export interface AccessState {
   roles: AccessRole[];
   departments: AccessDepartment[];
+  viewers?: Record<string, ViewerScope>;
   people?: { admins: string[]; members: string[] };
   error?: string | null;
 }
@@ -96,6 +98,9 @@ export function DepartmentAccessCard() {
               onChange={(roles) => void send("/departments", "PUT", { department: department.name, roles })} />
           ))}
         </ul>
+
+        <AccessLevels members={state?.people?.members ?? []} admins={state?.people?.admins ?? []} viewers={state?.viewers ?? {}} busy={busy}
+          onChange={(email, scope) => send("/viewers", "PUT", { email, scope })} />
       </div>
     </Card>
   );

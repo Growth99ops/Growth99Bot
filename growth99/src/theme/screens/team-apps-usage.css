@@ -2279,3 +2279,34 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
     box-shadow: 0 0 0 8px var(--color-frame);
   }
 }
+
+/* AI accounts: the account pool switches, then upstream's per-account limits */
+.g99-pool {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.g99-pool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.g99-pool-row input {
+  margin-top: 3px;
+  accent-color: var(--color-accent);
+}
+.g99-pool-row:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+.g99-pool-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.g99-pool-title {
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
