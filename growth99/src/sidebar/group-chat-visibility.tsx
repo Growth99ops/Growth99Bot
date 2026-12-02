@@ -1,35 +1,17 @@
 // Growth99 customization: an admin turns department group chats off in Settings → People → Department access, for all
 // departments or some. The sidebar keeps upstream's rows; this hides the chosen ones through their data attributes.
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 
 import { useStoreSelector } from "@/state/store-select";
+import { useHiddenGroupChats, type HiddenGroupChats } from "./hidden-group-chats";
 
-export interface HiddenGroupChats {
-  all: boolean;
-  departments: string[];
-}
+export { parseHiddenGroupChats } from "./hidden-group-chats";
 
 export interface GroupChatRow {
   id: string;
   dm?: boolean;
   defaultKind?: "team" | "department";
   section?: string;
-}
-
-const NONE: HiddenGroupChats = { all: false, departments: [] };
-let current: HiddenGroupChats = NONE;
-const watchers = new Set<() => void>();
-
-export function setHiddenGroupChats(next: HiddenGroupChats | undefined): void {
-  current = next ?? NONE;
-  for (const watch of watchers) watch();
-}
-
-export function parseHiddenGroupChats(value: unknown): HiddenGroupChats {
-  if (!value || typeof value !== "object") return NONE;
-  const all = Reflect.get(value, "all") === true;
-  const departments = Reflect.get(value, "departments");
-  return { all, departments: Array.isArray(departments) ? departments.filter((name): name is string => typeof name === "string") : [] };
 }
 
 const quote = (value: string) => `"${value.replace(/["\\]/g, "\\$&")}"`;
@@ -45,10 +27,6 @@ export function hiddenGroupChatsCss(hidden: HiddenGroupChats, groups: readonly G
     if (off) selectors.push(`div:has(> [data-sidebar-group-row=${quote(group.id)}])`);
   }
   return `${selectors.join(",\n")} { display: none !important; }`;
-}
-
-function useHiddenGroupChats(): HiddenGroupChats {
-  return useSyncExternalStore((watch) => { watchers.add(watch); return () => watchers.delete(watch); }, () => current, () => NONE);
 }
 
 const sameRows = (a: readonly GroupChatRow[], b: readonly GroupChatRow[]) =>

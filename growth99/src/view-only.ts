@@ -2,8 +2,8 @@
 // (growth99/server/department-access/viewer-gate.ts); this only spares them a box that cannot send.
 import { serverFetch } from "@/lib/relay-server";
 import { setSignedInAdmin } from "./me";
-import { setAccountPool } from "./pool/AccountPool";
-import { parseHiddenGroupChats, setHiddenGroupChats } from "./sidebar/group-chat-visibility";
+import { setAccountPool } from "./pool/pool-settings";
+import { parseHiddenGroupChats, setHiddenGroupChats } from "./sidebar/hidden-group-chats";
 
 export const ME_PATH = "/api/growth99/me";
 

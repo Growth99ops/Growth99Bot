@@ -279,6 +279,10 @@ pnpm exec tsc -b                       # app typecheck (includes growth99/src)
 pnpm exec oxlint --deny-warnings growth99
 ```
 
+Upstream's own tests run with upstream's product name (`growth99/testing/upstream-names.ts`), so the rename never
+breaks them; the app and Growth99's tests use Growth99 Bot. Some upstream tests fail on Windows on upstream's code too
+(paths, cloud, Codex, git); compare against `main` before blaming a change.
+
 `department-access.e2e.test.ts` starts a real server in a temporary folder, with an admin and two members, and
 checks what each one sees.
 
