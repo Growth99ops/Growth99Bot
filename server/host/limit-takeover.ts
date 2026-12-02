@@ -65,7 +65,7 @@ export interface LimitTakeoverDeps {
   /** Only the usage meter holds this engine, with no refusal of its own. */
   meterOnly?(instanceId: string, model?: string): boolean;
   /** The backups the person chose for this bot, or for every bot. */
-  chosen(botId: string): ModelSelection[];
+  chosen(botId: string, from?: ModelSelection): ModelSelection[]; // growth99: the account pool reads the thread's own model
   /** The backups a signed-out AI's turns go to, as for a turn its AI never started: the bot's own list, or the
    * installation's one backup while Automatic recovery is on. `chosen` when not given. */
   signedOutChosen?(botId: string): ModelSelection[];
@@ -217,7 +217,7 @@ export function createLimitTakeover(deps: LimitTakeoverDeps) {
       if (why) left.push({ selection: pick, ...why });
       else out.push(pick);
     };
-    const picked = chosen ?? deps.chosen(botId);
+    const picked = chosen ?? deps.chosen(botId, from); // growth99: account pool
     for (const selection of chosen ?? (scope === "signed-out" ? deps.signedOutChosen?.(botId) ?? picked : picked)) add(selection);
     // The same AI's own default model may carry on for one model's limit or its credits, but only after the backups the person chose, in their order.
     if ((scope === "model" || scope === "credits") && picked.length) add({ instanceId: current.instanceId, model: current.models.default });

@@ -152,3 +152,51 @@ describe("DepartmentAccess", () => {
     expect(store.bots[0]?.visibility).toEqual({ people: ["@acme.com"] });
   });
 });
+
+describe("people given a department directly", () => {
+  it("shows the department's bots to those people, with or without a role", async () => {
+    const { store, access } = setup([{ id: "b1", name: "Deploy", section: "DevOps" }]);
+    const result = access.setDepartment({ department: "DevOps", people: ["Amy@Growth99.com"] });
+    expect(result.ok && result.value).toEqual({ name: "DevOps", roles: [], people: ["amy@growth99.com"], bots: 1 });
+    expect(store.bots[0]!.visibility).toEqual({ people: ["amy@growth99.com"] });
+
+    const role = access.createRole({ name: "Ops", members: ["ted@growth99.com"] });
+    access.setDepartment({ department: "DevOps", roles: [role.ok ? role.value.id : ""] });
+    expect(store.bots[0]!.visibility).toEqual({ people: ["amy@growth99.com", "ted@growth99.com"] });
+
+    access.setDepartment({ department: "DevOps", roles: null });
+    expect(store.bots[0]!.visibility).toBe("everyone");
+    expect(access.state().departments.find((d) => d.name === "DevOps")?.people).toEqual([]);
+  });
+
+  it("forgets a deleted department, so a new one with that name starts open", async () => {
+    const { store, access } = setup([{ id: "b1", name: "Deploy", section: "DevOps" }]);
+    access.setDepartment({ department: "DevOps", people: ["amy@growth99.com"] });
+    store.bots[0]!.section = undefined;
+    store.sections = ["Infra"];
+    store.emit({ type: "sections" });
+    await flush();
+    store.sections = ["Infra", "Sales", "DevOps"];
+    store.bots.push({ id: "b2", name: "New", section: "DevOps" });
+    store.emit({ type: "sections" });
+    await flush();
+    expect(store.bots[1]!.visibility).toBeUndefined();
+    expect(access.state().departments.find((d) => d.name === "DevOps")).toMatchObject({ roles: null, people: [] });
+  });
+});
+
+describe("group chats", () => {
+  it("hides every default group chat, or one department's", () => {
+    const { access } = setup([]);
+    expect(access.groupChatHidden("DevOps")).toBe(false);
+    access.setGroupChats({ department: "DevOps", hidden: true });
+    expect(access.groupChatHidden("DevOps")).toBe(true);
+    expect(access.groupChatHidden("Infra")).toBe(false);
+    expect(access.groupChatHidden({ team: true })).toBe(false);
+    access.setGroupChats({ all: true });
+    expect(access.groupChatHidden("Infra")).toBe(true);
+    expect(access.groupChatHidden({ team: true })).toBe(true);
+    expect(access.setGroupChats({ department: "Nope", hidden: true }).ok).toBe(false);
+    expect(access.state().hiddenGroupChats).toEqual({ all: true, departments: ["DevOps"] });
+  });
+});

@@ -1,15 +1,25 @@
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
-import { createAccountPoolRoutes, startAccountPool } from "./account-pool/pool.ts";
+import type { SessionRecord } from "../../server/sessions.ts";
+import { createAccountPoolRoutes, currentPool, startAccountPool } from "./account-pool/pool.ts";
 import { createBitwardenDiagnosisRoutes } from "./bitwarden/diagnosis.ts";
 import { createBrandingRoutes } from "./branding/branding.ts";
 import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
 import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
 import { createViewerGate } from "./department-access/viewer-gate.ts";
+import { createOwnProfile, type OwnerProfile } from "./people/own-profile.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 
 export { withAccountPool } from "./account-pool/pool.ts";
+export { trustPickedEngine } from "./models/trust-picked-engine.ts";
+
+let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
+
+/** The app's config as the signed-in person should see it: their own name and address, not the owner's. */
+export function withOwnProfile<T extends { profile?: unknown }>(config: T, session?: SessionRecord | null): T {
+  return ownProfile(config, session);
+}
 
 export interface Growth99Deps {
   dataDir: string;
@@ -21,6 +31,8 @@ export interface Growth99Deps {
   people(): { admins: readonly string[]; members: readonly string[] };
   record(ctx: RouteContext, row: AuditRow): void;
   log(line: string): void;
+  ownerProfile(): OwnerProfile | undefined;
+  personName(session: SessionRecord): string;
 }
 
 export interface Growth99 {
@@ -31,8 +43,12 @@ export interface Growth99 {
 export function installGrowth99(deps: Growth99Deps): Growth99 {
   const departmentAccess = deps.teamCloud ? null : new DepartmentAccess({ dataDir: deps.dataDir, store: deps.store, audienceMoved: deps.audienceMoved, log: deps.log });
   departmentAccess?.start();
+  if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, admins: () => deps.people().admins, nameOf: deps.personName });
   // First in the table, so a view-only person's writes stop before any upstream route runs.
-  deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false));
+  deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
+    groupChats: () => departmentAccess?.state().hiddenGroupChats ?? { all: false, departments: [] },
+    appInfo: () => ({ accountPool: currentPool() }),
+  }));
   deps.routes.push(createDepartmentAccessRoutes({
     access: departmentAccess,
     offReason: deps.teamCloud ? "A Team Cloud shares bots per person (Share); department roles are for self-hosted servers." : null,

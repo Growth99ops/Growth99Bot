@@ -2,9 +2,12 @@
 // visibility allows (bots, threads, files, usage) but every change is refused, except the few writes that only record
 // what that person has seen or end their own session.
 import { PASS, type RouteContext, type RouteHandler } from "../../../server/routes/pass.ts";
+import type { HiddenGroupChats } from "./policy.ts";
 
 export const ME_PATH = "/api/growth99/me";
 export const VIEW_ONLY_ERROR = "You have view-only access on this server. Ask an admin for member access to chat or change things.";
+export const GROUP_CHATS_OFF_ERROR = "Group chats are turned off on this server.";
+const OPEN_DEFAULT_GROUP = "/api/groups/default";
 
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -29,10 +32,23 @@ export function viewOnlyRefusal(method: string, path: string): boolean {
   return !READS.has(method) && !OWN_MARKS.some((pattern) => pattern.test(path));
 }
 
-export function createViewerGate(viewer: (email: string | undefined) => boolean): RouteHandler {
+export interface ViewerGateOptions {
+  groupChats?(): HiddenGroupChats;
+  /** More of what every signed-in person's app reads once at start, beside viewOnly. */
+  appInfo?(): Record<string, unknown>;
+}
+
+/** Answers what the app asks once at start (whether this person may only look, which group chats it hides, …), then
+ * refuses a viewer's writes. */
+export function createViewerGate(viewer: (email: string | undefined) => boolean, options: ViewerGateOptions = {}): RouteHandler {
+  const groupChats = () => options.groupChats?.() ?? { all: false, departments: [] };
   return async (ctx) => {
     if (ctx.path === ME_PATH && ctx.method === "GET") {
-      return ctx.json(ctx.res, 200, { viewOnly: !isAdmin(ctx) && viewer(sessionEmail(ctx)) });
+      return ctx.json(ctx.res, 200, { ...options.appInfo?.(), admin: isAdmin(ctx), viewOnly: !isAdmin(ctx) && viewer(sessionEmail(ctx)), hiddenGroupChats: groupChats() });
+    }
+    if (ctx.path === OPEN_DEFAULT_GROUP && ctx.method === "POST" && groupChats().all) {
+      ctx.req.resume();
+      return ctx.json(ctx.res, 403, { error: GROUP_CHATS_OFF_ERROR });
     }
     if (ctx.auth.kind !== "session" || isAdmin(ctx) || !viewOnlyRefusal(ctx.method, ctx.path)) return PASS;
     if (!viewer(sessionEmail(ctx))) return PASS;
