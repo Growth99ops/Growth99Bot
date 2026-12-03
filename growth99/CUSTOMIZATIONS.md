@@ -61,6 +61,8 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `src/components/settings/pages/PlacePages.tsx` (AI page) | One `import { MemberAiAccounts } …`; `{/* growth99: … */}<MemberAiAccounts />` first in `AiPage`. | Settings → AI for members: the accounts cards with Add account. |
 | `server/index.ts` (Needs you) | `installGrowth99({ … })` gets `needsYou: { routines: () => routines, webhooks: () => webhooks, visibleFor: (auth) => visibleTo(viewerFor(auth)) }`. Same line. | The one Needs you list reads upstream's automations and runs as the person may see them (`growth99/server/needs-you/`). |
 | `server/request-auth.ts` (Needs you) | The Growth99 `GET` entry's list also has `needs-you`: `GET /api/growth99/(branding\|me\|department-access\|needs-you)`. Same line. | Members read their own Needs you; the handler serves only what they may see. |
+| `src/components/PluginsPanel.tsx` | `import { CONNECTED_TOOLS_TITLE, setupNoticeShown } …` appended to the `connected-apps-cache` import line; the `<h2 id="plugins-title">` shows `CONNECTED_TOOLS_TITLE` instead of `t("apps.title")`; the setup notice's condition gains `&& setupNoticeShown(connectedCount, connectedHosted.length)`. Same lines. | The pop-up is "Connected tools", as Settings and Search call it, and the "not set up yet" line no longer shows beside "N connected" (`growth99/src/connected-tools-panel.ts`). |
+| `src/components/PluginsPanel.navigation.test.ts` | The expected title is `>Connected tools</h2>`. | Follows the title above. |
 
 No other upstream file is changed. The Dockerfile copies the whole repository (`COPY . .`), and the server bundle
 follows imports, so `growth99/` is in the image without any Docker change.
