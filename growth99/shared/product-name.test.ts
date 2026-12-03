@@ -3,10 +3,10 @@ import { rebrand as growth99Branded } from "./product-name";
 
 describe("growth99Branded", () => {
   it("renames the product in sentences", () => {
-    expect(growth99Branded("Keys MausBot uses itself")).toBe("Keys Growth99 Bot uses itself");
-    expect(growth99Branded("Sent to the MausBot team.")).toBe("Sent to the Growth99 Bot team.");
-    expect(growth99Branded("OpenMausBot is running")).toBe("Growth99 Bot is running");
-    expect(growth99Branded("MausBot's settings")).toBe("Growth99 Bot's settings");
+    expect(growth99Branded("Keys MausBot uses itself")).toBe("Keys OpenBot uses itself");
+    expect(growth99Branded("Sent to the MausBot team.")).toBe("Sent to the OpenBot team.");
+    expect(growth99Branded("OpenMausBot is running")).toBe("OpenBot is running");
+    expect(growth99Branded("MausBot's settings")).toBe("OpenBot's settings");
     expect(growth99Branded("{app} {version}")).toBe("{app} {version}");
   });
 

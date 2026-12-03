@@ -150,8 +150,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
   class names.
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
-  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect (apps and MCP servers); theme, Settings, account; no Help link to upstream), each opening
-    upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
+  - the left rail (see "Places, addresses and Search" below);
   - the bot list header (workspace name, search, All / Unread / Needs you filters);
   - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1
     automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
@@ -173,7 +172,8 @@ attribute, update the stylesheet: the page only falls back to upstream's look, n
 
 ### Product name and people's names
 
-- The app says **Growth99 Bot** wherever upstream says MausBot or OpenMausBot: the tab, the installed app, every
+- The app says **OpenBot** wherever upstream says MausBot or OpenMausBot (the sign-in page, the tab's default title,
+  About): the tab, the installed app, every
   translated string (rewritten in `t()`, so upstream's locale files stay untouched) and server-written text. Links and
   identifiers keep upstream's name, and so do the license and attribution files. A bot's own name is the bot's data:
   rename the default bot in its settings if it is still called MausBot.
@@ -183,10 +183,38 @@ attribute, update the stylesheet: the page only falls back to upstream's look, n
   bots saves that own name and shows it at once. Code: `growth99/shared/product-name.ts`,
   `growth99/server/people/own-profile.ts`.
 
+### Places, addresses and Search
+
+The app has five places, in the rail on desktop and in a bar along the bottom of a phone: **Home**, **Bots**,
+**Automations**, **People** and **Settings**. Help (search, keyboard shortcuts, help center), the theme and the account
+menu sit small at the bottom of the rail. Inbox lands on Home; Bot map is under Bots; Usage and My apps are under
+Settings. Settings → Spending opens the Usage page.
+
+Every place has an address, so Back and Forward work, a refresh keeps the place and a link can be shared:
+`/home`, `/bots`, `/bots/<bot id>`, `/bots/map`, `/automations`, `/people`, `/settings`, `/settings/<section>`,
+`/settings/usage`, `/settings/my-apps`. `/` opens Home. The store stays the source of truth: an address is turned into
+upstream's own actions (`select`, `showChat`, `showRoutines`, `showTeamMap`, `showPublishedApps`, `toggleAppSettings`),
+and the address follows what is on screen. On phones upstream's own Back steps inside the app, so the address is kept
+current but not stacked. The desktop app keeps `/home` for its start page, so Home is `/` there. Upstream's server
+answers every path with the app (`serveStatic`'s fallback), so nothing on the server changed.
+
+**Search** (Ctrl K, the bot list's search field, Help → Search everything) takes the place of upstream's palette. It
+finds places, bots (by name, job line, description, department and the names and instructions of their automations,
+so "zoho", "ticket" or "support" find the bot that does that work), group chats, automations, people and message text
+(upstream's `/api/search`).
+
+Text checks: `growth99/src/vocabulary.test.ts` keeps the words of §6.7 (thread, routine, token, provider…) out of
+Growth99's text outside Advanced mode, with a per-file count for text not reworded yet that may only go down;
+`growth99/src/letter-joins.test.ts` fails on text that reads as one word ("PeopleMembers"), including text drawn by CSS
+`content`, which must carry an alternative (`/ " …"`, or `/ ""` when it repeats the element's own text).
+
+Code: `growth99/src/routing/` (`routes.ts` the addresses, `use-url-sync.ts`, `navigate.ts`, `GlobalSearch.tsx`,
+`search-model.ts`, `PhoneNav.tsx`), `growth99/src/rail/`.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone
-on the server sees it the next time they open the app; empty goes back to the default ("MausBot"). An unread count
+on the server sees it the next time they open the app; empty goes back to the default ("OpenBot"). An unread count
 still shows in front of it. It changes the tab only: the name of an installed web app comes from a fixed file, and the
 name inside the app's own text is unchanged.
 
@@ -358,7 +386,7 @@ pnpm exec oxlint --deny-warnings growth99
 ```
 
 Upstream's own tests run with upstream's product name (`growth99/testing/upstream-names.ts`), so the rename never
-breaks them; the app and Growth99's tests use Growth99 Bot. Some upstream tests fail on Windows on upstream's code too
+breaks them; the app and Growth99's tests use OpenBot. Some upstream tests fail on Windows on upstream's code too
 (paths, cloud, Codex, git); compare against `main` before blaming a change.
 
 `department-access.e2e.test.ts` starts a real server in a temporary folder, with an admin and two members, and

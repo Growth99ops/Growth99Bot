@@ -1,4 +1,4 @@
-export const GROWTH99_PRODUCT_NAME = "Growth99 Bot";
+export const GROWTH99_PRODUCT_NAME = "OpenBot";
 
 const UPSTREAM_NAME = /(?<![\w/.@-])(?:Open)?MausBot(?![\w/-]|\.\w)/g;
 const branded = new Map<string, string>();
@@ -7,10 +7,10 @@ const branded = new Map<string, string>();
 const upstreamNames = (): boolean => (globalThis as { __growth99UpstreamNames?: boolean }).__growth99UpstreamNames === true
   || (typeof process !== "undefined" && process.env?.GROWTH99_UPSTREAM_NAMES === "1");
 
-/** The product name people read: Growth99 Bot. */
+/** The product name people read: OpenBot. */
 export const SHOWN_PRODUCT_NAME = upstreamNames() ? "MausBot" : GROWTH99_PRODUCT_NAME;
 
-/** Upstream's product name ("MausBot", "OpenMausBot") as Growth99 Bot, in text a person reads. Names inside a URL,
+/** Upstream's product name ("MausBot", "OpenMausBot") as OpenBot, in text a person reads. Names inside a URL,
  * path, address or identifier are left alone. */
 export function rebrand(text: string): string {
   if (!text.includes("MausBot")) return text;

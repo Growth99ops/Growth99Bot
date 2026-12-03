@@ -66,7 +66,7 @@ export function Growth99SignIn({ page }: { page: SignInPage }) {
     if (mode !== "email") page.switchMode("email");
   }, [emailOffered, mode, page]);
 
-  const title = team || cloudHome ? pairTitle(environment, mode) : "Sign in to Growth99";
+  const title = team || cloudHome ? pairTitle(environment, mode) : "Sign in to OpenBot";
   const intro = mode === "email" && !sent && !cloudHome ? "We email you a one-time code." : pairIntro({ mode, sent, email, cloudHome });
   const where = typeof location === "undefined" ? null : location;
   const teamLink = !page.connected ? teamPage(environment) : null;

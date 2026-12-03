@@ -217,7 +217,7 @@
       overflow-wrap: anywhere;
     }
     button:is([data-settings-page="general"], [data-settings-page="appearance"]) > span:nth-child(2)::after {
-      content: "This browser";
+      content: "This browser" / " This browser";
       color: var(--color-ink-tertiary);
       font-size: 12px;
       font-weight: 500;
@@ -1002,9 +1002,9 @@
       font-size: 13px;
       line-height: 19.5px;
     }
-    button[data-glance="devices"] > span:first-child::after { content: "Computers and phones paired with this server"; }
-    button[data-glance="ai"] > span:first-child::after { content: "Models your bots can use"; }
-    button[data-glance="apps"] > span:first-child::after { content: "Sites and apps your bots published"; }
+    button[data-glance="devices"] > span:first-child::after { content: "Computers and phones paired with this server" / " Computers and phones paired with this server"; }
+    button[data-glance="ai"] > span:first-child::after { content: "Models your bots can use" / " Models your bots can use"; }
+    button[data-glance="apps"] > span:first-child::after { content: "Sites and apps your bots published" / " Sites and apps your bots published"; }
     button[data-glance] > span:last-child {
       gap: 12px;
       font-size: 14px;
@@ -1353,7 +1353,7 @@
       grid-area: 1 / 1;
     }
     [data-device-node="here"]::before {
-      content: "You’re here";
+      content: "You’re here" / " You’re here";
       grid-area: 2 / 1;
       color: var(--color-ink-secondary);
       font-size: 13px;
@@ -1478,7 +1478,7 @@
       color: var(--color-ink-secondary);
     }
     section[data-settings-block="group-computers"]::after {
-      content: "Solid: seen today · Dashed: away";
+      content: "Solid: seen today · Dashed: away" / " Solid: seen today · Dashed: away";
       padding: 0 16px;
       color: var(--color-ink-tertiary);
       font-size: 13px;
@@ -1498,7 +1498,7 @@
       line-height: 22.5px;
     }
     section[data-settings-block="phones"] [data-devices-empty="phones"]::after {
-      content: "Pair a phone to chat with your bots on the go.";
+      content: "Pair a phone to chat with your bots on the go." / " Pair a phone to chat with your bots on the go.";
       display: block;
       color: var(--color-ink-secondary);
       font-size: 13px;
@@ -1666,10 +1666,10 @@
       font-weight: 600;
       line-height: 18px;
     }
-    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul::before { content: "When"; left: 16px; }
-    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul::after { content: "Who"; left: 193px; }
-    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li:first-child::before { content: "What"; left: 340px; }
-    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li:first-child::after { content: "Changed"; left: 528px; }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul::before { content: "When" / " When"; left: 16px; }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul::after { content: "Who" / " Who"; left: 193px; }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li:first-child::before { content: "What" / " What"; left: 340px; }
+    section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li:first-child::after { content: "Changed" / " Changed"; left: 528px; }
     section[data-settings-block="activity"] > [data-settings-rows]:nth-of-type(3) > ul > li {
       padding: 0;
       border: 0;
@@ -1770,7 +1770,7 @@
     display: none !important;
   }
   [data-g99-text]::after {
-    content: attr(data-g99-text);
+    content: attr(data-g99-text) / "";
   }
   [data-g99-text]::before {
     margin-inline-end: 8px;

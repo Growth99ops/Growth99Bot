@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreSelector } from "@/state/store-select";
 import { customTitle, subscribeCustomTitle } from "../custom-title";
+import { openAccountMenu } from "../rail/open-account-menu";
 import { DepartmentNewBot } from "./DepartmentNewBot";
 import { Growth99SidebarRows } from "./Growth99SidebarRows";
 import { GroupChatVisibility } from "./group-chat-visibility";
@@ -42,20 +43,16 @@ const FILTERS: ReadonlyArray<{ id: BotFilter; label: string }> = [
   { id: "needs-you", label: "Needs you" },
 ];
 
-function openAccountMenu() {
-  document.querySelector<HTMLButtonElement>("[data-growth99-rail] .g99-rail-account button")?.click();
-}
-
 export function Growth99SidebarHeader() {
   const [filter, setFilter] = useState<BotFilter>("all");
   const css = useStoreSelector((state) => hiddenRowsCss(state.bots, filter));
   const empty = useStoreSelector((state) => filter !== "all" && !state.bots.some((bot) => botMatches(bot, filter)));
-  const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
+  const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "OpenBot";
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
 
   return (
     <div ref={setAnchor} data-growth99-sidebar-header="" className="g99-sidebar-header">
-      <button type="button" className="g99-sidebar-title" aria-label={`Switch workspace, ${title}`} onClick={openAccountMenu}>
+      <button type="button" className="g99-sidebar-title" aria-label={`${title}, open account menu`} aria-haspopup="menu" onClick={openAccountMenu}>
         <span>{title}</span>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
       </button>

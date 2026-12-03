@@ -1320,7 +1320,7 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
       letter-spacing: -0.01em;
     }
     main:has(> [data-announcements]) > header > div:first-child::after {
-      content: "What changed in each update";
+      content: "What changed in each update" / " What changed in each update";
       color: var(--color-ink-secondary);
       font-size: 14px;
       line-height: 1.5;
@@ -1832,7 +1832,7 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
     border-top-color: var(--color-hairline);
   }
   #root > main:not(.g99-signin) > div:last-child > form:has(#signin-email)::after {
-    content: "Only people an admin invited can sign in.";
+    content: "Only people an admin invited can sign in." / " Only people an admin invited can sign in.";
     margin-top: 12px;
     color: var(--color-ink-tertiary);
     font-size: 13px;

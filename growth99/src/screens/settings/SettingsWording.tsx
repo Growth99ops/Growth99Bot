@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 
 import { activeLocale, t } from "@/lib/i18n";
+import { readAdvancedMode } from "@/lib/interface-mode";
 
 type Rule = { select: string; when: (text: string) => boolean; to: (text: string, element: Element) => string };
 
@@ -13,7 +14,14 @@ const exactly = (value: () => string) => (text: string) => text === value();
 
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** "OpenBot 0.1.193": the version shows in About and in Advanced mode only (owner QA m-8). */
+const VERSION = /\s*\bv?\d+\.\d+\.\d+\S*$/;
+const versioned = (text: string): boolean => !readAdvancedMode() && /(^|· )[^\d·]+ v?\d+\.\d+\.\d+\S*$/.test(text);
+const withoutVersion = (text: string): string => text.replace(VERSION, "");
+
 const RULES: Rule[] = [
+  { select: "[data-settings-header] > p[data-settings-scope]", when: versioned, to: withoutVersion },
+  { select: "[data-settings-rows] > [data-setting-row][role=\"group\"] div:not(:has(*))", when: (text) => versioned(text) && !text.includes("·"), to: withoutVersion },
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
