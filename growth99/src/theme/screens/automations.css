@@ -2199,3 +2199,13 @@
     color: var(--color-ink-secondary);
   }
 }
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"] div:has(> [data-g99-zone-note]) {
+  flex-wrap: wrap;
+  & > [data-g99-zone-note] {
+    flex-basis: 100%;
+    padding-left: 28px;
+  }
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"] [data-g99-last-used] {
+  padding-left: 28px;
+}

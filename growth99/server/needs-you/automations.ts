@@ -1,5 +1,6 @@
 // Growth99 customization: the automations whose last runs failed in a way only a person can fix.
 import { isCountedSkip, isRoutineProblemRun, type RoutineRun } from "../../../shared/routines.ts";
+import { classifyFailure, type FailureKind } from "../../shared/automation-failure.ts";
 import type { NeedsYouItem } from "../../shared/needs-you.ts";
 
 export interface AutomationLike {
@@ -10,18 +11,22 @@ export interface AutomationLike {
   checkTrouble?: string;
 }
 
-const UNKNOWN_MODEL = /model\b.*\b(not (available|found|supported)|unknown|does not exist|invalid)|(unknown|invalid|unsupported) model|no such model/i;
-const SIGNED_OUT = /sign(ed)?[ -]?(in|out)\b|log(ged)?[ -]?(in|out)\b|unauthori[sz]ed|\b401\b|not authenticated|authentication (failed|required)|(token|session|credential)s? (has |have )?expired|expired (token|session|credential)|invalid api key|reconnect/i;
-const OUT_OF_CREDIT = /credit|quota|billing|payment|insufficient|out of tokens|usage limit|rate.?limit|\b429\b|limit (reached|exceeded)|plan limit/i;
 const OUT_OF_TIME = /run limit|time limit|timed out|minute limit/i;
 
-/** Why a failed run cannot fix itself by trying again, in plain words; null when another try may work. */
-export function lastingCause(run: Pick<RoutineRun, "error" | "goalStatus" | "ownerCause">): string | null {
-  const error = run.error ?? "";
-  if (UNKNOWN_MODEL.test(error)) return "The AI model it uses is not available";
-  if (run.ownerCause === "signed_out" || run.ownerCause === "setup" || SIGNED_OUT.test(error)) return "Its AI account needs you to sign in again";
-  if (run.ownerCause === "credits" || run.ownerCause === "usage_limit" || OUT_OF_CREDIT.test(error)) return "Its AI account is out of credit or reached a usage limit";
-  if (run.goalStatus === "limit-reached" || OUT_OF_TIME.test(error)) return "It ran out of time before finishing";
+const CAUSE: Record<Exclude<FailureKind, "retry">, string> = {
+  model: "The AI model it uses is not available",
+  "sign-in": "Its AI account needs you to sign in again",
+  credit: "Its AI account is out of credit or reached a usage limit",
+};
+
+/** Why a failed run cannot fix itself by trying again, in plain words; null when another try may work. The same
+ * reading as the automation's own "Paused — needs fix" (growth99/shared/automation-failure.ts). */
+export function lastingCause(run: Pick<RoutineRun, "error" | "goalStatus" | "ownerCause"> & { errorCode?: string }): string | null {
+  if (run.ownerCause === "signed_out" || run.ownerCause === "setup") return CAUSE["sign-in"];
+  if (run.ownerCause === "credits" || run.ownerCause === "usage_limit") return CAUSE.credit;
+  const failure = classifyFailure(run.error, run.errorCode);
+  if (failure.kind !== "retry") return CAUSE[failure.kind];
+  if (run.goalStatus === "limit-reached" || OUT_OF_TIME.test(run.error ?? "")) return "It ran out of time before finishing";
   return null;
 }
 
