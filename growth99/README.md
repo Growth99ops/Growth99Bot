@@ -154,7 +154,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
   - the bot list header (workspace name, search, All / Unread / Needs you filters);
   - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1
-    automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
+    automation rows, Settings as a page beside the rail.
 - Every upstream file touched is a one-line hook listed in [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
 
 Known differences from the design (kept because closing them would drop an upstream feature or needs real data):
@@ -182,6 +182,36 @@ attribute, update the stylesheet: the page only falls back to upstream's look, n
   their address) and address; the owner keeps the full profile. For them, the Name field in Settings → You and your
   bots saves that own name and shows it at once. Code: `growth99/shared/product-name.ts`,
   `growth99/server/people/own-profile.ts`.
+
+### Home and the one Needs you list
+
+**Home** greets the person by the time of day and their first name ("Good evening, Lalit"), then shows:
+
+- **Needs you (N)**: every question a bot asked, every approval it waits for, and every fix only a person can make,
+  each as one plain sentence with one action. **Answer** and **Review** open the answer right under the item (the
+  chat's own question or approval card, or a text box for a question asked in a chat), so it is answered without
+  leaving Home; a fix opens where it is fixed (the automation, AI sign-in, Usage or Connect). The counts by kind are
+  labelled and add up to N. With nothing waiting: "Nothing needs you. All bots are working or ready."
+- **Your bots**: a card per bot with its name and one status sentence; a tap opens its chat.
+- **Updates from your bots**: upstream's inbox news (what bots finished or told the person), with Done and Mark all as
+  read.
+
+There is one inbox: on desktop, anything that opens upstream's inbox (its sidebar row, a notification, the rail) opens
+Home instead, on the line it asked for. Phones keep upstream's inbox sheet.
+
+Every place that shows a Needs you number reads it from one source, so they always agree:
+`GET /api/growth99/needs-you` (any signed-in person) answers `{ total, items: [{ id, kind: "answer" | "approval" |
+"fix", title, detail?, botId?, threadId?, automationId?, at? }], parts: { answers, approvals, fixes } }`. It is built
+from upstream's own answers for that person (`GET /api/inbox` and `GET /api/needs-you`, read through the routes table
+so their visibility rules apply) plus the automations, of bots the person may see, that are on and whose newest result
+is a failure that will not clear itself (an AI model that is not available, a signed-out account, no credit, out of
+time: at once; anything else: after two failures in a row). The app's `useNeedsYou()` (`growth99/src/needs-you/`)
+reads it again whenever a bot, an automation, a run, an AI account or the inbox changes, when the window comes back,
+and every minute; an item answered on Home leaves every count at once. Another Growth99 feature adds items with
+`addNeedsYouSource()` (`growth99/server/needs-you/routes.ts`).
+
+Code: `growth99/server/needs-you/`, `growth99/shared/needs-you.ts`, `growth99/src/needs-you/`,
+`growth99/src/screens/inbox-home/` (`Growth99Home.tsx`, `NeedsYouList.tsx`, `Updates.tsx`).
 
 ### Custom title
 
