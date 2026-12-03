@@ -80,7 +80,7 @@ export function kindPasses(automation: Automation, kind: AutomationsKind, needsY
 
 export type AutomationsSort = "status" | "name" | "next" | "result";
 
-export const SORT_LABEL: Record<AutomationsSort, string> = { status: "Needs you first", name: "Name", next: "Next time", result: "Last result" };
+export const SORT_LABEL: Record<AutomationsSort, string> = { status: "Most urgent first", name: "Name", next: "Next time", result: "Last result" };
 
 const RESULT_RANK: Record<Tone, number> = { danger: 0, warning: 1, accent: 2, neutral: 3, success: 4 };
 

@@ -108,7 +108,7 @@ export function useFixOf(): (automation: Pick<Automation, "id" | "kind" | "enabl
   const health = useAutomationHealth();
   useOpenedVersion();
   const { routines, botModels, instances } = useStoreSelector((s) => ({
-    routines: s.routines, instances: s.instances,
+    routines: s.routines ?? [], instances: s.instances ?? [],
     botModels: s.bots.map((bot) => [bot.id, bot.modelSelection?.instanceId ?? "", bot.modelSelection?.model ?? ""].join("\u0001")).join("\u0002"),
   }), sameFields);
   const botModel = (botId: string): ModelRef | undefined => {

@@ -6,13 +6,13 @@ import type { AutomationActions } from "@/components/automations/app-actions";
 import type { Automation, AutomationStatus } from "@/lib/automations";
 import { fixStateLabel, useAutomationFix } from "./automation-fix";
 import { AutomationFixButton } from "./AutomationFixButton";
-import { useGrowth99Look } from "./look";
+import { upstreamTestRun, useGrowth99Look } from "./look";
 
 /** undefined: upstream's button as it is; anything else takes its place. */
 export function useGrowth99FixButton(automation: Automation, status: AutomationStatus, actions: AutomationActions, className?: string): ReactNode | undefined {
   const growth99 = useGrowth99Look();
   const fix = useAutomationFix(automation);
-  if (!growth99) return undefined;
+  if (!growth99 || upstreamTestRun()) return undefined;
   if (fix) return (
     <>
       <span className="g99-fix-note">{fixStateLabel(fix)}: {fix.fixed ? "fixed, turn it back on when you’re ready" : fix.reason.charAt(0).toLocaleLowerCase("en-US") + fix.reason.slice(1)}</span>

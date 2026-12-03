@@ -94,6 +94,7 @@ export function useNeedsYouFailed(): boolean {
 
 const runKeys = new WeakMap<readonly unknown[], string>();
 function runsKey(runs: AppState["routineRuns"]): string {
+  if (!runs) return "";
   let key = runKeys.get(runs);
   if (key === undefined) {
     key = runs.map((run) => `${run.id}:${run.status}`).join(",");
@@ -105,10 +106,10 @@ function runsKey(runs: AppState["routineRuns"]): string {
 /** What the list depends on in the live store: a bot that starts or stops waiting on the person, an automation turned
  * on or off, a run that ends, an AI account that signs in or out. */
 function sourcesKey(state: AppState): string {
-  const bots = state.bots.map((bot) => `${bot.id}:${bot.activity ?? ""}:${bot.busy ? 1 : 0}:${(bot.tasks ?? []).filter((task) => task.activity === "waiting-on-you").length}`).join(",");
-  const routines = state.routines.map((routine) => `${routine.id}:${routine.enabled ? 1 : 0}:${routine.updatedAt ?? 0}`).join(",");
-  const webhooks = state.webhooks.map((hook) => `${hook.id}:${hook.enabled ? 1 : 0}`).join(",");
-  const instances = state.instances.map((instance) => `${instance.instanceId}:${instance.snapshot?.authenticated ?? ""}`).join(",");
+  const bots = (state.bots ?? []).map((bot) => `${bot.id}:${bot.activity ?? ""}:${bot.busy ? 1 : 0}:${(bot.tasks ?? []).filter((task) => task.activity === "waiting-on-you").length}`).join(",");
+  const routines = (state.routines ?? []).map((routine) => `${routine.id}:${routine.enabled ? 1 : 0}:${routine.updatedAt ?? 0}`).join(",");
+  const webhooks = (state.webhooks ?? []).map((hook) => `${hook.id}:${hook.enabled ? 1 : 0}`).join(",");
+  const instances = (state.instances ?? []).map((instance) => `${instance.instanceId}:${instance.snapshot?.authenticated ?? ""}`).join(",");
   return [bots, routines, webhooks, runsKey(state.routineRuns), instances].join("|");
 }
 
@@ -142,6 +143,11 @@ function useLiveRefresh() {
       lastKey = null;
     };
   }, []);
+}
+
+/** The list as last read, without reading it again as bots work: for screens that must not redraw at every turn. */
+export function useNeedsYouSnapshot(): NeedsYou {
+  return useSyncExternalStore(subscribe, () => current, () => EMPTY);
 }
 
 export function useNeedsYou(): NeedsYou {

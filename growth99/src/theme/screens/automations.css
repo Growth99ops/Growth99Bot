@@ -2188,11 +2188,6 @@
     }
   }
 }
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-chat-auto-caption {
-  width: 100%;
-  margin-top: 8px;
-  margin-bottom: -4px;
-}
 :root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-cal {
   & .g99-cal-block:has(> .g99-cal-block-line) {
     padding: 1px 6px;

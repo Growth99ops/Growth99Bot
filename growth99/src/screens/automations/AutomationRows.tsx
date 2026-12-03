@@ -11,9 +11,9 @@ import { Switch } from "@/components/SettingsPrimitives";
 import { automationStatus, doesPhrase, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
 import { isCountedSkip, isRoutineProblemRun } from "@/lib/routines";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
-import { useNeedsYou, type NeedsYouItem } from "../../needs-you/use-needs-you";
 import { fixStateLabel, useFixOf, type AutomationFix } from "./automation-fix";
 import { useServerZone } from "./automation-health";
+import { useAutomationsNeedingYou } from "./automation-needs-you";
 import { AutomationFixButton } from "./AutomationFixButton";
 import { type AutomationsSort, kindPasses, lastRunOf, nextRunText, SORT_LABEL, sortAutomations, whenText } from "./automation-row-model";
 import { type AutomationsKind, filterAutomations, forgetPausedByAll, setAutomationsFilter, useAutomationsFilter } from "./automations-filter";
@@ -23,10 +23,6 @@ import { MenuSelect } from "./MenuSelect";
 import { zoneLabel } from "./zone";
 
 export { useGrowth99Look } from "./look";
-
-/** The automations the one Needs you list names. */
-export const needingYou = (items: readonly NeedsYouItem[]): ReadonlySet<string> =>
-  new Set(items.flatMap((item) => item.kind === "fix" && item.automationId ? [item.automationId] : []));
 
 const SORT_KEY = "growth99.automations.sort";
 const SORTS = Object.keys(SORT_LABEL) as AutomationsSort[];
@@ -80,10 +76,9 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
   const bots = useBotsApartFromTurns();
   const filter = useAutomationsFilter();
   const fixOf = useFixOf();
-  const needsYou = useNeedsYou();
+  const flagged = useAutomationsNeedingYou();
   const serverZone = useServerZone();
   const [sort, setSort] = useState(savedSort);
-  const flagged = needingYou(needsYou.items);
   if (!growth99 || automations.length === 0) return null;
   const inScope = filterAutomations(automations, bots, filter);
   const listed = sortAutomations(inScope.filter((automation) => kindPasses(automation, filter.kind, flagged.has(automation.id))), sort, fixOf);
@@ -174,7 +169,7 @@ function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onE
             <button type="button" onClick={onOpen}>{title}</button>
             {automation.readsAndDrafts && <span className="g99-auto-tag">Reads and drafts only</span>}
           </h3>
-          <p>{botName} {doesPhrase(automation.instructions)}</p>
+          <p title={`${botName} ${doesPhrase(automation.instructions)}`}>{botName} {doesPhrase(automation.instructions)}</p>
         </div>
       </div>
       <div className="g99-auto-cell g99-auto-when">

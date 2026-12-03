@@ -14,11 +14,10 @@ import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { Growth99Rail } from "../../rail/Growth99Rail";
-import { useNeedsYou } from "../../needs-you/use-needs-you";
+import { useAutomationsNeedingYou } from "./automation-needs-you";
 import { kindPasses } from "./automation-row-model";
 import { ALL, type AutomationsKind, filterAutomations, onForgetPausedByAll, pauseAllList, setAutomationsFilter, useAutomationsFilter } from "./automations-filter";
-import { needingYou } from "./AutomationRows";
-import { useGrowth99Look } from "./look";
+import { upstreamTestRun, useGrowth99Look } from "./look";
 import { Growth99Calendar } from "./Growth99Calendar";
 import { Icon } from "./icons";
 import { MenuSelect } from "./MenuSelect";
@@ -37,7 +36,7 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
   const state = useStoreSelector((s) => ({ focus: s.routinesFocus, sections: s.sections }), sameFields), dispatch = useStoreDispatch();
   const bots = useBotsApartFromTurns();
   const filter = useAutomationsFilter();
-  const flagged = needingYou(useNeedsYou().items);
+  const flagged = useAutomationsNeedingYou();
   const focusBot = state.focus?.botId;
   useEffect(() => { setAutomationsFilter({ botId: focusBot ?? ALL }); }, [focusBot, state.focus]);
   useEffect(() => { if (state.focus?.routineId) setAutomationsFilter({ kind: ALL }); }, [state.focus]);
@@ -58,7 +57,7 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
   const pauseAll = usePauseAll(listed, pauseAllList(filter), actions);
   useEffect(() => onForgetPausedByAll(pauseAll.forget));
 
-  if (!growth99 || !desktop) return null;
+  if (!growth99 || !desktop || upstreamTestRun()) return null;
   const show = (next: "list" | "calendar") => dispatch({ type: "showRoutines", view: next, botId: filter.botId === ALL ? undefined : filter.botId });
   const kinds: { value: AutomationsKind; label: string }[] = [
     { value: ALL, label: "All" },

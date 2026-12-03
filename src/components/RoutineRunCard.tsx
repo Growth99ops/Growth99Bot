@@ -9,7 +9,7 @@ import { liveCardKind } from "../../shared/live-approval";
 import type { AutomationLine, RoutineRunCardData } from "../../shared/routine-run";
 import { formatTime, openThread, type Message } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
-import { sameFields, useStoreSelector } from "@/state/store-select"; import { Growth99RunCard, useGrowth99Caption } from "../../growth99/src/screens/automations/ChatAutomationLine"; // growth99: the fork's customizations (growth99/README.md)
+import { sameFields, useStoreSelector } from "@/state/store-select"; import { Growth99RunCard } from "../../growth99/src/screens/automations/ChatAutomationLine"; // growth99: the fork's customizations (growth99/README.md)
 
 const DETAIL_LIMIT = 280;
 
@@ -152,7 +152,6 @@ export function AutomationCaption({ message, line, botId }: { message: Message; 
     asking: line.needsYou === true && (message.card ? liveCardKind(message.card) !== null : line.copyOf !== undefined ||
       !state.bots.find((bot) => bot.id === botId)?.messages.some((later) => later.role === "user" && later.at > message.at)),
   }), sameFields);
-  const growth99 = useGrowth99Caption(line, asking, canOpen ? () => openThread(store.dispatch, { botId, threadId: line.executionThreadId }, store.state(), showThreads) : undefined); if (growth99 !== undefined) return growth99; // growth99: a read-only "Automation ran — Done ✓ — View run" line
   const tone = line.partial ? "text-warning" : line.failed ? "text-danger" : asking ? "text-warning" : "text-accent";
   const chipBorder = line.partial || asking ? "border-warning/35" : line.failed ? "border-danger/35" : "border-hairline/60";
   return (

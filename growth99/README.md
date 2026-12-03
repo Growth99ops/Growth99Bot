@@ -213,6 +213,32 @@ and every minute; an item answered on Home leaves every count at once. Another G
 Code: `growth99/server/needs-you/`, `growth99/shared/needs-you.ts`, `growth99/src/needs-you/`,
 `growth99/src/screens/inbox-home/` (`Growth99Home.tsx`, `NeedsYouList.tsx`, `Updates.tsx`).
 
+### Automations: one fix, one time zone
+
+- **Paused — needs fix.** When an automation's run fails for a reason only a person can fix, the server pauses it with
+  upstream's own pause (so it stops failing every time, and its next time goes away) and keeps why in
+  `<data dir>/growth99/automation-health.json` (mode 600): a model that isn't available, a signed-out AI, or no credit
+  or a used-up usage limit (`growth99/shared/automation-failure.ts`). A failure that usually passes (a busy provider,
+  the network, a restart) leaves it on: it tries again at its next time. The row says "Paused — needs fix", the reason,
+  "See full error", and one button: **Pick a working model** (sets this automation's own model), **Sign in again**
+  (Settings → AI) or **Add credit** (Usage). Once fixed it offers **Resume**. Never Run now as a fix. Each paused
+  automation is one item in Needs you (same id as the failed-automation items, so it is listed once), and Home's
+  button for it is the same fix. `GET /api/growth99/automation-health` (admins) answers `{ timeZone, paused }`.
+- **One time zone.** A schedule's "09:00" is the server's clock (a container usually runs in UTC), while its next time
+  is an instant. Every automation time (rows, side panel, calendar, chat lines) is shown on the viewer's clock, with
+  "All times India time" (the viewer's zone). That was the "Every day at 12:00 AM, next 5:30 AM" mismatch: no double
+  conversion, a server-clock time shown as if it were the viewer's. Times typed in upstream's editors are still the
+  server's clock; the editor says so. Setting the server's `TZ` to the team's zone would make both the same, but moves
+  when existing automations run, so it is the owner's call.
+- **List**: sort by most urgent, name, next time or last result; the banner and the Needs you tab count from the one
+  Needs you list. **Calendar**: each entry shows its time and name (full on hover or focus); a dragged entry moves only
+  after "Move “X” to every day at 9:00 AM India time?"; **Add at a time** does what dragging a bot in does.
+- **New automation** names the bot chosen for the person ("Last used: X").
+- **Chat history** shows an automation as one read-only line ("Automation ran — Done ✓ — View run"); its Pause, Edit
+  and Undo live on the Automations page.
+
+Code: `growth99/server/automation-health/`, `growth99/src/screens/automations/`.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

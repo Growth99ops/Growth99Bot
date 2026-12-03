@@ -1,16 +1,16 @@
 // Growth99 customization: in a chat's history an automation is one read-only line ("Automation ran — Done ✓ — View
 // run"), never live Pause, Edit or Undo buttons. Those live on the Automations page, which "View" opens. Other skins keep
 // upstream's cards.
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 
-import { automationFor, cardAutomation, clock, type Automation } from "@/lib/automations";
+import { automationFor, cardAutomation, type Automation } from "@/lib/automations";
 import { useAppTriggers } from "@/lib/app-triggers";
 import type { OptionCardData, Message } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import type { AutomationLine, RoutineRunCardData } from "../../../../shared/routine-run";
+import type { RoutineRunCardData } from "../../../../shared/routine-run";
 import { fixStateLabel, useAutomationFix } from "./automation-fix";
 import { Icon } from "./icons";
-import { useGrowth99Look } from "./look";
+import { upstreamTestRun, useGrowth99Look } from "./look";
 
 type RunStatus = RoutineRunCardData["status"];
 
@@ -46,7 +46,7 @@ function Line({ tone, lead, name, result, action, onAction }: { tone: string; le
 }
 
 export function Growth99RunCard({ upstream: Upstream, ...props }: { message: Message; onOpen?: () => void; upstream: ComponentType<{ message: Message; onOpen?: () => void }> }) {
-  const growth99 = useGrowth99Look();
+  const growth99 = useGrowth99Look() && !upstreamTestRun();
   const run = props.message.routineRun;
   if (!growth99 || !run) return <Upstream {...props} />;
   const { lead, result } = runLineText(run.status, run.status === "queued" && run.deferredAt != null);
@@ -55,7 +55,7 @@ export function Growth99RunCard({ upstream: Upstream, ...props }: { message: Mes
 }
 
 export function Growth99TriggerCard({ upstream: Upstream, ...props }: { card: OptionCardData; threadId?: string; upstream: ComponentType<{ card: OptionCardData; threadId?: string }> }) {
-  const growth99 = useGrowth99Look();
+  const growth99 = useGrowth99Look() && !upstreamTestRun();
   if (!growth99) return <Upstream {...props} />;
   return <TriggerLine card={props.card} />;
 }
@@ -76,18 +76,4 @@ function TriggerState({ automation, open }: { automation: Automation; open: () =
   const fix = useAutomationFix(automation);
   const result = fix ? fixStateLabel(fix) : automation.enabled ? "On" : "Paused";
   return <Line tone={fix && !fix.fixed ? "warning" : "neutral"} lead="Automation set up" name={automation.name.trim() || "Automation"} result={result} action="View" onAction={open} />;
-}
-
-/** Above a line an automation wrote in a chat: "Automation ran — Inbox sweep — Failed ✗ — 9:02 AM — View run". undefined:
- * upstream's caption (another skin). */
-export function useGrowth99Caption(line: AutomationLine, asking: boolean, open: (() => void) | undefined): ReactNode | undefined {
-  const growth99 = useGrowth99Look();
-  if (!growth99) return undefined;
-  const result = line.partial ? "Partly done" : line.failed ? RUN_RESULT.failed : asking ? RUN_RESULT.waiting : RUN_RESULT.completed;
-  const tone = line.partial || asking ? "warning" : line.failed ? "danger" : "success";
-  return (
-    <div data-automation-caption={line.runId} className="g99-chat-auto-caption">
-      <Line tone={tone} lead="Automation ran" name={line.name} result={`${result} · ${clock(line.scheduledFor)}`} action="View run" onAction={open} />
-    </div>
-  );
 }
