@@ -22,11 +22,10 @@ export function hiddenGroupChatsCss(hidden: HiddenGroupChats, groups: readonly G
   const selectors: string[] = [];
   if (hidden.all) selectors.push("[data-default-group]", "[data-team-default-group]");
   else for (const name of hidden.departments) selectors.push(`[data-default-group=${quote(name)}]`);
-  for (const group of groups) {
-    if (group.dm || !group.defaultKind) continue;
-    const off = hidden.all || (group.defaultKind === "department" && hidden.departments.includes(group.section ?? ""));
-    if (off) selectors.push(`div:has(> [data-sidebar-group-row=${quote(group.id)}])`);
-  }
+  const rows = groups
+    .filter((group) => !group.dm && group.defaultKind && (hidden.all || (group.defaultKind === "department" && hidden.departments.includes(group.section ?? ""))))
+    .map((group) => `[data-sidebar-group-row=${quote(group.id)}]`);
+  if (rows.length) selectors.push(`div:has(> :is(${rows.join(", ")}))`);
   return `${selectors.join(",\n")} { display: none !important; }`;
 }
 

@@ -9,6 +9,9 @@ const PATHS = {
   clock: "M12 21a9 9 0 100-18 9 9 0 000 18z M12 7v5l3 2",
   more: "M5 12h.01 M12 12h.01 M19 12h.01",
   warning: "M12 4l9 16H3z M12 10v4 M12 17h.01",
+  webhook: "M10 14a4 4 0 005.66 0l3-3a4 4 0 00-5.66-5.66l-1 1 M14 10a4 4 0 00-5.66 0l-3 3a4 4 0 005.66 5.66l1-1",
+  app: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  search: "M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

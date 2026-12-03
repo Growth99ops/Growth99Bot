@@ -1,7 +1,7 @@
 // Growth99 customization: the top of the bot list in the Growth99 design: the workspace's name, a search field and the
 // All / Unread / Needs you filters. Search opens upstream's own search; a filter hides the other bots' rows through a
 // rule written for the rows upstream already marks with their bot's id. Plain English on purpose (growth99/README.md).
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreSelector } from "@/state/store-select";
@@ -29,13 +29,10 @@ const SAFE_ID = /^[\w-]{1,128}$/;
  * out of the rule, so a strange id can only stay visible, never break the stylesheet. */
 export function hiddenRowsCss(bots: readonly FilterBot[], filter: BotFilter): string {
   if (filter === "all") return "";
-  const hidden = bots.filter((bot) => !botMatches(bot, filter) && SAFE_ID.test(bot.id)).map((bot) => bot.id);
+  const hidden = bots.filter((bot) => !botMatches(bot, filter) && SAFE_ID.test(bot.id)).map((bot) => `[data-sidebar-bot-row="${bot.id}"]`);
   if (!hidden.length) return "";
-  const rows = hidden.flatMap((id) => [
-    `[data-look="sidebar"] .group:has(> [data-sidebar-bot-row="${id}"])`,
-    `[data-look="sidebar"] [data-sidebar-tile][data-sidebar-bot-row="${id}"]`,
-  ]).join(",\n");
-  return `${rows} { display: none; }`;
+  const tiles = hidden.map((row) => `[data-look="sidebar"] [data-sidebar-tile]${row}`);
+  return `${[`[data-look="sidebar"] .group:has(> :is(${hidden.join(", ")}))`, ...tiles].join(",\n")} { display: none; }`;
 }
 
 const FILTERS: ReadonlyArray<{ id: BotFilter; label: string }> = [
@@ -50,10 +47,9 @@ function openAccountMenu() {
 
 export function Growth99SidebarHeader() {
   const [filter, setFilter] = useState<BotFilter>("all");
-  const bots = useStoreSelector((state) => state.bots as readonly FilterBot[]);
+  const css = useStoreSelector((state) => hiddenRowsCss(state.bots, filter));
+  const empty = useStoreSelector((state) => filter !== "all" && !state.bots.some((bot) => botMatches(bot, filter)));
   const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
-  const css = useMemo(() => hiddenRowsCss(bots, filter), [bots, filter]);
-  const empty = filter !== "all" && !bots.some((bot) => botMatches(bot, filter));
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
 
   return (

@@ -1,0 +1,295 @@
+/* Growth99 customization: Version 1 look for the bot's profile (growth99/src/screens/team-apps-usage/
+   Growth99BotProfile.tsx) and upstream's bot panel and Bot settings shown in its place: the same cards, titles,
+   rows, buttons and fields as the profile and Settings, in both skins, from tablet width up. Everything is reached
+   through upstream's `data-panel-*`, `data-bot-settings-section` and `data-look` markers. Phones keep upstream's look. */
+
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) {
+    /* The profile and the settings view share one centred column, so moving between them does not jump. */
+    .g99-bp {
+      align-items: center;
+      gap: 18px;
+      padding: 32px 32px 40px;
+    }
+    .g99-bp > * {
+      width: 100%;
+      max-width: 1100px;
+    }
+    .g99-bp-hero {
+      box-sizing: border-box;
+      padding: 22px 24px;
+      border-radius: 18px;
+      background: var(--color-card);
+    }
+    .g99-bp-hero [data-avatar] {
+      border-radius: 24px;
+    }
+    .g99-bp-card {
+      gap: 14px;
+    }
+    .g99-bp-card-head h2 {
+      line-height: 24px;
+    }
+    .g99-bp .g99-button {
+      height: 36px;
+      border-radius: 10px;
+    }
+    .g99-bp .g99-button:not(.g99-bp-message):hover {
+      filter: none;
+      background: var(--color-raised);
+    }
+    .g99-bp .g99-bp-message:hover {
+      background: var(--color-accent);
+      filter: brightness(1.1);
+    }
+    .g99-bp-hero :is(.g99-chip, .g99-button:not(.g99-bp-message)) {
+      background: var(--color-app);
+    }
+
+    /* Cards: upstream's label above a ringed surface becomes one card with its title inside. */
+    :is(aside#bot-panel, .g99-bp) [data-panel-card] {
+      break-inside: avoid;
+    }
+    :is(aside#bot-panel [data-panel-tabpanel], aside#bot-panel [data-panel-page-view]) :is([data-panel-card], section:has(> [data-panel-card-surface])) {
+      margin: 0;
+      padding: 8px 8px 10px;
+      border-radius: 18px;
+      background: var(--color-card);
+    }
+    aside#bot-panel [data-panel-tabpanel] :is([data-panel-card], section:has(> [data-panel-card-surface])) {
+      margin-bottom: 14px;
+    }
+    aside#bot-panel :is([data-panel-card], section:has(> [data-panel-card-surface])) > div:first-child:not([data-panel-card-surface], [data-panel-row]):has(> span:first-child) {
+      min-height: 24px;
+      margin: 8px 12px 8px;
+      color: var(--color-ink);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
+    }
+    aside#bot-panel section:has(> [data-panel-card-surface]) > div:first-child:empty {
+      height: 0;
+    }
+    :is(aside#bot-panel, .g99-bp) [data-panel-card-surface] {
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      box-shadow: none;
+    }
+    :is(aside#bot-panel, .g99-bp) [data-panel-card-surface] > * {
+      border-color: var(--color-hairline);
+    }
+    aside#bot-panel [data-panel-card-surface] > :is(button, a):is(:hover, :focus-visible):not(:disabled) {
+      border-radius: 10px;
+      background: var(--color-raised);
+    }
+    aside#bot-panel [data-panel-page-view] [data-panel-settings] {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    aside#bot-panel [data-testid="bot-api"] {
+      margin-top: 0;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: var(--color-card);
+    }
+
+    /* Pages inside the panel: a pill back to where you came from, the page title at 24 bold. */
+    aside#bot-panel [data-panel-back] {
+      height: 32px;
+      padding: 0 12px 0 8px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 999px;
+      background: var(--color-card);
+      color: var(--color-ink);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    aside#bot-panel [data-panel-back]:hover {
+      background: var(--color-raised);
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-of-type > h3 {
+      margin: 14px 0 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 36px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-of-type > p {
+      font-size: 14px;
+      margin: 2px 0 0;
+      color: var(--color-ink-secondary);
+      line-height: 21px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:last-child {
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    /* Buttons: 34 tall, 10 round, 14 semibold, on the card with a hairline. */
+    :is(aside#bot-panel, .g99-bp) :is(
+      [data-panel-done],
+      [data-panel-action="backup-add"],
+      [data-panel-action="tidy-memory"],
+      [data-panel-action="pick-folder"],
+      [data-panel-form] button[type="submit"],
+      [data-panel-page-view] form button[type="submit"],
+      [data-testid="bot-api"] button:not([data-switch])
+    ) {
+      height: 34px;
+      padding: 0 14px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-card);
+      color: var(--color-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    :is(aside#bot-panel, .g99-bp) :is(
+      [data-panel-done],
+      [data-panel-action="backup-add"],
+      [data-panel-action="tidy-memory"],
+      [data-panel-action="pick-folder"],
+      [data-panel-form] button[type="submit"],
+      [data-panel-page-view] form button[type="submit"],
+      [data-testid="bot-api"] button:not([data-switch])
+    ):enabled:hover {
+      background: var(--color-raised);
+    }
+
+    /* Choices drawn as a pill row (Segmented): the design's segmented control. */
+    :is(aside#bot-panel, .g99-bp) [role="group"]:has(> button[aria-pressed]) {
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-frame);
+    }
+    :is(aside#bot-panel, .g99-bp) [role="group"]:has(> button[aria-pressed]) > button {
+      border-radius: 8px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    :is(aside#bot-panel, .g99-bp) [role="group"]:has(> button[aria-pressed]) > button[aria-pressed="true"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+
+    /* Fields: 34 tall (a text box taller), 10 round, on the page colour with a hairline. */
+    :is(aside#bot-panel, .g99-bp, aside[aria-labelledby="bot-settings-title"]) :is(
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-panel-job], [data-panel-rename-input], [data-panel-label-input]),
+      select,
+      textarea
+    ) {
+      border: 1px solid var(--color-hairline);
+      background-color: var(--color-app);
+      box-shadow: none;
+      color: var(--color-ink);
+      font-size: 14px;
+    }
+    :is(aside#bot-panel, .g99-bp, aside[aria-labelledby="bot-settings-title"]) :is(
+      input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [data-panel-job], [data-panel-rename-input], [data-panel-label-input]),
+      select
+    ) {
+      min-height: 34px;
+      border-radius: 10px;
+      padding-inline: 12px;
+    }
+    :is(aside#bot-panel, .g99-bp, aside[aria-labelledby="bot-settings-title"]) textarea {
+      border-radius: 12px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+    :is(aside#bot-panel, .g99-bp, aside[aria-labelledby="bot-settings-title"]) :is(input, select, textarea):focus-visible {
+      border-color: var(--color-accent);
+      outline: none;
+    }
+
+    :is(aside#bot-panel, aside[aria-labelledby="bot-settings-title"]) :focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
+
+    /* Bot settings beside the chat (Advanced mode): a card on the frame with the design's header, search and
+       sections. */
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) {
+      border-left: 1px solid var(--color-hairline);
+      background: var(--color-app);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > div:first-child {
+      padding: 18px 16px 12px 20px;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) #bot-settings-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > div:nth-child(2):has(> input) {
+      height: 38px;
+      margin: 0 16px 10px;
+      padding: 0 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-card);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > div:nth-child(2):has(> input:focus-visible) {
+      border-color: var(--color-accent);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > div:nth-child(2) > input {
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 14px;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > div:nth-child(2) > input:focus-visible {
+      outline: none;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] {
+      margin: 0 10px 2px;
+      border: 0;
+      border-radius: 12px;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section]:has(> button[aria-expanded="true"]) {
+      margin-block: 6px;
+      background: var(--color-card);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] > button {
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--color-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] > button > svg:first-child {
+      color: var(--color-ink-secondary);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] > button:hover {
+      background: var(--color-raised);
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] > button[aria-expanded="true"]:hover {
+      background: transparent;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] > div {
+      padding: 2px 14px 16px;
+      font-size: 14px;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) [data-bot-settings-section] .ui-button {
+      height: 34px;
+      padding: 0 14px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    aside[aria-labelledby="bot-settings-title"]:not(#bot-panel) > .g99-bp-back {
+      top: 16px;
+    }
+  }
+}

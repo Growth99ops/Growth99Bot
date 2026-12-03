@@ -1147,19 +1147,6 @@ button.g99-chip:hover {
       columns: 3 320px;
       column-gap: 14px;
     }
-    aside#bot-panel [data-panel-tabpanel] [data-panel-card] {
-      break-inside: avoid;
-      margin: 0 0 14px;
-      padding: 12px 8px;
-      border-radius: 18px;
-      background: var(--color-card);
-    }
-    aside#bot-panel [data-panel-tabpanel] [data-panel-card] > div:first-child:has(> span.truncate) {
-      margin: 6px 12px 8px;
-      color: var(--color-ink);
-      font-size: 16px;
-      font-weight: 700;
-    }
   }
 }
 
@@ -2346,21 +2333,18 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
 /* Usage: AI accounts and limits, one tile per connected account */
 .g99-limits-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 12px;
 }
 .g99-limit-tile {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid var(--color-hairline);
   border-radius: 14px;
-  background: var(--color-app);
-  padding: 14px;
-}
-.g99-limit-tile[data-pooled] {
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-hairline));
+  background: var(--color-card);
 }
 .g99-limit-head {
   display: flex;
@@ -2372,70 +2356,144 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-ink);
 }
 .g99-limit-chip {
   flex-shrink: 0;
+  padding: 2px 8px;
   border-radius: 999px;
   background: var(--color-raised);
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 600;
   color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
 }
 .g99-limit-chip[data-kind="pool"] {
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   color: var(--color-accent-text);
 }
 .g99-limit-email {
-  margin-top: -6px;
+  margin-top: -10px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.g99-limit-meter {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.g99-limit-meter-head {
-  display: flex;
-  justify-content: space-between;
+.g99-limit-windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 8px;
-  font-size: 12px;
-  color: var(--color-ink-secondary);
 }
-.g99-limit-meter-head > span:first-child {
-  color: var(--color-ink);
-}
-.g99-limit-meter .g99-usage-track > div {
-  background: var(--color-accent);
-}
-.g99-limit-meter[data-tone="warning"] .g99-usage-track > div {
-  background: var(--color-warning);
-}
-.g99-limit-meter[data-tone="danger"] .g99-usage-track > div {
-  background: var(--color-danger);
-}
-
-/* Usage: upstream's Spending sections, full width on the page */
-.g99-usage-spending {
+.g99-limit-meter {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 24px;
-  border-radius: 18px;
-  background: var(--color-card);
-  padding: 18px 20px;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-app);
 }
-
-/* Usage: the per-group breakdown table stays in Settings → Spending (it is the insights panel's last block) */
-[data-growth99="usage-spending"] [data-testid="usage-insights"] > div:last-child {
-  display: none;
+.g99-limit-meter[data-compact] {
+  gap: 5px;
+  padding: 0;
+  background: none;
+}
+.g99-limit-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-limit-meter-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g99-limit-meter-left {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.g99-limit-meter-left strong {
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.g99-limit-meter[data-compact] .g99-limit-meter-left strong {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.g99-limit-meter[data-tone="warning"] .g99-limit-meter-left strong {
+  color: var(--color-warning);
+}
+.g99-limit-meter[data-tone="danger"] .g99-limit-meter-left strong {
+  color: var(--color-danger);
+}
+.g99-limit-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--color-raised);
+}
+.g99-limit-meter[data-compact] .g99-limit-bar {
+  height: 6px;
+}
+.g99-limit-bar > * {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width 0.4s ease;
+}
+[data-tone="warning"] .g99-limit-bar > * {
+  background: var(--color-warning);
+}
+[data-tone="danger"] .g99-limit-bar > * {
+  background: var(--color-danger);
+}
+.g99-limit-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+}
+.g99-limit-reset > svg {
+  flex-shrink: 0;
+}
+.g99-limit-more {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.g99-limit-more-title {
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-limit-empty {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-app);
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-limit-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-hairline);
+  color: var(--color-ink-secondary);
+  font-size: 12px;
 }
 
 /* Usage: one row per connected provider; its accounts open below it */
@@ -2454,10 +2512,14 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   width: 100%;
   align-items: center;
   gap: 10px;
+  padding: 14px 16px;
+  border: 0;
   border-radius: 14px;
-  padding: 12px 14px;
-  text-align: start;
+  background: transparent;
   color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 .g99-provider-head:hover {
   background: var(--color-raised);
@@ -2467,17 +2529,34 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   outline-offset: 2px;
 }
 .g99-provider-name {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
 .g99-provider-meta {
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+}
+.g99-provider-lowest {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
   color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-provider-lowest .g99-limit-bar {
+  width: 96px;
+  height: 6px;
+}
+@media (max-width: 700px) {
+  .g99-provider-lowest-text {
+    display: none;
+  }
 }
 .g99-provider-chevron {
   flex-shrink: 0;
@@ -2488,8 +2567,196 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   transform: rotate(90deg);
 }
 .g99-provider > .g99-limits-grid {
-  padding: 0 14px 14px;
+  padding: 2px 16px 16px;
 }
-.g99-limit-tile {
+@media (prefers-reduced-motion: reduce) {
+  .g99-limit-bar > *,
+  .g99-provider-chevron {
+    transition: none;
+  }
+}
+
+/* Usage: the headline numbers of the period, above the charts */
+.g99-kpis {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
   background: var(--color-card);
+}
+.g99-kpis-wait {
+  margin: 0;
+}
+.g99-kpis-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+}
+.g99-kpis-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.g99-kpis-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  font-size: 13px;
+}
+.g99-kpis-facts > div {
+  display: flex;
+  gap: 6px;
+}
+.g99-kpis-facts dt {
+  color: var(--color-ink-secondary);
+}
+.g99-kpis-facts dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.g99-kpis-facts dd[data-danger] {
+  color: var(--color-danger);
+}
+.g99-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.g99-kpi {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 12px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--color-app);
+}
+.g99-kpi[data-lead] {
+  border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-hairline));
+}
+.g99-kpi dt {
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.g99-kpi dd {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.g99-kpi-value {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g99-kpi-note,
+.g99-kpi-change {
+  min-height: 18px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+.g99-kpi-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.g99-kpi-change[data-tone="good"] {
+  color: var(--color-success);
+}
+.g99-kpi-change[data-tone="bad"] {
+  color: var(--color-warning);
+}
+.g99-kpi-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 4px;
+  overflow: visible;
+}
+.g99-kpi-spark-area {
+  fill: var(--color-accent);
+  fill-opacity: 0.12;
+}
+.g99-kpi-spark-line {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Usage: upstream's Spending charts as the page's own cards, at full width */
+.g99-usage-spending {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+[data-growth99="usage-spending"] {
+  [data-testid="usage-insights"] {
+    gap: 16px;
+  }
+  .settings-card {
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  .settings-card::after {
+    content: none;
+  }
+  h3 {
+    color: var(--color-ink);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+  h4 {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  [data-testid="usage-insights"] > .settings-card > div,
+  [data-testid="usage-insights"] > div > .settings-card > section {
+    padding: 18px 20px;
+  }
+
+  /* The headline numbers above already say the total, turns, cost per turn, cache rate and turn time. */
+  [data-testid="insight-hero"],
+  [data-testid="usage-insights"] > div:has(> [data-testid="usage-totals"]) {
+    display: none;
+  }
+  div:has(> div > [data-testid="insight-hero"]):not(:has(li)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  div:has(> [data-testid="insight-hero"]):not(:has(li)) {
+    display: none;
+  }
+
+  /* The per-group breakdown table stays in Settings → Spending (it is the insights panel's last block). */
+  [data-testid="usage-insights"] > div:last-child {
+    display: none;
+  }
+}
+
+.g99-limit-usage {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
 }

@@ -17,10 +17,12 @@ const lastProblemAt = (automation: Automation): number => {
   return run?.finishedAt ?? run?.startedAt ?? run?.createdAt ?? 0;
 };
 
+const sameBotIds = (a: readonly { id: string }[], b: readonly { id: string }[]) => a.length === b.length && a.every((bot, i) => bot.id === b[i]!.id);
+
 /** The automations whose status is Needs you, as the Automations page words it, the latest trouble first. */
 export function useStuckAutomations(): StuckAutomation[] {
   const appTriggers = useAppTriggers();
-  const bots = useStoreSelector((state) => state.bots);
+  const bots = useStoreSelector((state) => state.bots, sameBotIds);
   const routines = useStoreSelector((state) => state.routines);
   const webhooks = useStoreSelector((state) => state.webhooks);
   const runs = useStoreSelector((state) => state.routineRuns);

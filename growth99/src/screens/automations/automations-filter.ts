@@ -1,5 +1,5 @@
-// Growth99 customization: the department and bot the Version 1 Automations page shows, shared by its header, its rows
-// and its calendar.
+// Growth99 customization: the department, bot and kind the Version 1 Automations page shows, shared by its header, its
+// rows and its calendar.
 import { useSyncExternalStore } from "react";
 
 import { type Automation } from "@/lib/automations";
@@ -8,17 +8,20 @@ import type { Bot } from "@/state/store";
 
 export const ALL = "all";
 
+export type AutomationsKind = typeof ALL | "scheduled" | "triggered" | "attention";
+
 export interface AutomationsFilter {
   department: string;
   botId: string;
+  kind: AutomationsKind;
 }
 
-let filter: AutomationsFilter = { department: ALL, botId: ALL };
+let filter: AutomationsFilter = { department: ALL, botId: ALL, kind: ALL };
 const listeners = new Set<() => void>();
 
 export function setAutomationsFilter(next: Partial<AutomationsFilter>): void {
   const merged = { ...filter, ...next };
-  if (merged.department === filter.department && merged.botId === filter.botId) return;
+  if (merged.department === filter.department && merged.botId === filter.botId && merged.kind === filter.kind) return;
   filter = merged;
   for (const listener of listeners) listener();
 }
@@ -33,14 +36,14 @@ export function useAutomationsFilter(): AutomationsFilter {
 }
 
 /** The pause-all memory key upstream's page uses for the same list, so "Resume all" turns back on the same ones. */
-export const pauseAllList = ({ department, botId }: AutomationsFilter): string => JSON.stringify([department, botId]);
+export const pauseAllList = ({ department, botId }: Pick<AutomationsFilter, "department" | "botId">): string => JSON.stringify([department, botId]);
 
-export function botPasses(bot: Pick<Bot, "id" | "section"> | undefined, { department, botId }: AutomationsFilter): boolean {
+export function botPasses(bot: Pick<Bot, "id" | "section"> | undefined, { department, botId }: Pick<AutomationsFilter, "department" | "botId">): boolean {
   if (botId !== ALL) return bot?.id === botId;
   return department === ALL || botInDepartment(bot, department);
 }
 
-export function filterAutomations<T extends Pick<Automation, "botId">>(automations: readonly T[], bots: readonly Pick<Bot, "id" | "section">[], current: AutomationsFilter): T[] {
+export function filterAutomations<T extends Pick<Automation, "botId">>(automations: readonly T[], bots: readonly Pick<Bot, "id" | "section">[], current: Pick<AutomationsFilter, "department" | "botId">): T[] {
   return automations.filter((automation) => botPasses(bots.find((bot) => bot.id === automation.botId), current));
 }
 

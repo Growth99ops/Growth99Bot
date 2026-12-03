@@ -112,7 +112,7 @@
   50% { transform: translateY(-5px); }
 }
 @keyframes g99-rise {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -331,7 +331,7 @@
   gap: 16px;
 }
 .g99-home-body > * {
-  animation: g99-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: g99-rise 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .g99-home-hello {
   display: flex;
@@ -817,7 +817,7 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
   flex-direction: column;
 }
 .g99-inbox-body > * {
-  animation: g99-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: g99-rise 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .g99-inbox-section {
   display: flex;
@@ -1344,7 +1344,7 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
     border: 0;
     border-radius: 16px;
     background: var(--color-card);
-    animation: g99-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: g99-rise 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   [data-announcements] ul[aria-label] > li > button {
     gap: 14px;
@@ -1499,10 +1499,10 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
       color: var(--color-ink-secondary);
     }
     .g99-greeting > :is(h1, p, div) {
-      animation: g99-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation: g99-rise 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
-    .g99-greeting > p { animation-delay: 80ms; }
-    .g99-greeting > div { animation-delay: 160ms; }
+    .g99-greeting > p { animation-delay: 30ms; }
+    .g99-greeting > div { animation-delay: 60ms; }
   }
 }
 .g99-greeting-chips {

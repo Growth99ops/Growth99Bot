@@ -1,0 +1,41 @@
+// Growth99 customization: usage per AI account (engine instance) for the Usage page's account tiles. Upstream's
+// insights group by engine type only; every ledger row also keeps the account it ran on.
+import { flushUsageLedger, readUsage, type UsageRow } from "../../../server/usage-ledger.ts";
+import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
+
+export const ACCOUNTS_USAGE_PATH = "/api/growth99/usage/accounts";
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface AccountUsage {
+  turns: number;
+  tokens: number;
+  costUsd: number;
+  /** Turns whose cost is unknown (an unpriced model), so costUsd is a floor. */
+  unpriced: number;
+}
+
+export function usageByAccount(rows: readonly UsageRow[]): Record<string, AccountUsage> {
+  const out: Record<string, AccountUsage> = {};
+  for (const row of rows) {
+    const entry = out[row.instanceId] ??= { turns: 0, tokens: 0, costUsd: 0, unpriced: 0 };
+    entry.turns += 1;
+    entry.tokens += row.input + row.output + (row.cachedInput ?? 0);
+    if (row.costUsd === null) entry.unpriced += 1;
+    else entry.costUsd += row.costUsd;
+  }
+  return out;
+}
+
+/** Admin-only (not in CLIENT_ALLOW). `from`/`to`: days, inclusive, read as UTC. */
+export function createAccountsUsageRoutes(deps: { dataDir: string }): RouteHandler {
+  return async ({ path, method, res, json, url }) => {
+    if (path !== ACCOUNTS_USAGE_PATH) return PASS;
+    if (method !== "GET") return json(res, 405, { error: "use GET" });
+    const from = url.searchParams.get("from") ?? "", to = url.searchParams.get("to") ?? "";
+    if (!DAY.test(from) || !DAY.test(to) || from > to) return json(res, 400, { error: "send from and to as YYYY-MM-DD, from ≤ to" });
+    await flushUsageLedger(deps.dataDir);
+    const rows = readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) });
+    res.setHeader("cache-control", "no-store");
+    return json(res, 200, { accounts: usageByAccount(rows) });
+  };
+}
