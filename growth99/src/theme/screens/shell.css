@@ -287,3 +287,27 @@
 :root:not([data-g99-advanced]) [data-menu-key="skill-burgers"] {
   display: none;
 }
+
+/* Bots → Bot map, under New bot and Share in the bot list's header. */
+.g99-sidebar-maplink {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 2px 4px 0 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+.g99-sidebar-maplink:hover {
+  background: var(--color-raised);
+}
+.g99-sidebar-maplink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

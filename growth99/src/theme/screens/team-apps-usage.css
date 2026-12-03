@@ -2760,3 +2760,648 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   font-weight: 600;
   color: var(--color-ink);
 }
+
+/* One status everywhere (bot-status.ts): a coloured dot that always sits beside its word. */
+.g99-dot[data-tone="ready"] {
+  background: var(--color-success);
+}
+.g99-dot[data-tone="working"] {
+  background: var(--color-accent);
+}
+.g99-dot[data-tone="waiting"] {
+  background: var(--color-warning);
+}
+.g99-dot[data-tone="failed"] {
+  background: var(--color-danger);
+}
+.g99-dot[data-tone="paused"] {
+  background: var(--color-ink-tertiary);
+}
+.g99-status-label {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+[data-g99-bot-status="failed"] .g99-status-label {
+  color: var(--color-danger);
+}
+
+/* The chat header (Growth99ChatHead.tsx): a row with the bot, then Details, the progress line and the tabs. */
+@media (min-width: 768px) {
+  .g99-chathead {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+  }
+}
+.g99-chathead-top {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.g99-chathead-name {
+  margin: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.g99-chathead-status > span:last-child {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.g99-chathead-status {
+  align-items: baseline;
+}
+.g99-chathead-status .g99-dot {
+  align-self: center;
+}
+.g99-chathead-details {
+  gap: 6px;
+}
+.g99-chathead-stop {
+  display: inline-flex;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--color-danger);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-chathead-stop svg {
+  color: var(--color-danger);
+}
+.g99-chathead-stop:hover {
+  background: var(--color-raised);
+}
+.g99-chathead :is(button, input):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.g99-chat-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 -4px -4px;
+}
+.g99-chat-tab {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-chat-tab:hover {
+  color: var(--color-ink);
+}
+.g99-chat-tab[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-ink);
+}
+.g99-chat-tab-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-raised);
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.g99-details {
+  padding: 12px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 12px;
+  background: var(--color-card);
+}
+.g99-details-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+.g99-details-row {
+  min-width: 0;
+}
+.g99-details-row dt {
+  margin-bottom: 4px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-details-row dd {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.g99-details-raw {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px !important;
+}
+.g99-details-why {
+  margin: 6px 0 0;
+  color: var(--color-warning);
+  font-size: 13px;
+}
+:root[data-skin="daylight"] .g99-details-why {
+  color: var(--color-ink);
+}
+.g99-details-button,
+.g99-list-new,
+.g99-working-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+:is(.g99-details-button, .g99-list-new, .g99-working-toggle):hover {
+  background: var(--color-raised);
+}
+.g99-details-steps summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.g99-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.g99-steps li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 13px;
+}
+.g99-steps-number {
+  flex-shrink: 0;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.g99-steps-line {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.g99-steps-state {
+  color: var(--color-ink-secondary);
+}
+.g99-steps li[data-state="failed"] .g99-steps-state {
+  color: var(--color-danger);
+}
+
+.g99-working {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-working-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: g99-spin 900ms linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-working-spinner {
+    animation: none;
+  }
+}
+@keyframes g99-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.g99-working-text {
+  color: var(--color-ink);
+}
+.g99-working-steps {
+  flex-basis: 100%;
+}
+
+/* The Conversations and Runs tabs cover the conversation below the header while open. */
+.g99-list-panel {
+  display: flex;
+  max-height: calc(100vh - 260px);
+  min-height: 240px;
+  flex-direction: column;
+  gap: 10px;
+}
+.g99-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.g99-list-search {
+  display: flex;
+  min-width: 200px;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-ink-secondary);
+}
+.g99-list-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.g99-list-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: 14px var(--font-sans);
+  outline: none;
+}
+.g99-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.g99-list-row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: 14px var(--font-sans);
+  text-align: start;
+  cursor: pointer;
+}
+.g99-list-row:hover,
+.g99-list-row[aria-current="true"] {
+  background: var(--color-raised);
+}
+.g99-list-title {
+  min-width: 0;
+  flex: 1 1 240px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.g99-list-meta {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-list-flag {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-list-flag:is([data-tone="failed"], [data-tone="missed"]) {
+  background: color-mix(in srgb, var(--color-danger) 22%, transparent);
+}
+.g99-list-flag:is([data-tone="waiting"]) {
+  background: color-mix(in srgb, var(--color-warning) 25%, transparent);
+}
+.g99-list-flag:is([data-tone="done"]) {
+  background: color-mix(in srgb, var(--color-success) 22%, transparent);
+}
+.g99-list-reason {
+  flex-basis: 100%;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.g99-list-empty {
+  margin: 8px 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    /* Simple mode: the header above is the whole top of the chat; upstream's band (thread tabs, model, computer) goes. */
+    main[data-look="chat"]:has(.g99-chathead[data-simple]) [data-look="chat-header"] {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead[data-simple])::before {
+      inset: 0;
+    }
+    main[data-look="chat"]:has(.g99-chathead[data-simple]) .g99-chathead {
+      border-radius: 16px 16px 0 0;
+    }
+    /* A tab other than Chat covers the conversation. */
+    main[data-look="chat"]:has(.g99-chathead[data-simple]:not([data-g99-tab="chat"])) :is([role="log"], .chat-column-dock) {
+      visibility: hidden;
+    }
+  }
+  /* Simple mode keeps the Steps card, the Context ring and the model out of the conversation; Details holds them. */
+  main[data-look="chat"]:has(.g99-chathead[data-simple]) :is([data-burger-pill], [data-skill-burger], [data-composer-context]) {
+    display: none;
+  }
+  /* The composer's + and Live call say what they do. */
+  [data-look="composer"] [data-composer-plus] {
+    width: auto !important;
+    gap: 6px;
+    padding: 0 12px 0 8px;
+    white-space: nowrap;
+  }
+  [data-look="composer"] [data-composer-plus] svg {
+    flex-shrink: 0;
+    width: 19px;
+  }
+  [data-look="composer"] [data-composer-row] *:has([data-composer-plus]) {
+    width: auto !important;
+    flex-shrink: 0;
+  }
+  [data-look="composer"] [data-composer-plus]::after {
+    content: "Attach";
+    font: 600 14px var(--font-sans);
+  }
+  [data-look="composer"] [data-call-button="composer"] {
+    width: auto !important;
+    gap: 6px;
+    padding: 0 14px 0 10px;
+    border-radius: 20px !important;
+    white-space: nowrap;
+  }
+  [data-look="composer"] [data-call-button="composer"]::after {
+    content: "Live call";
+    font: 600 14px var(--font-sans);
+  }
+}
+
+/* The bot list header (growth99/src/sidebar/Growth99SidebarHeader.tsx): New bot and Share, then the search. */
+.g99-sidebar-actions {
+  display: flex;
+  gap: 8px;
+  margin: 0 4px 0 6px;
+}
+.g99-sidebar-action {
+  display: inline-flex;
+  min-height: 40px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-sidebar-action:hover {
+  background: var(--color-raised);
+}
+.g99-sidebar-action[data-primary] {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.g99-sidebar-action[data-primary]:hover {
+  filter: brightness(1.08);
+}
+.g99-search {
+  padding-right: 4px;
+}
+.g99-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.g99-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: 400 15px var(--font-sans);
+  outline: none;
+}
+.g99-search input::placeholder {
+  color: var(--color-ink-tertiary);
+}
+.g99-search-more {
+  height: 32px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+}
+.g99-search-more:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.g99-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.g99-filter-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--color-warning);
+  color: #1a1206;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Each bot row's second line is ours (Growth99SidebarRows.tsx): the status sentence, or the last thing said. */
+[data-look="sidebar-bot"] > div:has(> .g99-row-preview) > div:nth-child(2) {
+  display: none;
+}
+.g99-row-preview:is([data-status="working"], [data-status="waiting"], [data-status="failed"], [data-status="paused"]) {
+  color: var(--color-ink-secondary);
+}
+.g99-row-preview[data-status="failed"] {
+  color: var(--color-danger);
+}
+:root[data-skin="daylight"] .g99-row-preview[data-status="failed"] {
+  color: #b93226;
+}
+.g99-new-bot-purpose {
+  min-height: 84px;
+  resize: vertical;
+}
+.g99-row-meta .g99-dot[data-tone="working"] {
+  background: var(--color-accent);
+}
+.g99-row-meta .g99-dot:is([data-tone="waiting"], [data-tone="failed"], [data-tone="paused"]) {
+  width: 8px;
+  height: 8px;
+}
+
+/* The Bot map (Growth99TeamMap.tsx): our own title, whole names, each bot's status in words, the zoom pill clear of the
+   message bar. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main:has([data-g99-team-map]) > header h1:not(.g99-tm-heading h1) {
+    display: none;
+  }
+}
+.g99-tm-heading h1 {
+  margin: 0;
+  color: var(--color-ink);
+  font: 700 24px/1.25 var(--font-sans);
+}
+.g99-tm-name {
+  overflow: visible;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.g99-tm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-tm-status[data-status="failed"] {
+  color: var(--color-danger);
+}
+:root[data-skin="daylight"] .g99-tm-status[data-status="failed"] {
+  color: #b93226;
+}
+.g99-tm .g99-dot[data-tone="working"] {
+  background: var(--color-accent);
+}
+.g99-tm .g99-dot[data-tone="ready"] {
+  background: var(--color-success);
+}
+.g99-tm .g99-dot[data-tone="waiting"] {
+  background: var(--color-warning);
+}
+.g99-tm .g99-dot[data-tone="failed"] {
+  background: var(--color-danger);
+}
+.g99-tm-zoom {
+  top: 16px;
+  right: 20px;
+  bottom: auto;
+  left: auto;
+}
+.g99-tm-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin: 20px 0 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+
+/* My apps (Growth99AppsHeader.tsx): our title in place of upstream's, and "Nothing published yet" above the samples so
+   the empty state and its button are in the first screen. */
+.g99-apps-title {
+  display: none;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  main:has([data-published-apps]) > header h1:not(.g99-apps-title) {
+    display: none;
+  }
+  main:has([data-published-apps]) > header .g99-apps-title {
+    display: block;
+    margin: 0;
+    color: var(--color-ink);
+    font: 700 24px/1.25 var(--font-sans);
+  }
+  [data-published-apps] > div {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-published-apps] > div > section[aria-labelledby="published-apps-title"]:has(> section[aria-label="Nothing published yet"]) {
+    order: -1;
+  }
+}
+
+/* Phones keep upstream's header (back, name, menu); under it, Simple mode adds the status line, Stop, Details and the
+   Chat / Conversations / Runs tabs. */
+@media (max-width: 767px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-chathead[data-simple] {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 16px 4px;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  .g99-chathead[data-simple] :is(.g99-chathead-avatar, .g99-chathead-name, .g99-chathead-profile:not(.g99-chathead-details), .g99-chathead-more) {
+    display: none;
+  }
+  .g99-chathead[data-simple] .g99-chathead-top {
+    gap: 8px;
+  }
+  .g99-chathead[data-simple] .g99-chathead-text {
+    flex-basis: 160px;
+  }
+  .g99-chathead[data-simple] .g99-chat-tab {
+    padding: 0 10px;
+  }
+  .g99-chathead[data-simple] .g99-list-panel {
+    max-height: calc(100dvh - 220px);
+  }
+  main[data-look="chat"]:has(.g99-chathead[data-simple]:not([data-g99-tab="chat"])) :is([role="log"], .chat-column-dock) {
+    visibility: hidden;
+  }
+}
+
+/* The bot panel's Computer tab: its Watch button is always visible, not only on hover (owner QA M-11). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-panel-tabpanel="computer"] [data-panel-action="open-computer"] > span[aria-hidden]:last-child {
+  opacity: 1;
+}
+
+/* Advanced mode's Steps card: its count is its own box, so the space after it ("33 steps") would collapse in a row. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]):not(:lang(ja), :lang(zh)) [data-burger-pill] .burger-tick {
+  margin-inline-end: 0.28em;
+}

@@ -14,7 +14,7 @@ export function UsageSection() {
       <Growth99UsagePage embedded plain={!advanced} />
       {advanced && (
         <details className="g99-settings-runs">
-          <summary>Every run, one by one</summary>
+          <summary>Every reply, one by one</summary>
           <AdminOnly><UpstreamUsage /></AdminOnly>
         </details>
       )}

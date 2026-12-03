@@ -37,7 +37,7 @@ const RULES: Rule[] = [
     to: () => t("settings.threadCleanup.cap.short") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.startsWith("Back to the default look. "), to: () => "Back to the default look." },
   { select: "[data-settings-block=\"members\"] .settings-card > p", when: exactly(() => t("people.inviteHint")),
-    to: () => "Admins change settings, model providers and keys. Users chat and answer approvals." },
+    to: () => "Admins change settings, AI models and keys. Users chat and answer approvals." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => / Never keeps it open /.test(text),
     to: (text) => text.replace(" Never keeps", " \u201cNever\u201d keeps").replace("computer's", "computer\u2019s") },
   { select: "[data-desktop-kind] [data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.includes(" · "),

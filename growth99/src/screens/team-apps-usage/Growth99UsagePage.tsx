@@ -200,12 +200,12 @@ function kpisOf(data: UsageInsights, metric: Metric): Kpi[] {
       spark: buckets.map((bucket) => bucket.turns),
     },
     {
-      label: "Cost per turn",
+      label: "Cost per reply",
       value: formatCost(costPerTurn(totals)),
       now: costPerTurn(totals),
       before: costPerTurn(previous),
       tone: "lower-is-better",
-      note: totals.unpriced ? `${totals.unpriced} turns have no price` : undefined,
+      note: totals.unpriced ? `${totals.unpriced} replies have no price` : undefined,
       spark: buckets.map((bucket) => costPerTurn(bucket) ?? 0),
     },
     {
@@ -218,7 +218,7 @@ function kpisOf(data: UsageInsights, metric: Metric): Kpi[] {
       spark: buckets.map((bucket) => cacheRate(bucket) ?? 0),
     },
     {
-      label: "Average turn",
+      label: "Average reply time",
       value: turnTime(totals) === null ? "—" : formatDuration(turnTime(totals)!),
       now: turnTime(totals),
       before: turnTime(previous),
@@ -255,12 +255,12 @@ function Change({ kpi, comparable }: { kpi: Kpi; comparable: boolean }) {
 }
 
 /** Plain words for Simple mode: spend, replies and cost per reply only; tokens, cache and tool counts stay Advanced's. */
-const PLAIN_LABEL: Record<string, string> = { "Total spend": "Total spend", Turns: "Bot replies", "Cost per turn": "Cost per reply" };
+const PLAIN_LABEL: Record<string, string> = { "Total spend": "Total spend", Turns: "Bot replies", "Cost per reply": "Cost per reply" };
 
 function plainKpi(kpi: Kpi): Kpi | null {
   const label = PLAIN_LABEL[kpi.label];
   if (!label) return null;
-  const note = kpi.label === "Turns" ? kpi.note : kpi.label === "Cost per turn" && kpi.note ? "Some replies have no price" : undefined;
+  const note = kpi.label === "Turns" ? kpi.note : kpi.label === "Cost per reply" && kpi.note ? "Some replies have no price" : undefined;
   return { ...kpi, label, note };
 }
 
@@ -307,10 +307,10 @@ function ProvidersCard({ data, metric, plain = false }: { data: UsageInsights; m
   return (
     <section className="g99-usage-card g99-usage-total" aria-labelledby="g99-usage-total">
       <div className="g99-usage-card-head">
-        <h2 id="g99-usage-total">{metric === "cost" ? "Spend by provider" : "Tokens by provider"}</h2>
+        <h2 id="g99-usage-total">{metric === "cost" ? "Spend by AI" : "Tokens by AI"}</h2>
       </div>
       {metric === "cost" && data.totals.costUsd !== null && Math.abs(providerTotal - data.totals.costUsd) >= 0.005 && (
-        <span className="g99-usage-caption">Provider subtotal: {formatCost(providerTotal)} of the {formatCost(data.totals.costUsd)} total (some runs have no price).</span>
+        <span className="g99-usage-caption">Provider subtotal: {formatCost(providerTotal)} of the {formatCost(data.totals.costUsd)} total (some replies have no price).</span>
       )}
       {providers.map((provider) => {
         const value = metric === "cost" ? provider.costUsd : provider.tokens;

@@ -242,6 +242,57 @@ and every minute; an item answered on Home leaves every count at once. Another G
 Code: `growth99/server/needs-you/`, `growth99/shared/needs-you.ts`, `growth99/src/needs-you/`,
 `growth99/src/screens/inbox-home/` (`Growth99Home.tsx`, `NeedsYouList.tsx`, `Updates.tsx`).
 
+### Bots and the chat (Simple mode)
+
+- **One status per bot** (`growth99/src/screens/team-apps-usage/bot-status.ts`, `statusOf` / `useBotStatus` /
+  `useStatusOf`): Ready, Working, Waiting for you, Failed or Paused, always with its word and one sentence ("Working on
+  TED scan — step 19, started 7 min ago", "Failed — usage limit reached"). A bot whose AI account is out of usage, whose
+  last step failed or that stopped responding is Failed, never green. The bot list, the chat header, Home, the Bot map
+  and the bot profile all read it.
+- **The chat header**: the bot's name, its status sentence, Stop while it works, and **Details** (the model, with the
+  reason when it cannot be changed, how much of its memory the chat uses, the steps, its computer and files, its
+  folder). **Conversations** is one searchable list of the bot's chats (archived ones under a filter) with New chat;
+  **Runs** lists its automations' runs. While it works, one line says "Working… step 19, started 7 min ago" with Show
+  steps. Upstream's thread tabs, model pill, Context % and Steps card stay in Advanced mode.
+- **The transcript in Simple mode** shows no internals: attached-file tags, server paths, long hashes, `SOUL.md` and
+  `<details>` become plain words; a bot message repeated right after itself shows once; an old greeting uses the
+  bot's current name. Advanced mode shows the raw text.
+- **The bot list**: **New bot** and **Share** (invite people) buttons; search finds a bot by its name, job, department
+  or the names of its automations ("zoho" finds the bot that runs the Zoho tickets automation); **Needs you** keeps
+  exactly the bots the one Needs you list names, with its count. Departments left empty by a search are hidden.
+- **New bot asks first**: every New bot opens a form (what it should do, a name suggested from that, a department).
+  Nothing is made until Create bot.
+- **Bot map** (upstream's Team map) shows each bot's status in words, whole names, no empty departments ("No bots yet
+  in …"), and its zoom at the top right. **My apps** is upstream's Published apps, with "Nothing published yet" first.
+- Dates read "Today, 6:10 PM", "Yesterday, 2:11 AM", "Dec 1, 2:10 AM" (`growth99/src/format/when.ts`).
+- Words: Skill Burger is "Steps", the composer's + is "Attach" and Live call is labelled, the composer asks "Ask
+  <bot>…" (`growth99/shared/plain-words.ts`, applied in `t()` with the product name).
+### Automations: one fix, one time zone
+
+- **Paused — needs fix.** When an automation's run fails for a reason only a person can fix, the server pauses it with
+  upstream's own pause (so it stops failing every time, and its next time goes away) and keeps why in
+  `<data dir>/growth99/automation-health.json` (mode 600): a model that isn't available, a signed-out AI, or no credit
+  or a used-up usage limit (`growth99/shared/automation-failure.ts`). A failure that usually passes (a busy provider,
+  the network, a restart) leaves it on: it tries again at its next time. The row says "Paused — needs fix", the reason,
+  "See full error", and one button: **Pick a working model** (sets this automation's own model), **Sign in again**
+  (Settings → AI) or **Add credit** (Usage). Once fixed it offers **Resume**. Never Run now as a fix. Each paused
+  automation is one item in Needs you (same id as the failed-automation items, so it is listed once), and Home's
+  button for it is the same fix. `GET /api/growth99/automation-health` (admins) answers `{ timeZone, paused }`.
+- **One time zone.** A schedule's "09:00" is the server's clock (a container usually runs in UTC), while its next time
+  is an instant. Every automation time (rows, side panel, calendar, chat lines) is shown on the viewer's clock, with
+  "All times India time" (the viewer's zone). That was the "Every day at 12:00 AM, next 5:30 AM" mismatch: no double
+  conversion, a server-clock time shown as if it were the viewer's. Times typed in upstream's editors are still the
+  server's clock; the editor says so. Setting the server's `TZ` to the team's zone would make both the same, but moves
+  when existing automations run, so it is the owner's call.
+- **List**: sort by most urgent, name, next time or last result; the banner and the Needs you tab count from the one
+  Needs you list. **Calendar**: each entry shows its time and name (full on hover or focus); a dragged entry moves only
+  after "Move “X” to every day at 9:00 AM India time?"; **Add at a time** does what dragging a bot in does.
+- **New automation** names the bot chosen for the person ("Last used: X").
+- **Chat history** shows an automation as one read-only line ("Automation ran — Done ✓ — View run"); its Pause, Edit
+  and Undo live on the Automations page.
+
+Code: `growth99/server/automation-health/`, `growth99/src/screens/automations/`.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

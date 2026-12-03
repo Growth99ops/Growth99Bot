@@ -1,7 +1,7 @@
 // Growth99 customization: Settings while Advanced mode is off. Four sections (Account, Connected tools, Usage, Saved
 // logins & keys) and the Advanced mode switch; upstream's other pages are not rendered at all until it is on.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, KeyRound, Plug, UserRound, X } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, KeyRound, LayoutGrid, Plug, UserRound, X } from "lucide-react";
 
 import { SettingsLook, Switch } from "@/components/SettingsPrimitives";
 import { SettingsShellContext, type SettingsShell } from "@/components/settings/settings-shell";
@@ -14,6 +14,7 @@ import { ConnectedToolsSection } from "./ConnectedToolsSection";
 import { SettingsBesideRail } from "./SettingsBesideRail";
 import { chooseSimpleSection, SIMPLE_SECTIONS, simpleSectionFor, useChosenSimpleSection, type SimpleSection } from "./simple-sections";
 import { UsageSection } from "./UsageSection";
+import { navigate } from "../../routing/navigate";
 import { useGrowth99Skin } from "../team-apps-usage/Growth99Robot";
 
 const ICONS: Record<SimpleSection, ReactNode> = {
@@ -105,13 +106,18 @@ export function Growth99SimpleSettings({ section, narrow, shell, onClose, onAdva
                     {SIMPLE_SECTIONS.map((item) => (
                       <button key={item.id} type="button" data-g99-section={item.id} aria-current={!narrow && current === item.id ? "page" : undefined} onClick={() => open(item.id)}>
                         {ICONS[item.id]}
-                        <span><span>{item.label}</span>{narrow && <span className="g99-simple-hint">{item.hint}</span>}</span>
+                        <span><span>{item.label}</span>{narrow && <>{" "}<span className="g99-simple-hint">{item.hint}</span></>}</span>
                         {narrow && <ChevronRight size={14} aria-hidden="true" />}
                       </button>
                     ))}
+                    <button type="button" data-g99-section="my-apps" onClick={() => navigate({ place: "my-apps" })}>
+                      <LayoutGrid size={17} aria-hidden="true" />
+                      <span><span>My apps</span>{narrow && <>{" "}<span className="g99-simple-hint">Sites and apps your bots built</span></>}</span>
+                      {narrow && <ChevronRight size={14} aria-hidden="true" />}
+                    </button>
                   </div>
                   <div data-settings-block="advanced-mode" className="g99-simple-advanced">
-                    <span id="g99-advanced-mode"><span>Advanced mode</span><span className="g99-simple-hint">AI providers, devices, import and export, features</span></span>
+                    <span id="g99-advanced-mode"><span>Advanced mode</span>{" "}<span className="g99-simple-hint">AI models and accounts, devices, import and export, features</span></span>
                     <Switch checked={false} aria-labelledby="g99-advanced-mode" data-settings-advanced-switch="" onClick={() => onAdvanced(true)} />
                   </div>
                 </nav>
@@ -147,7 +153,7 @@ export function Growth99SimpleSettings({ section, narrow, shell, onClose, onAdva
 function NeedsAdvanced({ onAdvanced, onBack }: { onAdvanced(): void; onBack(): void }) {
   return (
     <section className="settings-card g99-simple-empty" aria-label="Advanced setting">
-      <p>This setting is part of Advanced mode: AI providers and models, devices, import and export, and features.</p>
+      <p>This setting is part of Advanced mode: AI models and accounts, devices, import and export, and features.</p>
       <div className="g99-simple-actions">
         <button type="button" className="ui-button ui-button-primary" onClick={onAdvanced}>Turn on Advanced mode</button>
         <button type="button" className="ui-button" onClick={onBack}>Back to Account</button>
