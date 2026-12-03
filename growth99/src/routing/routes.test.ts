@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { parseRoute, placeOf, refines, routeOf, routePath, type Route, type ShellSnapshot } from "./routes";
 
 const shot = (over: Partial<ShellSnapshot>): ShellSnapshot => ({
-  home: false, people: false, usage: false, activeView: "chat", selectedId: null, appSettingsOpen: false, appSettingsSection: "overview", ...over,
+  home: false, people: false, advanced: true, simple: null, activeView: "chat", selectedId: null, appSettingsOpen: false, appSettingsSection: "overview", ...over,
 });
 
 describe("addresses", () => {
   it("round-trips every place", () => {
     const routes: Route[] = [
       { place: "home" }, { place: "bots" }, { place: "bots", botId: "65caccc0-65e7-4838" }, { place: "bot-map" }, { place: "automations" },
-      { place: "people" }, { place: "settings" }, { place: "settings", section: "ai" }, { place: "usage" }, { place: "my-apps" },
+      { place: "people" }, { place: "settings" }, { place: "settings", section: "ai" }, { place: "settings", section: "tools" }, { place: "settings", section: "usage" }, { place: "my-apps" },
     ];
     for (const route of routes) expect(parseRoute(routePath(route))).toEqual(route);
   });
@@ -36,7 +36,6 @@ describe("addresses", () => {
 
   it("puts Bot map under Bots and Usage and My apps under Settings", () => {
     expect(placeOf({ place: "bot-map" })).toBe("bots");
-    expect(placeOf({ place: "usage" })).toBe("settings");
     expect(placeOf({ place: "my-apps" })).toBe("settings");
   });
 });
@@ -52,12 +51,19 @@ describe("what is on screen", () => {
 
   it("puts the Growth99 pages and Settings over the view below", () => {
     expect(routeOf(shot({ home: true, selectedId: "abc" }))).toEqual({ place: "home" });
+    expect(routeOf(shot({ people: true, selectedId: "abc" }))).toEqual({ place: "people" });
     expect(routeOf(shot({ home: true, appSettingsOpen: true, appSettingsSection: "ai" }))).toEqual({ place: "settings", section: "ai" });
-    expect(routeOf(shot({ appSettingsOpen: true, appSettingsSection: "usage" }))).toEqual({ place: "usage" });
-    expect(routeOf(shot({ usage: true }))).toEqual({ place: "usage" });
-    expect(routeOf(shot({ people: true, appSettingsOpen: true, appSettingsSection: "people" }))).toEqual({ place: "people" });
-    expect(routeOf(shot({ appSettingsOpen: true, appSettingsSection: "people" }))).toEqual({ place: "settings", section: "people" });
     expect(routeOf(shot({ appSettingsOpen: true, appSettingsSection: "workspaces" }))).toEqual({ place: "settings" });
+  });
+
+  it("names Simple mode's four Settings sections", () => {
+    const simple = (over: Partial<ShellSnapshot>) => routeOf(shot({ advanced: false, appSettingsOpen: true, ...over }));
+    expect(simple({ appSettingsSection: "overview" })).toEqual({ place: "settings" });
+    expect(simple({ appSettingsSection: "vault" })).toEqual({ place: "settings", section: "logins" });
+    expect(simple({ appSettingsSection: "usage" })).toEqual({ place: "settings", section: "usage" });
+    expect(simple({ appSettingsSection: "overview", simple: "tools" })).toEqual({ place: "settings", section: "tools" });
+    expect(simple({ appSettingsSection: "ai" })).toEqual({ place: "settings", section: "ai" });
+    expect(parseRoute("/settings/logins")).toEqual({ place: "settings", section: "logins" });
   });
 
   it("replaces, not adds, when /bots only gains its bot", () => {

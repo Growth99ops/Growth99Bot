@@ -4,7 +4,8 @@ import { PHONE_LAYOUT } from "@/lib/use-media-query";
 import { useStoreRef } from "@/state/store-ref";
 import { useStoreSelector } from "@/state/store-select";
 import { useHomeOpen } from "../screens/inbox-home/home-state";
-import { openGrowth99Usage, useGrowth99UsageOpen } from "../screens/team-apps-usage/usage-page-state";
+import { useAdvancedMode } from "@/lib/interface-mode";
+import { useChosenSimpleSection } from "../screens/settings/simple-sections";
 import { applyRoute, onNavigate } from "./navigate";
 import { usePeopleOpen } from "./people-state";
 import { parseRoute, refines, routeOf, routePath, sameRoute, type Route } from "./routes";
@@ -36,13 +37,14 @@ function writeUrl(path: string, replace: boolean): void {
 
 export function useShellRoute(): Route | null {
   const home = useHomeOpen();
-  const usage = useGrowth99UsageOpen();
   const people = usePeopleOpen();
+  const advanced = useAdvancedMode();
+  const simple = useChosenSimpleSection();
   const activeView = useStoreSelector((state) => state.activeView);
   const selectedId = useStoreSelector((state) => state.selectedId);
   const appSettingsOpen = useStoreSelector((state) => state.appSettingsOpen);
   const appSettingsSection = useStoreSelector((state) => state.appSettingsSection);
-  return routeOf({ home, usage, people, activeView, selectedId, appSettingsOpen, appSettingsSection });
+  return routeOf({ home, people, advanced, simple, activeView, selectedId, appSettingsOpen, appSettingsSection });
 }
 
 /**
@@ -54,19 +56,11 @@ export function useUrlSync(): Route | null {
   const store = useStoreRef();
   const current = useShellRoute();
   const hydrated = useStoreSelector((state) => state.hydrated === true);
-  const appSettingsOpen = useStoreSelector((state) => state.appSettingsOpen);
-  const appSettingsSection = useStoreSelector((state) => state.appSettingsSection);
   const latest = useRef(current);
   latest.current = current;
   const pending = useRef<Route | null | undefined>(undefined);
   if (pending.current === undefined) pending.current = firstRoute();
   const fromUrl = useRef(false);
-
-  useEffect(() => {
-    if (!appSettingsOpen || appSettingsSection !== "usage") return;
-    store.dispatch({ type: "toggleAppSettings", open: false });
-    openGrowth99Usage();
-  }, [appSettingsOpen, appSettingsSection, store]);
 
   useEffect(() => {
     if (!hydrated || !pending.current) return;

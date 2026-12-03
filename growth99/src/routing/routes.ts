@@ -3,6 +3,7 @@
 // translate between an address and upstream's own state.
 import { isSettingsPage } from "@/components/settings/settings-pages";
 import type { SettingsPageId } from "@/state/store";
+import { SIMPLE_SECTIONS, simpleSectionFor, type SimpleSection } from "../screens/settings/simple-sections";
 
 export type Place = "home" | "bots" | "automations" | "people" | "settings";
 
@@ -12,9 +13,13 @@ export type Route =
   | { place: "bot-map" }
   | { place: "automations" }
   | { place: "people" }
-  | { place: "settings"; section?: SettingsPageId }
-  | { place: "usage" }
+  | { place: "settings"; section?: SettingsSection }
   | { place: "my-apps" };
+
+/** A Settings page: one of Simple mode's four sections, or one of upstream's pages (Advanced mode). */
+export type SettingsSection = SimpleSection | SettingsPageId;
+
+export const isSimpleSection = (section: string): section is SimpleSection => SIMPLE_SECTIONS.some((one) => one.id === section);
 
 export const PLACES: ReadonlyArray<{ place: Place; label: string }> = [
   { place: "home", label: "Home" },
@@ -29,7 +34,7 @@ const BOT_ID = /^[\w-]{1,128}$/;
 export function placeOf(route: Route): Place {
   switch (route.place) {
     case "bot-map": return "bots";
-    case "usage": case "my-apps": return "settings";
+    case "my-apps": return "settings";
     default: return route.place;
   }
 }
@@ -42,7 +47,6 @@ export function routePath(route: Route, homeAtRoot = false): string {
     case "bot-map": return "/bots/map";
     case "automations": return "/automations";
     case "people": return "/people";
-    case "usage": return "/settings/usage";
     case "my-apps": return "/settings/my-apps";
     case "settings": return route.section && route.section !== "overview" ? `/settings/${route.section}` : "/settings";
   }
@@ -71,9 +75,8 @@ export function parseRoute(pathname: string): Route | null {
     }
     case "settings": {
       if (!second) return { place: "settings" };
-      if (second === "usage") return { place: "usage" };
       if (second === "my-apps") return { place: "my-apps" };
-      return isSettingsPage(second) ? { place: "settings", section: second } : { place: "settings" };
+      return isSimpleSection(second) || isSettingsPage(second) ? { place: "settings", section: second } : { place: "settings" };
     }
     default: return null;
   }
@@ -83,7 +86,10 @@ export function parseRoute(pathname: string): Route | null {
 export interface ShellSnapshot {
   home: boolean;
   people: boolean;
-  usage: boolean;
+  /** Advanced mode, where Settings shows upstream's pages; in Simple mode it shows four sections. */
+  advanced: boolean;
+  /** The Simple-mode section picked in Settings, when it is not read from upstream's section. */
+  simple: SimpleSection | null;
   activeView: string;
   selectedId: string | null;
   appSettingsOpen: boolean;
@@ -91,13 +97,16 @@ export interface ShellSnapshot {
 }
 
 /** The route of what is on screen; null for a page that has no address of its own (it keeps the last one). */
+function settingsRoute(shot: ShellSnapshot): Route {
+  const upstream = isSettingsPage(shot.appSettingsSection) && shot.appSettingsSection !== "overview" ? shot.appSettingsSection : undefined;
+  if (shot.advanced) return { place: "settings", section: upstream };
+  if (shot.simple) return { place: "settings", section: shot.simple };
+  if (shot.appSettingsSection === "overview") return { place: "settings" };
+  return { place: "settings", section: simpleSectionFor(shot.appSettingsSection) ?? upstream };
+}
+
 export function routeOf(shot: ShellSnapshot): Route | null {
-  if (shot.usage) return { place: "usage" };
-  if (shot.appSettingsOpen) {
-    if (shot.appSettingsSection === "usage") return { place: "usage" };
-    if (shot.people && shot.appSettingsSection === "people") return { place: "people" };
-    return { place: "settings", section: isSettingsPage(shot.appSettingsSection) ? shot.appSettingsSection : undefined };
-  }
+  if (shot.appSettingsOpen) return settingsRoute(shot);
   if (shot.people) return { place: "people" };
   if (shot.home) return { place: "home" };
   switch (shot.activeView) {

@@ -1,5 +1,5 @@
 // Growth99 customization: everything the app's frame adds: the rail, the phone's bottom bar, addresses for every place,
-// Search (Ctrl K) and the Growth99 pages that sit over upstream's (Home, People, Usage).
+// Search (Ctrl K) and the Growth99 pages that sit over upstream's (Home, People).
 import { useEffect } from "react";
 
 import { useAdvancedMode } from "@/lib/interface-mode";
@@ -11,7 +11,6 @@ import { Growth99Home } from "../screens/inbox-home/Growth99Home";
 import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
 import { useHomeOpen } from "../screens/inbox-home/home-state";
 import { useNeedsYou } from "../needs-you/use-needs-you";
-import { Growth99UsageHost } from "../screens/team-apps-usage/Growth99UsagePage";
 import { GlobalSearch } from "./GlobalSearch";
 import { PeopleHost } from "./PeopleHost";
 import { PhoneNav } from "./PhoneNav";
@@ -44,7 +43,6 @@ export function Growth99Shell({ rail }: { rail: boolean }) {
       {!desktop && <PhoneNav at={route ? placeOf(route) : null} />}
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && <Growth99InboxHeader />}
-      <Growth99UsageHost />
       <PeopleHost />
       <NeedsYouLive />
       <GlobalSearch />

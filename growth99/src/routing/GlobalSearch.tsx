@@ -10,7 +10,7 @@ import type { SearchHit } from "@/lib/search-hit";
 import { imeComposing } from "@/lib/send-key";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { useBotsApartFromTurns, useGroupsApartFromTurns } from "@/state/apart-from-turns";
-import { api, openBot, type Action } from "@/state/store";
+import { api, openBot } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
 import { sameItems, useStoreSelector } from "@/state/store-select";
 import { RailIcon, RAIL_PATHS } from "../rail/icons";
@@ -21,7 +21,7 @@ import {
   searchAutomations, searchBots, searchPeople, searchPlaces, type AutomationHit, type BotHit, type PlaceEntry, type SearchAutomation, type SearchPerson,
 } from "./search-model";
 
-interface Place extends PlaceEntry { route: Route; icon: string; also?: Action }
+interface Place extends PlaceEntry { route: Route; icon: string }
 
 const PLACES: readonly Place[] = [
   { id: "home", label: "Home", words: "needs you start", route: { place: "home" }, icon: RAIL_PATHS.home },
@@ -29,10 +29,11 @@ const PLACES: readonly Place[] = [
   { id: "bot-map", label: "Bot map", words: "bots map departments team", route: { place: "bot-map" }, icon: RAIL_PATHS.map },
   { id: "automations", label: "Automations", words: "calendar every day", route: { place: "automations" }, icon: RAIL_PATHS.automations },
   { id: "people", label: "People", words: "invite members departments access", route: { place: "people" }, icon: RAIL_PATHS.people },
-  { id: "settings", label: "Settings", words: "account preferences advanced", route: { place: "settings" }, icon: RAIL_PATHS.settings },
-  { id: "usage", label: "Usage", words: "settings spend cost credit", route: { place: "usage" }, icon: RAIL_PATHS.usage },
+  { id: "settings", label: "Settings", words: "account preferences advanced time zone", route: { place: "settings" }, icon: RAIL_PATHS.settings },
+  { id: "logins", label: "Saved logins & keys", words: "settings passwords vault secrets", route: { place: "settings", section: "logins" }, icon: RAIL_PATHS.settings },
+  { id: "usage", label: "Usage", words: "settings spend cost credit", route: { place: "settings", section: "usage" }, icon: RAIL_PATHS.usage },
   { id: "my-apps", label: "My apps", words: "settings published sites", route: { place: "my-apps" }, icon: RAIL_PATHS.apps },
-  { id: "connected-tools", label: "Connected tools", words: "connect apps integrations", route: { place: "bots" }, icon: RAIL_PATHS.connect, also: { type: "togglePlugins", open: true } },
+  { id: "connected-tools", label: "Connected tools", words: "settings connect apps integrations", route: { place: "settings", section: "tools" }, icon: RAIL_PATHS.connect },
 ];
 
 type Entry =
@@ -167,10 +168,7 @@ export function GlobalSearch() {
     setOpen(false);
     const { dispatch } = store;
     switch (entry.kind) {
-      case "place":
-        navigate(entry.place.route);
-        if (entry.place.also) dispatch(entry.place.also);
-        return;
+      case "place": return navigate(entry.place.route);
       case "group": return navigate({ place: "bots", botId: entry.id });
       case "person": return navigate({ place: "people" });
       case "automation":

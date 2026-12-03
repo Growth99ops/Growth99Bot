@@ -1,19 +1,11 @@
-import type { ComponentType } from "react";
 import { createPortal } from "react-dom";
 
+import { PeoplePage } from "../screens/people/PeoplePage";
 import { usePeopleOpen } from "./people-state";
 
-/** The People page. While it is null, /people opens upstream's Settings → People instead. */
-export const PEOPLE_PAGE: ComponentType | null = null;
-
+/** The People page at /people, beside the rail like Home. */
 export function PeopleHost() {
   const open = usePeopleOpen();
-  if (!open || !PEOPLE_PAGE || typeof document === "undefined") return null;
-  const Page = PEOPLE_PAGE;
-  return createPortal(
-    <div className="g99-page-layer" data-growth99-page="people">
-      <main className="g99-page" aria-label="People"><Page /></main>
-    </div>,
-    document.body,
-  );
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(<div className="g99-page-layer" data-growth99-page="people"><PeoplePage /></div>, document.body);
 }

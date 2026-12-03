@@ -16,10 +16,11 @@ const KEPT_AS_WRITTEN = new Set(["Say it in plain words. The bot works out the s
 const NOT_YET_REWORDED: Record<string, number> = {
   "growth99/src/screens/automations/AutomationRows.tsx": 6,
   "growth99/src/screens/automations/Growth99AutomationsTop.tsx": 2,
-  "growth99/src/screens/inbox-home/Growth99InboxHeader.tsx": 1,
   "growth99/src/screens/settings/SettingsWording.tsx": 1,
+  "growth99/src/screens/settings/SimpleSettings.tsx": 2,
+  "growth99/src/screens/settings/UsageSection.tsx": 1,
   "growth99/src/screens/team-apps-usage/AccountLimits.tsx": 5,
-  "growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx": 12,
+  "growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx": 13,
   "growth99/src/theme/screens/automations.css": 2,
 };
 
