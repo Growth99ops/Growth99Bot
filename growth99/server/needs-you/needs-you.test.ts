@@ -42,6 +42,9 @@ describe("automation trouble", () => {
     expect(lastingCause({ error: "401 Unauthorized" })).toMatch(/sign in/);
     expect(lastingCause({ error: "You have hit your usage limit" })).toMatch(/credit/);
     expect(lastingCause({ error: "socket hang up" })).toBeNull();
+    expect(lastingCause({ error: 'Claude stopped with an error (HTTP 404; Claude says: "model: claude-nope-9").' })).toMatch(/model/);
+    expect(lastingCause({ error: "Model 'gemini-3.8-flash' is not available for the current authentication mode." })).toMatch(/model/);
+    expect(lastingCause({ error: "429 Too Many Requests: rate limit" })).toBeNull();
   });
 });
 

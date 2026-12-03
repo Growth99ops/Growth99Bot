@@ -18,7 +18,7 @@ import { CustomDomainSettings } from "../../CustomDomainSettings";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import { DecisionModelSettings } from "../../DecisionModelSettings";
 import { DisplayNameSetting } from "../../DisplayNameSetting";
-import { MemberAiAccounts } from "../../../../growth99/src/MemberAiAccounts"; // growth99: members add AI accounts
+import { MemberAiAccounts } from "../../../../growth99/src/MemberAiAccounts"; import { BotModels } from "../../../../growth99/src/screens/settings/BotModels"; // growth99: members add AI accounts; bots' models
 import { DefaultBotSidebarRow } from "../../DefaultBotControls";
 import { EnginesSettings } from "../../EnginesSettings";
 import { ImageGenerationSettings } from "../../ImageGenerationSettings";
@@ -141,6 +141,7 @@ export function AiPage() {
     <AdminOnly>
       <div data-settings-block="providers" className="flex scroll-mt-4 flex-col gap-6">
         <EnginesSettings simple more={{ id: "ai-more", open: more, onToggle: () => setMore((open) => !open) }} />
+        {/* growth99: each bot's model */}<BotModels />
       </div>
       {!ctx.advanced && (
         <SettingsGroup block="ai-keys-fold">

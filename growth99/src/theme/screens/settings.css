@@ -2765,3 +2765,17 @@
   }
 }
 .g99-people-field .g99-people-quiet { max-width: 320px; font-weight: 400; }
+/* Settings → AI: a provider with several ways to connect (growth99/src/screens/settings/provider-groups.tsx). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-settings-block="providers"] [data-g99-provider-members] {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 8px;
+  border: 1px dashed var(--color-hairline);
+  border-radius: 12px;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-settings-block="providers"] [data-g99-provider-members] [data-provider-fold] {
+  grid-column: 1 / -1;
+}
