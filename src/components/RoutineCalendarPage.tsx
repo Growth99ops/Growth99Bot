@@ -74,7 +74,7 @@ import {
 } from "@/lib/routines"; import { ROUTINE_GOAL_RUN_LIMIT_MINUTES, ROUTINE_RUN_LIMIT_MAX_MINUTES, ROUTINE_RUN_LIMIT_MINUTES } from "@/lib/routines";
 import { api, openBotThread, openThread, type Bot, type Group } from "@/state/store"; import { useStoreRef } from "@/state/store-ref";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { RoutineScheduleNote } from "./RoutineScheduleNote";
+import { RoutineScheduleNote } from "./RoutineScheduleNote"; import { Growth99QuickBotNote, Growth99ZoneNote } from "../../growth99/src/screens/automations/ZoneNote"; // growth99: the fork's customizations (growth99/README.md)
 import { statusState } from "./routines/CalendarEventCard";
 export { CalendarGrid } from "./routines/CalendarGrid";
 
@@ -611,7 +611,7 @@ export function EventEditor({
                 </Select>
               </div>
   );
-  const scheduleNote = kind === "routine" && <RoutineScheduleNote />;
+  const scheduleNote = kind === "routine" && <><RoutineScheduleNote /><Growth99ZoneNote /></>; // growth99: names the time zone the times are in
   const repeatDetails = (
     <>
               {recurrence === "limit_reset" && kind === "routine" && <LimitResetFields value={limitReset} botEngine={bots.find((bot) => bot.id === (lockedBotId ?? botIds[0]))?.modelSelection?.instanceId} onChange={setLimitReset} />}
@@ -1117,7 +1117,7 @@ export function QuickComposer({
         )}
         <div className="flex items-start gap-3 text-[13px] text-ink">
           <Clock3 size={16} className="mt-0.5 shrink-0 text-ink-secondary" />
-          {seed.limitReset ? <div data-testid="quick-limit-reset">{limitResetWhen({ engine: seed.limitReset.engine, repeat: "once" })}</div> : <div><div>{niceDate(seed.at)}</div><div className="mt-0.5 text-ink-secondary">{niceTime(seed.at)}{kind === "call" ? ` – ${niceTime(seed.at + durationMinutes * 60_000)}` : ""}</div></div>}
+          {seed.limitReset ? <div data-testid="quick-limit-reset">{limitResetWhen({ engine: seed.limitReset.engine, repeat: "once" })}</div> : <div><div>{niceDate(seed.at)}</div><div className="mt-0.5 text-ink-secondary">{niceTime(seed.at)}{kind === "call" ? ` – ${niceTime(seed.at + durationMinutes * 60_000)}` : ""}</div></div>}{!seed.limitReset && <Growth99ZoneNote />}{/* growth99: the time zone the time is in */}
         </div>
         <div className="flex items-start gap-3">
           <UserRoundPlus size={16} className="mt-2.5 shrink-0 text-ink-secondary" />
@@ -1139,7 +1139,7 @@ export function QuickComposer({
           <FileText size={16} className="mt-2.5 shrink-0 text-ink-secondary" />
           <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} aria-label={t("routines.editor.descriptionLabel")} placeholder={t(kind === "routine" ? "routines.quick.whatToDo" : "routines.quick.description")} className="min-w-0 flex-1 resize-none rounded-lg border border-hairline/50 bg-inset px-3 py-2 text-[13px] leading-relaxed text-ink outline-none placeholder:text-ink-tertiary focus:border-accent" />
         </div>
-        {kind === "routine" && <ResultsDestination bot={bots.find((bot) => bot.id === botIds[0])} value={resultsThreadId} onChange={(threadId) => setResultsThreadId(threadId ?? null)} />}{kind === "routine" && <RoutineAudience team={state.config?.team} bot={bots.find((bot) => bot.id === botIds[0])} value={resultsThreadId} />}
+        {kind === "routine" && <Growth99QuickBotNote bots={bots} botId={botIds[0]} picked={botIds[0] === seed.botIds[0]} />}{/* growth99: names the bot chosen for the person */}{kind === "routine" && <ResultsDestination bot={bots.find((bot) => bot.id === botIds[0])} value={resultsThreadId} onChange={(threadId) => setResultsThreadId(threadId ?? null)} />}{kind === "routine" && <RoutineAudience team={state.config?.team} bot={bots.find((bot) => bot.id === botIds[0])} value={resultsThreadId} />}
         {error && <div className="rounded-lg bg-danger/10 px-3 py-2 text-[12px] text-danger">{error}</div>}
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-hairline/40 px-4 py-3">

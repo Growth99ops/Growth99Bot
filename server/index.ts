@@ -649,7 +649,7 @@ import { withScopeHint } from "./connector-scope-hint.ts"; import { accountsByAp
 import { connectorFileDeps, connectorFileScope, prepareConnectorFiles, withMissingFileHint } from "./connector-files.ts";
 import { createConnectorCards } from "./host/connector-cards.ts";
 import { createLoginMailCodes } from "./host/login-mail-codes.ts"; import { startEngineSessionSweep } from "./host/engine-session-sweep.ts"; import { createLateToolResults } from "./host/late-tool-results.ts"; import { internalBodyRefusal } from "./host/internal-body-ids.ts";
-import { onThreadMade, onThreadSeen, personAsks as personAskAt, sawThread } from "./thread-presence.ts"; import { bearerForGrants, createEnginePrestart, prestartClosed } from "./engine-prestart.ts"; import { prestartAllowed } from "./drivers/session-idle.ts"; import { createWarmSummaryHost, HARNESS_IDLE_FRACTION } from "./host/warm-summary-host.ts"; import { installGrowth99, trustPickedEngine, withAccountPool, withLiveDefaultModel, withOwnProfile } from "../growth99/server/index.ts"; // growth99: the fork's customizations (growth99/README.md)
+import { onThreadMade, onThreadSeen, personAsks as personAskAt, sawThread } from "./thread-presence.ts"; import { bearerForGrants, createEnginePrestart, prestartClosed } from "./engine-prestart.ts"; import { prestartAllowed } from "./drivers/session-idle.ts"; import { createWarmSummaryHost, HARNESS_IDLE_FRACTION } from "./host/warm-summary-host.ts"; import { installGrowth99, personSenderName, trustPickedEngine, withAccountPool, withLiveDefaultModel, withOwnProfile, automationRunFailed } from "../growth99/server/index.ts"; // growth99: the fork's customizations (growth99/README.md)
 
 const PORT = Number(process.env.OMB_PORT || process.env.OGB_PORT || 8799);
 const WEBHOOK_PORT = Number(process.env.OMB_WEBHOOK_PORT || PORT + 1);
@@ -814,7 +814,7 @@ const NOBODY_PROFILE: MemberProfile = { name: "", email: "", aboutMe: "" }; cons
 /** What a signed-in person is called on their lines, cards and reactions: first the name they chose, on a Team Cloud or here. */
 function sessionPersonName(session: SessionRecord): string {
   if (CLOUD_TEAM) return teamHost.memberProfile(session).name || (session.email ?? session.label ?? "").trim();
-  return personNames.of(session) ?? selfHostedPersonName(session, signInAllowList().admins, cfg.profile);
+  return personSenderName(session, personNames.of(session) ?? selfHostedPersonName(session, signInAllowList().admins, cfg.profile), cfg.profile); /* growth99: the person, not the device */
 }
 
 function messageSender(auth: RequestAuth): ResolvedSender | undefined {
@@ -8716,7 +8716,7 @@ routines = new RoutineManager({
   interruptGoal: interruptRoutineGroupGoal,
   onRunChanged: (run) => { syncRoutineRunToSource(run); }, promptSaid: (threadId, prompt) => { const bot = store.botByThread(threadId), task = bot && store.taskByThread(bot.id, threadId), engine = bot && turnSelection(bot.id, threadId)?.instanceId; return sessionHolds({ resumes: Boolean(task && engine && task.lastInstanceId === engine && task.resumeCursors[engine] !== undefined), messages: store.activePath(threadId), prompt, budgetBytes: cfg.context?.rebuildBytes ?? DEFAULT_REBUILD_BYTES }); }, moveFrozen: () => moveFreeze.frozen(), restartsToReload: () => { if (!CLOUD_HOME) return false; restartRequested = true; gracefulShutdown(); return true; }, onReadable: routinesReadable,
   onRunCut: (run) => run.groupId ? coordinator.cancelRoom(run.groupId, run.threadId!, ROUTINE_RESTARTED) : coordinator.cancelDirect(run.threadId!, ROUTINE_RESTARTED),
-  onRunFailed: (run, alert) => {
+  onRunFailed: (run, alert) => { automationRunFailed(run); // growth99: an automation failing for a fix only the person can make is paused (growth99/README.md)
     const bot = store.bot(run.botId);
     if (!bot || alert === null || run.deliver === "brief") return;
     const said = alert?.detail ?? run.error, detail = said ? (run.lendingRefused ? said : `${run.routineName}: ${said}`) : run.routineName; // a refused lent computer's sentence names the routine itself
@@ -12317,7 +12317,7 @@ const liveCalls = new LiveCallController({
   log: (line) => console.log(line),
 });
 sessions.onSessionRevoked((sessionId) => liveCalls.sessionRevoked(sessionId)); sessions.onSessionRevoked((sessionId) => { phonePush.forget(`session:${sessionId}`); phoneActivity.forget(`session:${sessionId}`); }); ROUTES.push(createPhonePushRoutes({ push: phonePush, live: (auth) => auth.kind === "loopback" || sessions.isLive(auth.session.id) }), createPhoneActivityRoutes({ push: phonePush, activity: phoneActivity, live: (auth) => auth.kind === "loopback" || sessions.isLive(auth.session.id) }));
-/* growth99: the fork's customizations register here (growth99/README.md) */ installGrowth99({ dataDir: DATA_DIR, store, routes: ROUTES, teamCloud: Boolean(CLOUD_TEAM), audienceMoved: (ids) => { for (const group of store.groups.filter((room) => room.memberIds.some((id) => ids.includes(id)))) broadcast({ kind: "group", group: publicGroupState(group) }); broadcast({ kind: "sections", sections: store.sections }); audienceChanged(); }, people: signInAllowList, record: ({ auth, req }, row) => appendAdminAction(DATA_DIR, { category: "visibility", ...row, actor: adminActorFor(auth, req) }), log: (line) => console.warn(line), ownerProfile: () => cfg.profile, personName: sessionPersonName, accountSignedIn: (id) => registry.lastSnapshot(id)?.authenticated === true, accountMove: { store, accounts: () => registry.instances(), defaultModel: () => cfg.newBotDefaults?.profile.modelSelection ?? cfg.defaultModelSelection, saveDefaultModel: saveNewBotModel }, departmentBots: { store, importDeps: async () => packageImportDeps(await defaultSelection()), publicBot }, vault: logins }); ROUTES.push(createDataRoutes({
+/* growth99: the fork's customizations register here (growth99/README.md) */ installGrowth99({ dataDir: DATA_DIR, store, routes: ROUTES, needsYou: { routines: () => routines, webhooks: () => webhooks, visibleFor: (auth) => visibleTo(viewerFor(auth)) }, teamCloud: Boolean(CLOUD_TEAM), audienceMoved: (ids) => { for (const group of store.groups.filter((room) => room.memberIds.some((id) => ids.includes(id)))) broadcast({ kind: "group", group: publicGroupState(group) }); broadcast({ kind: "sections", sections: store.sections }); audienceChanged(); }, people: signInAllowList, record: ({ auth, req }, row) => appendAdminAction(DATA_DIR, { category: "visibility", ...row, actor: adminActorFor(auth, req) }), log: (line) => console.warn(line), ownerProfile: () => cfg.profile, personName: sessionPersonName, accountSignedIn: (id) => registry.lastSnapshot(id)?.authenticated === true, accountMove: { store, accounts: () => registry.instances(), defaultModel: () => cfg.newBotDefaults?.profile.modelSelection ?? cfg.defaultModelSelection, saveDefaultModel: saveNewBotModel }, departmentBots: { store, importDeps: async () => packageImportDeps(await defaultSelection()), publicBot }, vault: logins }); ROUTES.push(createDataRoutes({
   bot: (id) => store.bot(id),
   engine: dataEngine,
   sheets: dataSheets,

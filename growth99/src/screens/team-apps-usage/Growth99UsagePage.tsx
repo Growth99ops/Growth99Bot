@@ -200,12 +200,12 @@ function kpisOf(data: UsageInsights, metric: Metric): Kpi[] {
       spark: buckets.map((bucket) => bucket.turns),
     },
     {
-      label: "Cost per turn",
+      label: "Cost per reply",
       value: formatCost(costPerTurn(totals)),
       now: costPerTurn(totals),
       before: costPerTurn(previous),
       tone: "lower-is-better",
-      note: totals.unpriced ? `${totals.unpriced} turns have no price` : undefined,
+      note: totals.unpriced ? `${totals.unpriced} replies have no price` : undefined,
       spark: buckets.map((bucket) => costPerTurn(bucket) ?? 0),
     },
     {
@@ -218,7 +218,7 @@ function kpisOf(data: UsageInsights, metric: Metric): Kpi[] {
       spark: buckets.map((bucket) => cacheRate(bucket) ?? 0),
     },
     {
-      label: "Average turn",
+      label: "Average reply time",
       value: turnTime(totals) === null ? "—" : formatDuration(turnTime(totals)!),
       now: turnTime(totals),
       before: turnTime(previous),
@@ -254,11 +254,22 @@ function Change({ kpi, comparable }: { kpi: Kpi; comparable: boolean }) {
   );
 }
 
-function KpiStrip({ data, metric, period, failed }: { data: UsageInsights | null; metric: Metric; period: Period; failed: boolean }) {
+/** Plain words for Simple mode: spend, replies and cost per reply only; tokens, cache and tool counts stay Advanced's. */
+const PLAIN_LABEL: Record<string, string> = { "Total spend": "Total spend", Turns: "Bot replies", "Cost per reply": "Cost per reply" };
+
+function plainKpi(kpi: Kpi): Kpi | null {
+  const label = PLAIN_LABEL[kpi.label];
+  if (!label) return null;
+  const note = kpi.label === "Turns" ? kpi.note : kpi.label === "Cost per reply" && kpi.note ? "Some replies have no price" : undefined;
+  return { ...kpi, label, note };
+}
+
+function KpiStrip({ data, metric, period, failed, plain, onRetry }: { data: UsageInsights | null; metric: Metric; period: Period; failed: boolean; plain: boolean; onRetry(): void }) {
   if (!data) {
     return (
       <section className="g99-kpis" aria-label="Headline numbers" aria-busy={!failed}>
-        <p role={failed ? "alert" : "status"} className="g99-usage-intro g99-kpis-wait">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>
+        <p role={failed ? "alert" : "status"} className="g99-usage-intro g99-kpis-wait">{failed ? "Usage could not be loaded." : "Loading usage…"}</p>
+        {failed && <button type="button" className="g99-button" onClick={onRetry}>Try again</button>}
       </section>
     );
   }
@@ -268,14 +279,14 @@ function KpiStrip({ data, metric, period, failed }: { data: UsageInsights | null
     <section className="g99-kpis" aria-labelledby="g99-kpis-title">
       <div className="g99-kpis-head">
         <h2 id="g99-kpis-title">{periodText(data, period)}</h2>
-        <dl className="g99-kpis-facts">
+        {!plain && <dl className="g99-kpis-facts">
           <div><dt>Tool calls</dt><dd>{totals.tools.toLocaleString()}</dd></div>
           <div><dt>Errors</dt><dd data-danger={totals.errors > 0 ? "" : undefined}>{totals.errors.toLocaleString()}</dd></div>
           <div><dt>Reasoning tokens</dt><dd>{formatTokens(totals.reasoning)}</dd></div>
-        </dl>
+        </dl>}
       </div>
       <dl className="g99-kpis-grid">
-        {kpisOf(data, metric).map((kpi, index) => (
+        {kpisOf(data, metric).flatMap((kpi) => (plain ? plainKpi(kpi) ?? [] : [kpi])).map((kpi, index) => (
           <div key={kpi.label} className="g99-kpi" data-lead={index === 0 ? "" : undefined}>
             <dt>{kpi.label}</dt>
             <dd>
@@ -290,14 +301,17 @@ function KpiStrip({ data, metric, period, failed }: { data: UsageInsights | null
   );
 }
 
-function ProvidersCard({ data, metric }: { data: UsageInsights; metric: Metric }) {
+function ProvidersCard({ data, metric, plain = false }: { data: UsageInsights; metric: Metric; plain?: boolean }) {
   const providers = providersOf(data.models, metric);
   const providerTotal = providers.reduce((sum, provider) => sum + (metric === "cost" ? provider.costUsd : provider.tokens), 0);
   return (
     <section className="g99-usage-card g99-usage-total" aria-labelledby="g99-usage-total">
       <div className="g99-usage-card-head">
-        <h2 id="g99-usage-total">{metric === "cost" ? "Spend by provider" : "Tokens by provider"}</h2>
+        <h2 id="g99-usage-total">{metric === "cost" ? "Spend by AI" : "Tokens by AI"}</h2>
       </div>
+      {metric === "cost" && data.totals.costUsd !== null && Math.abs(providerTotal - data.totals.costUsd) >= 0.005 && (
+        <span className="g99-usage-caption">Provider subtotal: {formatCost(providerTotal)} of the {formatCost(data.totals.costUsd)} total (some replies have no price).</span>
+      )}
       {providers.map((provider) => {
         const value = metric === "cost" ? provider.costUsd : provider.tokens;
         const part = share(value, providerTotal);
@@ -312,7 +326,7 @@ function ProvidersCard({ data, metric }: { data: UsageInsights; metric: Metric }
               <div style={{ width: `${Math.max(part * 100, value > 0 ? 1 : 0)}%`, background: provider.color }} />
             </div>
             <span className="g99-usage-caption">
-              {metric === "cost"
+              {plain ? `${percentText(part)} of spend` : metric === "cost"
                 ? `${percentText(part)} of spend · ${formatTokens(provider.tokens)} tokens`
                 : `${percentText(part)} of tokens · ${formatCost(provider.costUsd)}`}
             </span>
@@ -384,7 +398,7 @@ function LimitedBots() {
         <button type="button" className="g99-link" onClick={() => { closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true, section: "ai" }); }}>Open AI settings</button>
       </div>
       <p className="g99-usage-intro">
-        {limited.length ? "Their runs stop until the limit resets or you choose another AI for them." : "No bot has hit a usage limit. Bots whose AI reaches its limit show here."}
+        {limited.length ? "They stop working until the limit resets or you choose another AI for them." : "No bot has hit a usage limit. Bots whose AI reaches its limit show here."}
       </p>
       {limited.length > 0 && (
         <div className="g99-usage-bots">
@@ -408,30 +422,38 @@ function placeName(): string {
   return host && window.location.protocol.startsWith("http") ? host : "this server";
 }
 
-export function Growth99UsagePage() {
+/** `embedded`: drawn inside Settings → Usage, which has its own title and closes on Escape itself. */
+export function Growth99UsagePage({ embedded = false, plain = false }: { embedded?: boolean; plain?: boolean } = {}) {
   const [period, setPeriod] = useState<Period>("days30");
-  const [metric, setMetric] = useState<Metric>("cost");
+  const [chosenMetric, setMetric] = useState<Metric>("cost");
+  const metric: Metric = plain ? "cost" : chosenMetric;
   const allTime = period === "allTime";
   const { reader, departments } = useReader();
   const admin = reader === "admin";
-  const version = useLiveVersion();
-  const { data, failed } = useInsights(period, version, reader);
+  const live = useLiveVersion();
+  const [retries, setRetries] = useState(0);
+  const version = live + retries;
+  const { data, failed: insightsFailed } = useInsights(period, version, reader);
+  const unknownTooLong = useStillUnknown(reader === "unknown", retries);
+  const failed = insightsFailed || unknownTooLong;
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
 
   useEffect(() => {
+    if (embedded) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector('[role="dialog"]')) closeGrowth99Usage();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [embedded]);
 
+  const Root = embedded ? "section" : "main";
   return (
-    <main className="g99-page g99-usage" aria-labelledby="g99-usage-title">
+    <Root className={embedded ? "g99-page g99-usage g99-usage-embedded" : "g99-page g99-usage"} aria-labelledby="g99-usage-title">
       <div className="g99-page-card">
         <header className="g99-page-header">
           <div className="g99-page-heading">
-            <h1 id="g99-usage-title">Usage</h1>
+            {embedded ? <h3 id="g99-usage-title">What your bots cost</h3> : <h1 id="g99-usage-title">Usage</h1>}
             <p>{reader === "department" ? `Spending for ${departments.map(departmentLabel).join(", ")}` : `Spending for ${placeName()}`}</p>
           </div>
           {(admin || reader === "department") && <div className="g99-page-actions">
@@ -442,13 +464,13 @@ export function Growth99UsagePage() {
               </select>
               <Icon size={14} d="M6 9l6 6 6-6" />
             </label>
-            <div role="group" aria-label="Measure" className="g99-segmented">
+            {!plain && <div role="group" aria-label="Measure" className="g99-segmented">
               {(["cost", "tokens"] as const).map((value) => (
                 <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)}>
                   {value === "cost" ? "Spend" : "Tokens"}
                 </button>
               ))}
-            </div>
+            </div>}
             {admin && period !== "allTime" && (
               <a className="g99-button" href={usageExportHref(range)} download>
                 <Icon d="M12 4v11 M7 10l5 5 5-5 M5 20h14" />
@@ -459,20 +481,35 @@ export function Growth99UsagePage() {
         </header>
         <div className="g99-page-body g99-usage-body">
           {reader === "none" ? <p className="g99-usage-intro">Usage is for admins and department admins.</p> : <>
-            <KpiStrip data={data} metric={metric} period={period} failed={failed} />
-            {allTime || !admin ? data && (
+            <KpiStrip data={data} metric={metric} period={period} failed={failed} plain={plain} onRetry={() => setRetries((value) => value + 1)} />
+            {allTime || !admin || plain ? data && (
               <div className="g99-usage-row">
                 <DailyChart data={data} metric={metric} />
-                <ProvidersCard data={data} metric={metric} />
+                <ProvidersCard data={data} metric={metric} plain={plain} />
               </div>
             ) : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>}
-            {admin && <AccountLimits admin range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
+            {admin && !plain && <AccountLimits admin range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
             {reader !== "unknown" && <LimitedBots />}
           </>}
         </div>
       </div>
-    </main>
+    </Root>
   );
+}
+
+const UNKNOWN_LIMIT_MS = 10_000;
+
+/** True once who is reading has stayed unknown too long (the server never said), so the page offers a retry instead of
+ * loading for ever. */
+function useStillUnknown(unknown: boolean, attempt: number): boolean {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (!unknown) return;
+    const timer = setTimeout(() => setLate(true), UNKNOWN_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, [unknown, attempt]);
+  return late;
 }
 
 /** Mount once: shows the Usage page over the bot list and chat while it is open. Opening another page, a bot or

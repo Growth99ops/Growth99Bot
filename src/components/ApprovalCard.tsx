@@ -19,7 +19,7 @@ import { useCloudGuest } from "@/lib/cloud-guest";
 import { yourComputerAsk } from "@/lib/your-computer";
 import { computerAskWords } from "@/lib/computer-ask";
 import { mcpRequestActionLabel } from "@/lib/mcp-request-label";
-import { TriggerCard } from "./TriggerCard";
+import { TriggerCard } from "./TriggerCard"; import { Growth99TriggerCard } from "../../growth99/src/screens/automations/ChatAutomationLine"; // growth99: the fork's customizations (growth99/README.md)
 import { CardHint } from "./CardHint";
 
 interface ToolLabels {
@@ -465,7 +465,7 @@ export function ApprovalCard({
 }) {
   const card = message.card;
   if (!card) return null;
-  if (cardAutomation(card)) return <TriggerCard card={card} threadId={threadId} />;
+  if (cardAutomation(card)) return <Growth99TriggerCard card={card} threadId={threadId} upstream={TriggerCard} />; // growth99: a read-only line in chat history, no Pause/Edit/Undo
   const applied = card.autoApplied === true && card.answered === "allow" && !card.held
     ? appliedChange(card, bot?.name ?? t("approval.someone"))
     : undefined;

@@ -1,0 +1,313 @@
+/* The app's frame (growth99/src/routing/Growth99Shell.tsx): the rail's small buttons, Help, the phone's bottom bar,
+   Search (Ctrl K) and the layer the People page sits in. Every skin. */
+
+.g99-rail-button {
+  flex-direction: column;
+  gap: 2px;
+  width: 56px;
+  height: 50px;
+  font: 600 10px/1.1 var(--font-sans);
+}
+.g99-rail-button-label {
+  display: block;
+}
+.g99-rail-item:focus-visible,
+.g99-rail-button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.g99-help {
+  position: relative;
+}
+.g99-help-menu {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 10px);
+  z-index: 60;
+  display: flex;
+  width: 240px;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 12px;
+  background: var(--color-menu);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  font-family: var(--font-sans);
+}
+.g99-help-menu > button {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.g99-help-menu > button:is(:hover, :focus-visible) {
+  background: var(--color-menu-hover);
+  outline: none;
+}
+.g99-help-menu > button:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+.g99-help-menu kbd {
+  color: var(--color-ink-secondary);
+  font: 12px var(--font-sans);
+}
+
+/* Phone: five places along the bottom; the app and the Growth99 pages end above it. */
+.g99-phone-nav {
+  display: none;
+}
+@media (max-width: 767.98px) {
+  :root:has(.g99-phone-nav) {
+    --g99-phone-nav-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  .g99-phone-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--g99-phone-nav-height);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+    border-top: 1px solid var(--color-hairline);
+    background: var(--color-frame);
+    font-family: var(--font-sans);
+  }
+  .g99-phone-nav-item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink-secondary);
+    font: 600 11px/1.2 var(--font-sans);
+    cursor: pointer;
+  }
+  .g99-phone-nav-item[aria-current="page"] {
+    color: var(--color-accent-text);
+  }
+  .g99-phone-nav-item:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -4px;
+    border-radius: 10px;
+  }
+  .g99-phone-nav-badge {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 4px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    border-radius: 9px;
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    font: 700 11px/18px var(--font-sans);
+    text-align: center;
+  }
+  :root:has(.g99-phone-nav) [data-look="app"] {
+    padding-bottom: var(--g99-phone-nav-height);
+  }
+  :root:has(.g99-phone-nav) :is(.g99-home-layer, .g99-usage-host, .g99-page-layer) {
+    bottom: var(--g99-phone-nav-height);
+  }
+  :root:has(.g99-phone-nav) .ui-scrim:has([data-settings-sheet]) {
+    bottom: var(--g99-phone-nav-height);
+  }
+  :root:has([data-settings-sheet]) .g99-phone-nav {
+    z-index: 55;
+  }
+  html,
+  body {
+    overflow-x: hidden;
+  }
+}
+
+/* The People page beside the rail, like the Usage page; the page itself wears .g99-page (team-apps-usage.css). */
+.g99-page-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  background: var(--color-frame);
+}
+@media (min-width: 768px) {
+  .g99-page-layer {
+    left: 76px;
+  }
+}
+
+/* Search (Ctrl K). */
+.g99-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 14vh 16px 16px;
+  background: rgb(0 0 0 / 0.5);
+  font-family: var(--font-sans);
+}
+:root[data-skin="daylight"] .g99-search-backdrop {
+  background: rgb(0 0 0 / 0.18);
+}
+.g99-search-dialog {
+  display: flex;
+  width: 100%;
+  max-width: 600px;
+  max-height: min(560px, 72vh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-hairline);
+  border-radius: 16px;
+  background: var(--color-menu);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  color: var(--color-ink);
+}
+.g99-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-hairline);
+  color: var(--color-ink-secondary);
+}
+.g99-search-field input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: 15px/1.4 var(--font-sans);
+}
+.g99-search-field input:focus {
+  outline: none;
+}
+.g99-search-field input::placeholder {
+  color: var(--color-ink-tertiary);
+}
+.g99-search-field kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 6px;
+  color: var(--color-ink-secondary);
+  font: 11px var(--font-sans);
+}
+.g99-search-results {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px;
+}
+.g99-search-group {
+  padding: 10px 10px 4px;
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-search-row {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.g99-search-row[aria-selected="true"] {
+  background: var(--color-menu-active);
+}
+.g99-search-icon {
+  display: inline-flex;
+  width: 22px;
+  flex-shrink: 0;
+  justify-content: center;
+  color: var(--color-ink-secondary);
+}
+.g99-search-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.g99-search-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g99-search-wrap {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.g99-search-line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.g99-search-line mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+  color: var(--color-ink);
+}
+.g99-search-empty {
+  margin: 0;
+  padding: 20px 12px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Skill Burgers is an Advanced mode place (owner QA §6.7). */
+:root:not([data-g99-advanced]) [data-menu-key="skill-burgers"] {
+  display: none;
+}
+
+/* Bots → Bot map, under New bot and Share in the bot list's header. */
+.g99-sidebar-maplink {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 2px 4px 0 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: 600 13px var(--font-sans);
+  cursor: pointer;
+}
+.g99-sidebar-maplink:hover {
+  background: var(--color-raised);
+}
+.g99-sidebar-maplink:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

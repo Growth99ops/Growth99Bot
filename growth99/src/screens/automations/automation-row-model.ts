@@ -1,17 +1,19 @@
-// Growth99 customization: what one row of the Version 1 Automations list says, in plain words: when it runs, when it
-// runs next, how its last run went, and which list tab it belongs to.
+// Growth99 customization: what one row of the Automations list says, in plain words: when it happens (in the viewer's
+// time zone), when it happens next, how it went last time, which list tab it belongs to, and the list's sort orders.
 import { appStatusParts, appWhen, skippedToday } from "@/lib/app-automations";
-import { automationStatus, capital, clock, lastWhen, latestRun, nextWhen, plainWhen, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
+import { capital, clock, lastWhen, latestRun, nextWhen, orderAutomations, plainWhen, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
 import { partlyDone } from "@/lib/routine-display";
-import { isRoutineProblemRun, type RoutineRun } from "@/lib/routines";
+import type { RoutineRun } from "@/lib/routines";
+import type { AutomationFix } from "./automation-fix";
 import type { AutomationsKind } from "./automations-filter";
+import { viewerSchedule } from "./zone";
 
 export type Tone = "success" | "danger" | "warning" | "accent" | "neutral";
 
 export interface LastRun {
   tone: Tone;
   label: string;
-  /** When it ran: "Today 9:02 AM". Empty before the first run. */
+  /** When it happened: "Today 9:02 AM". Empty before the first time. */
   when: string;
   /** Its one-line result or reason, for the tooltip. */
   text: string;
@@ -26,17 +28,19 @@ const timeOfDay = (time: string, dropZeroMinutes: boolean) => {
 
 const runTime = (run: RoutineRun) => run.startedAt ?? run.scheduledFor ?? run.createdAt;
 
-export function whenText(automation: Automation): string {
-  const schedule = automation.schedule;
-  if (automation.kind === "schedule" && schedule) {
-    const plain = plainWhen(schedule);
+/** "Every day at 5:30 AM": the schedule on the viewer's clock, though the server keeps it on its own. */
+export function whenText(automation: Automation, serverZone: string | null = null): string {
+  if (automation.kind === "schedule" && automation.schedule) {
+    const plain = plainWhen(automation.schedule);
+    const schedule = viewerSchedule(automation.schedule, serverZone);
     return schedule.type === "daily" ? plain.replace(timeOfDay(schedule.time, true), timeOfDay(schedule.time, false)) : plain;
   }
   if (automation.appTrigger) return appWhen(automation.appTrigger);
   return "When another app sends something";
 }
 
-export function nextRunText(automation: Automation, status: AutomationStatus, now = Date.now()): string {
+export function nextRunText(automation: Automation, status: AutomationStatus, now = Date.now(), fix: AutomationFix | null = null): string {
+  if (fix?.paused) return fix.fixed ? "Paused" : "Not until fixed";
   if (status.state === "done") return "Finished";
   if (status.state === "paused") return "Paused";
   if (automation.appTrigger) {
@@ -46,7 +50,7 @@ export function nextRunText(automation: Automation, status: AutomationStatus, no
   if (automation.kind === "webhook") return "Each time it’s called";
   if (automation.nextRunAt != null) return capital(nextWhen(automation.nextRunAt, now));
   if (automation.schedule?.type === "limit_reset") return "When the usage limit resets";
-  return "Not scheduled";
+  return "Not set";
 }
 
 export function lastRunOf(automation: Automation, now = Date.now()): LastRun {
@@ -54,24 +58,42 @@ export function lastRunOf(automation: Automation, now = Date.now()): LastRun {
   if (automation.checkedAt !== undefined && (!latest || automation.checkedAt >= (latest.finishedAt ?? runTime(latest)))) {
     return { tone: "neutral", label: "Nothing new", when: capital(lastWhen(automation.checkedAt, now)), text: "Checked and found nothing new" };
   }
-  if (!latest) return { tone: "neutral", label: "Not run yet", when: "", text: "" };
+  if (!latest) return { tone: "neutral", label: "Not yet", when: "", text: "" };
   const line = runLine(latest, now);
-  const run = (tone: Tone, label: string): LastRun => ({ tone, label, when: line.when, text: line.text });
-  if (latest.status === "running" || latest.status === "queued") return run("accent", "Running");
-  if (latest.status === "waiting") return line.mark === "!" ? run("warning", "Needs an answer") : run("neutral", "Waiting on team");
-  if (latest.status === "cancelled") return run("neutral", "Stopped");
-  if (partlyDone(latest)) return run("warning", "Partly done");
-  if (latest.status === "completed") return run("success", "Succeeded");
-  if (latest.status === "missed") return run("danger", "Missed");
-  return run("danger", "Failed");
+  const result = (tone: Tone, label: string): LastRun => ({ tone, label, when: line.when, text: line.text });
+  if (latest.status === "running" || latest.status === "queued") return result("accent", "Working");
+  if (latest.status === "waiting") return line.mark === "!" ? result("warning", "Needs an answer") : result("neutral", "Waiting on team");
+  if (latest.status === "cancelled") return result("neutral", "Stopped");
+  if (partlyDone(latest)) return result("warning", "Partly done");
+  if (latest.status === "completed") return result("success", "Done");
+  if (latest.status === "missed") return result("danger", "Missed");
+  return result("danger", "Failed");
 }
 
-export const needsAttention = (automation: Automation): boolean =>
-  automationStatus(automation).state === "needs-you" || automation.runs.some((run) => isRoutineProblemRun(run) && !run.seenAt);
-
-export function kindPasses(automation: Automation, kind: AutomationsKind): boolean {
+/** In the one Needs you list (`useNeedsYou`), which Home, the rail and this page all count from. */
+export function kindPasses(automation: Automation, kind: AutomationsKind, needsYou = false): boolean {
   if (kind === "scheduled") return automation.kind === "schedule";
   if (kind === "triggered") return automation.kind !== "schedule";
-  if (kind === "attention") return needsAttention(automation);
+  if (kind === "attention") return needsYou;
   return true;
+}
+
+export type AutomationsSort = "status" | "name" | "next" | "result";
+
+export const SORT_LABEL: Record<AutomationsSort, string> = { status: "Most urgent first", name: "Name", next: "Next time", result: "Last result" };
+
+const RESULT_RANK: Record<Tone, number> = { danger: 0, warning: 1, accent: 2, neutral: 3, success: 4 };
+
+const titleOf = (automation: Automation) => automation.name.trim().toLocaleLowerCase();
+
+/** Needs you first (upstream's order, with automations that need a fix on top), by name, by next time, or by last result
+ * (failed first, then partly done, working, not yet, done). */
+export function sortAutomations<T extends Automation>(automations: readonly T[], sort: AutomationsSort, fixOf: (automation: T) => AutomationFix | null = () => null, now = Date.now()): T[] {
+  const byName = (left: T, right: T) => titleOf(left).localeCompare(titleOf(right));
+  if (sort === "name") return [...automations].sort(byName);
+  if (sort === "next") return [...automations].sort((left, right) => (left.nextRunAt ?? Infinity) - (right.nextRunAt ?? Infinity) || byName(left, right));
+  if (sort === "result") return [...automations].sort((left, right) => RESULT_RANK[lastRunOf(left, now).tone] - RESULT_RANK[lastRunOf(right, now).tone] || byName(left, right));
+  const ordered = orderAutomations(automations);
+  const needsFix = (automation: T) => { const fix = fixOf(automation); return fix && !fix.fixed ? 0 : 1; };
+  return ordered.map((automation, index) => ({ automation, index })).sort((left, right) => needsFix(left.automation) - needsFix(right.automation) || left.index - right.index).map(({ automation }) => automation);
 }

@@ -1,44 +1,29 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
-import type { InboxRow } from "../../../../shared/inbox";
-import { useAllAutomationActions } from "@/components/automations/app-actions";
-import { forYouCount, inboxFixes, reasonOf, senderLabel } from "@/components/inbox/inbox-view";
-import { useInboxJump } from "@/components/inbox/use-inbox-actions";
-import { botFaces, type AttentionThread, type BotFace } from "@/components/SidebarBotActivity";
-import { lastLine } from "@/components/sidebar-preview";
+import { botFaces } from "@/components/SidebarBotActivity";
 import { threadRecency } from "@/components/SidebarThreadRow";
-import { profileLabel } from "@/components/SidebarProfileMenu";
 import { profileForSession, readSessionState, type SessionState } from "@/lib/session";
-import { localizedTaskTitle } from "@/lib/task-title";
+import { useSharedClock } from "@/lib/shared-clock";
 import { useShowThreads } from "@/lib/thread-preferences";
-import { formatUsd } from "@/lib/usage";
-import { localPeriodRange } from "@/lib/usage-trace";
-import { openInbox, useInboxView } from "@/state/inbox";
+import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
+import { closeInbox, useInboxPanel, useInboxView } from "@/state/inbox";
 import { sameJson } from "@/state/same-json";
-import { api, openBot, visibleMessages, type Bot } from "@/state/store";
+import { openBot, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { useTeamPeople } from "@/state/team-people";
-import { closeHome, useLeaveOnNavigation } from "./home-state";
-import { NoFace, StuckAutomationRow, useStuckAutomations, type StuckAutomation } from "./needs";
-import { Face, QuickAsk } from "./QuickAsk";
+import { useNeedsYou } from "../../needs-you/use-needs-you";
+import { useStatusOf } from "../team-apps-usage/bot-status";
+import { clearHomeFocus, closeHome, openHome, useHomeFocus, useLeaveOnNavigation } from "./home-state";
+import { firstNameOf, greetingLine, thingsNeedYou } from "./home-words";
+import { NeedsYouSection } from "./NeedsYouList";
+import { RobotFace } from "./RobotFace";
+import { UpdatesSection } from "./Updates";
 
-const ICONS = {
-  alert: "M12 4l9 16H3z M12 10v4 M12 17h.01",
-  inbox: "M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5",
-  bots: "M6 9h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z M12 9V5 M9 14h.01 M15 14h.01",
-  spend: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
-};
-
-const RECENT_SHOWN = 4;
-const NEEDS_SHOWN = 3;
-const TEAM_SHOWN = 6;
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const BOTS_SHOWN = 8;
 
 let lastSession: SessionState | null = null;
 
-function useSessionProfileName(): string | null {
+function useFirstName(): string | null {
   const profile = useStoreSelector((state) => state.config?.profile, sameJson);
   const [session, setSession] = useState<SessionState | null>(() => lastSession);
   useEffect(() => {
@@ -47,170 +32,90 @@ function useSessionProfileName(): string | null {
     return () => { live = false; };
   }, []);
   const known = profileForSession(profile, session);
-  if (!known?.name?.trim() && !known?.email?.trim()) return null;
-  return profileLabel(known).split(/[\s@]/)[0] ?? null;
+  const email = session?.kind === "session" ? session.email : undefined;
+  return firstNameOf(known?.name?.trim() || known?.email?.trim() || email);
 }
 
-interface Spend { usd: number; turns: number }
-
-/** The last answer, so Home opens with it at once instead of the tile appearing when the server replies. */
-let lastSpend: Spend | null = null;
-
-function useMonthSpend(): Spend | null {
-  const [spend, setSpend] = useState<Spend | null>(() => lastSpend);
+/** On desktop the inbox is Home: whatever opens upstream's inbox (its sidebar row, a notification) lands here instead,
+ * on the line it asked for. */
+export function useInboxOpensHome() {
+  const { open, reading } = useInboxPanel();
+  const desktop = useMediaQuery(SIDEBAR_INLINE);
   useEffect(() => {
-    let live = true;
-    const range = localPeriodRange("days30");
-    void api(`/api/usage?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&groupBy=bot`)
-      .then((summary: { groups?: Array<{ costUsd: number | null; turns: number }>; total?: { turns: number } }) => {
-        const groups = summary.groups ?? [];
-        const usd = groups.reduce((sum, group) => sum + (Number.isFinite(group.costUsd) ? group.costUsd ?? 0 : 0), 0);
-        lastSpend = { usd, turns: summary.total?.turns ?? groups.reduce((sum, group) => sum + group.turns, 0) };
-        if (live) setSpend(lastSpend);
-      })
-      .catch(() => { lastSpend = null; if (live) setSpend(null); });
-    return () => { live = false; };
-  }, []);
-  return spend;
+    if (!open || !desktop) return;
+    closeInbox();
+    openHome({ reading });
+  }, [open, reading, desktop]);
 }
 
-function Icon({ d, tone }: { d: string; tone: string }) {
-  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" data-tone={tone}><path d={d} /></svg>;
-}
+const STATUS_RANK: Record<string, number> = { waiting: 0, failed: 1, working: 2, paused: 3 };
+const lastActive = (bot: Bot): number => Math.max(0, ...(bot.tasks ?? []).map((task) => threadRecency(task)));
 
-function Stat({ icon, tone, label, value, line, onClick }: { icon: string; tone: string; label: string; value: string; line: string; onClick(): void }) {
+function YourBots({ bots, onOpen, onAll }: { bots: readonly Bot[]; onOpen(bot: Bot): void; onAll(): void }) {
+  const faces = useMemo(() => botFaces(bots), [bots]);
+  const statusOf = useStatusOf();
+  const ordered = useMemo(() => bots.map((bot) => ({ bot, status: statusOf(bot), at: lastActive(bot) }))
+    .sort((a, b) => (STATUS_RANK[a.status.kind] ?? 4) - (STATUS_RANK[b.status.kind] ?? 4) || b.at - a.at || a.bot.name.localeCompare(b.bot.name)), [bots, statusOf]);
   return (
-    <button type="button" className="g99-home-stat" onClick={onClick}>
-      <span className="g99-home-stat-label"><Icon d={icon} tone={tone} />{label}</span>
-      <span className="g99-home-stat-value">{value}</span>
-      <span className="g99-home-stat-line">{line}</span>
-    </button>
-  );
-}
-
-function Section({ title, link, onLink, children, wide = false }: { title: string; link: string; onLink(): void; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className="g99-home-card" data-wide={wide ? "" : undefined} aria-label={title}>
+    <section className="g99-home-card" aria-labelledby="g99-bots-head">
       <div className="g99-home-card-head">
-        <h2>{title}</h2>
-        <button type="button" className="g99-link" onClick={onLink}>{link}</button>
+        <h2 id="g99-bots-head">Your bots</h2>
+        {bots.length > 0 && <button type="button" className="g99-link" onClick={onAll}>See all bots</button>}
       </div>
-      {children}
+      {bots.length === 0 ? (
+        <div className="g99-home-empty-state">
+          <p>No bots yet. Bots do the work: add one, then ask it for something.</p>
+          <button type="button" className="g99-button" onClick={onAll}>Go to Bots</button>
+        </div>
+      ) : (
+        <ul className="g99-home-team">
+          {ordered.slice(0, BOTS_SHOWN).map(({ bot, status }) => (
+            <li key={bot.id}>
+              <button type="button" className="g99-home-member" onClick={() => onOpen(bot)}>
+                <RobotFace bot={faces.find((face) => face.id === bot.id)!} size={44} />
+                <span className="g99-home-member-name">{bot.name}</span>
+                <span className="g99-home-member-line" title={status.sentence}><span className="g99-dot" data-tone={status.kind} aria-hidden="true" />{status.sentence}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-type NeedsItem = { kind: "ask"; row: InboxRow } | ({ kind: "automation" } & StuckAutomation);
-
-function teamLine(bot: Bot, instances: Parameters<typeof lastLine>[2]): { tone: string; text: string } {
-  if (bot.activity === "waiting-on-you") return { tone: "warning", text: "Needs you" };
-  if (bot.busy || bot.activity === "working") return { tone: "success", text: "Working" };
-  if (bot.activity === "dead" || bot.activity === "no-signal") return { tone: "warning", text: "Not responding" };
-  if (bot.unread) return { tone: "success", text: "New reply" };
-  return { tone: "success", text: lastLine(bot, visibleMessages(bot), instances, false) || "Ready" };
-}
-
-const lastActive = (bot: Bot): number => Math.max(0, ...(bot.tasks ?? []).filter((task) => (task.updatedAt ?? 0) > task.createdAt).map((task) => threadRecency(task)));
-
 export function Growth99Home() {
   useLeaveOnNavigation(closeHome);
+  useInboxOpensHome();
   const dispatch = useStoreDispatch();
   const showThreads = useShowThreads();
-  const jump = useInboxJump();
-  const actions = useAllAutomationActions();
-  const name = useSessionProfileName();
-  const spend = useMonthSpend();
+  const name = useFirstName();
+  const needs = useNeedsYou();
   const view = useInboxView();
-  const team = useTeamPeople();
+  const focus = useHomeFocus();
+  const now = useSharedClock(60_000);
   const allBots = useStoreSelector((state) => state.bots);
   const bots = useMemo(() => allBots.filter((bot) => !bot.hidden), [allBots]);
-  const instances = useStoreSelector((state) => state.instances);
   const faces = useMemo(() => botFaces(bots), [bots]);
-  const stuck = useStuckAutomations();
-  const asks = (view?.rows ?? []).filter((row) => row.tab === "needs-you").sort((a, b) => b.at - a.at);
-  const needs: NeedsItem[] = [...asks.map((row) => ({ kind: "ask" as const, row })), ...stuck.map(({ automation, status }) => ({ kind: "automation" as const, automation, status }))];
-  const waiting = forYouCount(view) + inboxFixes(team?.needsYou, view).length + stuck.length;
-  const unread = (view?.rows ?? []).filter((row) => row.unread).length;
-
-  const recent = useMemo(() => bots.flatMap((bot) => (bot.tasks ?? [])
-    .filter((task) => !task.archivedAt && !task.routineRunId && (task.updatedAt ?? 0) > task.createdAt)
-    .map((task): AttentionThread => ({ kind: "bot", botId: bot.id, botName: bot.name, task: { ...task, queued: false } })))
-    .sort((a, b) => threadRecency(b.task) - threadRecency(a.task)).slice(0, RECENT_SHOWN), [bots]);
-  const busiest = useMemo(() => bots.map((bot) => ({ bot, at: lastActive(bot) })).sort((a, b) => b.at - a.at).slice(0, TEAM_SHOWN).map(({ bot }) => bot), [bots]);
-  const chief = bots.find((bot) => bot.chiefOfStaff) ?? bots[0];
-  const faceOf = (id: string): BotFace | undefined => faces.find((face) => face.id === id);
-
-  const go = (run: () => void) => { closeHome(); run(); };
-  const toInbox = () => go(() => openInbox());
-  const toAutomations = () => go(() => dispatch({ type: "showRoutines" }));
-
-  const summary = [
-    `${plural(bots.length, "bot is", "bots are")} on your team.`,
-    stuck.length ? `${plural(stuck.length, "automation is", "automations are")} waiting on you.` : waiting ? `${plural(waiting, "thing is", "things are")} waiting on you.` : "Nothing is waiting on you.",
-  ].join(" ");
+  const [heldFocus, setHeldFocus] = useState<string | null>(focus);
+  useEffect(() => { if (focus) setHeldFocus(focus); }, [focus]);
+  const focused = useCallback(() => clearHomeFocus(), []);
+  const leave = useCallback(() => closeHome(), []);
 
   return createPortal(
     <div className="g99-home-layer">
       <main className="g99-home" aria-label="Home">
         <div className="g99-home-scroll">
           <div className="g99-home-body">
-            <div className="g99-home-hello">
-              {chief && <span className="g99-float"><Face bot={faces.find((face) => face.id === chief.id)!} size={68} /></span>}
+            <header className="g99-home-hello">
               <div>
-                <h1>{name ? `Welcome back, ${name}` : "Welcome back"}</h1>
-                <p>{summary}</p>
+                <h1>{greetingLine(new Date(now), name)}</h1>
+                {!needs.loading && needs.total > 0 && <p>{thingsNeedYou(needs.total)}</p>}
               </div>
-            </div>
-            <QuickAsk />
-            <div className="g99-home-stats">
-              <Stat icon={ICONS.alert} tone="warning" label="Needs you" value={String(waiting)}
-                line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped finishing` : waiting ? "waiting on your answer" : "all caught up"} onClick={toInbox} />
-              <Stat icon={ICONS.inbox} tone="accent" label="Inbox" value={String(unread)} line="new updates from your bots" onClick={toInbox} />
-              <Stat icon={ICONS.bots} tone="success" label="Bots" value={String(bots.length)} line="across your departments" onClick={() => go(() => dispatch({ type: "showTeamMap" }))} />
-              {spend && <Stat icon={ICONS.spend} tone="purple" label="Spend · 30 days" value={formatUsd(spend.usd) || "$0"} line={plural(spend.turns, "turn", "turns")}
-                onClick={() => go(() => dispatch({ type: "toggleAppSettings", open: true, section: "usage" }))} />}
-            </div>
-            <div className="g99-home-pair">
-              <Section title="Needs you" link="See all" onLink={needs.some((item) => item.kind === "ask") ? toInbox : toAutomations}>
-                {needs.length === 0 && <p className="g99-home-empty">Nothing is waiting on you.</p>}
-                {needs.slice(0, NEEDS_SHOWN).map((item) => item.kind === "ask" ? (
-                  <div key={item.row.id} className="g99-home-row">
-                    {item.row.from.botId && faceOf(item.row.from.botId) ? <Face bot={faceOf(item.row.from.botId)!} size={36} /> : <NoFace />}
-                    <div className="g99-home-row-text">
-                      <span className="g99-home-row-title">{senderLabel(item.row)}</span>
-                      <span className="g99-home-row-warn">{reasonOf(item.row)}</span>
-                    </div>
-                    <button type="button" className="g99-button-warn" onClick={() => go(() => openInbox({ reading: item.row.id }))}>Answer</button>
-                  </div>
-                ) : (
-                  <StuckAutomationRow key={`${item.automation.kind}:${item.automation.id}`} item={item} face={faceOf(item.automation.botId)} actions={actions} />
-                ))}
-              </Section>
-              <Section title="Recent conversations" link="All bots" onLink={() => go(() => dispatch({ type: "showChat" }))}>
-                {recent.length === 0 && <p className="g99-home-empty">No conversations yet.</p>}
-                {recent.map((entry) => entry.kind === "bot" && (
-                  <button key={entry.task.threadId} type="button" className="g99-home-row g99-home-recent" onClick={() => go(() => jump(entry))}>
-                    {faceOf(entry.botId) ? <Face bot={faceOf(entry.botId)!} size={32} /> : <NoFace />}
-                    <span className="g99-home-recent-title">{localizedTaskTitle(entry.task.title)}</span>
-                    <span className="g99-home-recent-bot">{entry.botName}</span>
-                  </button>
-                ))}
-              </Section>
-            </div>
-            <Section title="Your team" link="Open team map" onLink={() => go(() => dispatch({ type: "showTeamMap" }))} wide>
-              <div className="g99-home-team">
-                {busiest.map((bot) => {
-                  const line = teamLine(bot, instances);
-                  return (
-                    <button key={bot.id} type="button" className="g99-home-member" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
-                      <Face bot={faceOf(bot.id)!} size={44} />
-                      <span className="g99-home-member-name">{bot.name}</span>
-                      <span className="g99-home-member-line"><span className="g99-dot" data-tone={line.tone} aria-hidden="true" />{line.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Section>
+            </header>
+            <NeedsYouSection needs={needs} view={view} faces={faces} focus={focus} onFocused={focused} leave={leave} />
+            <YourBots bots={bots} onOpen={(bot) => { closeHome(); openBot(dispatch, bot, showThreads); }} onAll={() => { closeHome(); dispatch({ type: "showChat" }); }} />
+            <UpdatesSection view={view} faces={faces} focus={heldFocus} leave={leave} />
           </div>
         </div>
       </main>

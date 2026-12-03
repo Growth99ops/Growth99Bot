@@ -5,10 +5,11 @@ import type { CalendarCall } from "@/lib/calendar-calls";
 import type { Routine, RoutineSchedule } from "@/lib/routines";
 import { addDays, atLocalTime, packCalendarCollisions, startOfDay } from "@/lib/routine-calendar";
 import { nextCronRuns } from "../../../../shared/routine-schedule";
+import { dailyInstants, serverMinute } from "./zone";
 
 export const HOUR_PX = 38;
 const MINUTE = 60_000;
-const BLOCK_PX = 40;
+const BLOCK_PX = 22;
 const GROUP_ROW_PX = 24;
 const CRON_PER_DAY = 24;
 
@@ -31,11 +32,11 @@ const minutesOf = (time: string) => {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 };
 
-function insideWindow(schedule: Interval, at: number): boolean {
-  if (schedule.weekdays?.length && !schedule.weekdays.includes(new Date(at).getDay())) return false;
-  if (!schedule.window) return true;
+function insideWindow(schedule: Interval, at: number, serverZone: string | null): boolean {
   const date = new Date(at);
-  const minute = date.getHours() * 60 + date.getMinutes();
+  const { minute, weekday } = serverZone ? serverMinute(at, serverZone) : { minute: date.getHours() * 60 + date.getMinutes(), weekday: date.getDay() };
+  if (schedule.weekdays?.length && !schedule.weekdays.includes(weekday)) return false;
+  if (!schedule.window) return true;
   const start = minutesOf(schedule.window.start), end = minutesOf(schedule.window.end);
   return start <= end ? minute >= start && minute <= end : minute >= start || minute <= end;
 }
@@ -50,11 +51,12 @@ export function isFrequent(schedule: RoutineSchedule): boolean {
   return false;
 }
 
-function occurrencesOf(routine: Routine, from: number, to: number): number[] {
+function occurrencesOf(routine: Routine, from: number, to: number, serverZone: string | null): number[] {
   const schedule = routine.schedule;
   if (schedule.type === "once") return schedule.at >= from && schedule.at < to ? [schedule.at] : [];
   if (schedule.type === "limit_reset") return routine.nextRunAt != null && routine.nextRunAt >= from && routine.nextRunAt < to ? [routine.nextRunAt] : [];
   if (schedule.type === "daily") {
+    if (serverZone) return dailyInstants(schedule.time, schedule.weekdays, from, to, serverZone);
     const out: number[] = [];
     for (let day = startOfDay(from); day < to; day = addDays(day, 1)) {
       if (schedule.weekdays.includes(new Date(day).getDay())) out.push(atLocalTime(day, schedule.time));
@@ -66,7 +68,7 @@ function occurrencesOf(routine: Routine, from: number, to: number): number[] {
     const end = Math.min(to, schedule.endsAt ?? Infinity);
     const out: number[] = [];
     for (let at = schedule.anchorAt + Math.ceil((from - schedule.anchorAt) / step) * step; at < end; at += step) {
-      if (insideWindow(schedule, at)) out.push(at);
+      if (insideWindow(schedule, at, serverZone)) out.push(at);
     }
     return out;
   }
@@ -81,10 +83,12 @@ function occurrencesOf(routine: Routine, from: number, to: number): number[] {
   return out;
 }
 
-export function occurrences(routines: readonly Routine[], from: number, to: number): Occurrence[] {
+/** Each enabled schedule's times in [from, to). Its daily times and windows are on the server's clock (`serverZone`; null:
+ * the viewer's own). */
+export function occurrences(routines: readonly Routine[], from: number, to: number, serverZone: string | null = null): Occurrence[] {
   return routines
     .filter((routine) => routine.enabled && !isFrequent(routine.schedule))
-    .flatMap((routine) => occurrencesOf(routine, from, to).map((at) => ({ routine, at })))
+    .flatMap((routine) => occurrencesOf(routine, from, to, serverZone).map((at) => ({ routine, at })))
     .sort((left, right) => left.at - right.at || left.routine.name.localeCompare(right.routine.name));
 }
 
@@ -118,8 +122,8 @@ const STOP_WORDS = new Set(["a", "an", "and", "the", "for", "of", "to", "on", "i
 /** The word that tells each schedule in a block apart: "Health, SSH, WordPress" for three "Daily …" checks. */
 export function shortNames(names: readonly string[]): string[] {
   const words = names.map((name) => name.split(/\s+/).filter(Boolean));
-  const shared = new Set(words[0]?.filter((word) => words.every((other) => other.includes(word))));
-  return words.map((list, index) => list.find((word) => !shared.has(word) && !STOP_WORDS.has(word.toLowerCase())) ?? names[index]!);
+  const inOthers = (word: string, index: number) => words.some((other, at) => at !== index && other.includes(word));
+  return words.map((list, index) => list.find((word) => !inOthers(word, index) && !STOP_WORDS.has(word.toLowerCase())) ?? names[index]!);
 }
 
 export function groupTitle(routines: readonly Routine[]): string {

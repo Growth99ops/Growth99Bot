@@ -13,7 +13,15 @@ const exactly = (value: () => string) => (text: string) => text === value();
 
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** "OpenBot 0.1.193": the version shows in About and in Advanced mode only (owner QA m-8). */
+const VERSION = /\s*\bv?\d+\.\d+\.\d+\S*$/;
+let advanced = false;
+const versioned = (text: string): boolean => !advanced && /(^|· )[^\d·]+ v?\d+\.\d+\.\d+\S*$/.test(text);
+const withoutVersion = (text: string): string => text.replace(VERSION, "");
+
 const RULES: Rule[] = [
+  { select: "[data-settings-header] > p[data-settings-scope]", when: versioned, to: withoutVersion },
+  { select: "[data-settings-rows] > [data-setting-row][role=\"group\"] div:not(:has(*))", when: (text) => versioned(text) && !text.includes("·"), to: withoutVersion },
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
@@ -29,7 +37,7 @@ const RULES: Rule[] = [
     to: () => t("settings.threadCleanup.cap.short") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.startsWith("Back to the default look. "), to: () => "Back to the default look." },
   { select: "[data-settings-block=\"members\"] .settings-card > p", when: exactly(() => t("people.inviteHint")),
-    to: () => "Admins change settings, model providers and keys. Users chat and answer approvals." },
+    to: () => "Admins change settings, AI models and keys. Users chat and answer approvals." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => / Never keeps it open /.test(text),
     to: (text) => text.replace(" Never keeps", " \u201cNever\u201d keeps").replace("computer's", "computer\u2019s") },
   { select: "[data-desktop-kind] [data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.includes(" · "),
@@ -39,6 +47,14 @@ const RULES: Rule[] = [
   { select: "[data-settings-block=\"remote-teammates\"]:has([data-settings-empty]) [data-setting-row] [data-settings-control] > .ui-button", when: exactly(() => "Add"),
     to: () => "Add a teammate" },
   { select: "[data-settings-block=\"members\"] > section > div:first-child > h3", when: (text) => text === "People", to: () => "Members" },
+  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.features.suggestedRepliesLine")),
+    to: () => "After a bot replies, suggest what you might say next. Uses your AI credit." },
+  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.features.promotionsLine")),
+    to: () => "Upgrade offers and sponsored messages. Off unless an admin turns them on." },
+  { select: "nav button[data-settings-page=\"usage\"] > span:nth-child(2) > span:first-child", when: exactly(() => t("settings.page.spending")), to: () => "Usage" },
+  { select: "[data-settings-page-open=\"usage\"] #settings-page-title", when: exactly(() => t("settings.page.spending")), to: () => "Usage" },
+  { select: "nav button[data-settings-page=\"vault\"] > span:nth-child(2) > span:first-child", when: exactly(() => t("settings.section.vault")), to: () => "Saved logins & keys" },
+  { select: "[data-settings-page-open=\"vault\"] #settings-page-title", when: exactly(() => t("settings.section.vault")), to: () => "Saved logins & keys" },
   { select: "[data-settings-block=\"activity\"] time[datetime]", when: () => true,
     to: (_text, element) => { const at = new Date(element.getAttribute("datetime") ?? ""); return Number.isNaN(at.getTime()) ? "" : DATE.format(at); } },
   { select: "[data-settings-block=\"activity\"] li button[aria-expanded]", when: startsWith(() => t("activity.changed", { paths: "" })),
@@ -46,6 +62,7 @@ const RULES: Rule[] = [
 ];
 
 function apply(root: HTMLElement): void {
+  advanced = root.hasAttribute("data-settings-advanced");
   const english = activeLocale().toLowerCase().startsWith("en");
   const wanted = new Map<HTMLElement, string>();
   for (const rule of RULES) {

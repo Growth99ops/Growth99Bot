@@ -12,6 +12,7 @@ import { limitResetWhen } from "@/lib/limit-resets";
 import { routineLineText } from "@/lib/activity-text";
 import { partlyDone } from "@/lib/routine-display";
 import type { OptionCardData } from "@/state/store";
+import { scheduleOnViewerClock } from "../../growth99/src/screens/automations/viewer-when"; // growth99: the fork's customizations (growth99/README.md)
 
 export type AutomationKind = "schedule" | "webhook" | "app";
 
@@ -136,6 +137,7 @@ const dayName = (day: number, style: "long" | "short") => new Date(2026, 0, 4 + 
 
 /** "Every weekday at 9 AM", "Every Monday at 5 PM", "Every 30 minutes", "On Monday, October 19 at 9 AM". */
 export function plainWhen(schedule: RoutineSchedule): string {
+  schedule = scheduleOnViewerClock(schedule); // growth99: a schedule's time on the viewer's clock, as its next time is
   if (schedule.type === "limit_reset") return limitResetWhen(schedule);
   if (schedule.type === "once") {
     return t("automations.when.once", { date: new Date(schedule.at).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" }), time: clock(schedule.at, true) });
