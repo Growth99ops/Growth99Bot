@@ -23,6 +23,8 @@ concurrency:
 jobs:
   e2e:
     name: install, restart, update and roll back as a rootless user service on Ubuntu 24.04
+    # growth99: tests upstream's published image (ghcr.io/milind-soni/openmausbot), not this fork's code (growth99/CUSTOMIZATIONS.md)
+    if: github.repository == 'milind-soni/OpenMausBot'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
