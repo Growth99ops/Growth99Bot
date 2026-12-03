@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { SettingRow, Switch } from "@/components/SettingsPrimitives";
 import { api } from "@/state/api";
-import { signedInAdmin } from "./me";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { setHiddenGroupChats, useHiddenGroupChats, type HiddenGroupChats } from "./sidebar/hidden-group-chats";
 
 export function GroupChatsFeatureRow() {
   const hidden = useHiddenGroupChats();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  if (!signedInAdmin()) return null;
+  const admin = useOwnerOrAdmin();
+  if (admin === false) return null;
   const on = !hidden.all;
   const save = async () => {
     setSaving(true);

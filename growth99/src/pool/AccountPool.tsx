@@ -7,7 +7,7 @@ import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
-import { signedInAdmin } from "../me";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
 
 /** Providers whose subscription terms forbid moving between sign-ins of one plan at a limit; upstream enforces it. */
@@ -68,6 +68,7 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
   const [busy, setBusy] = useState(false);
+  const admin = useOwnerOrAdmin() !== false;
   const active = instances.find((instance) => instance.instanceId === instanceId);
   const pinned = settings.pinned?.[botId] === true;
   const hidden = pinned ? [] : pooledDuplicates(instances, settings, instanceId);
@@ -91,7 +92,7 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
           <span className="min-w-0 flex-1 truncate" title={pool.map(accountLabel).join("\n")}>
             {pinned ? `One account: ${accountLabel(active)}` : `Pool of ${pool.length} accounts · ${accountLabel(active)} in use`}
           </span>
-          {signedInAdmin() && (
+          {admin && (
             <button type="button" disabled={busy} className="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-menu-hover disabled:opacity-50"
               onClick={() => void pin(!pinned)}>{pinned ? "Use the whole pool" : "Pick one account"}</button>
           )}

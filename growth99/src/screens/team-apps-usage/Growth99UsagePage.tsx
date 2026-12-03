@@ -10,7 +10,7 @@ import { useEngineLimits } from "@/lib/limit-resets";
 import { api } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
-import { signedInAdmin } from "../../me";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { AccountLimits } from "./AccountLimits";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 
@@ -240,6 +240,7 @@ export function Growth99UsagePage() {
   const [period, setPeriod] = useState<Period>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
   const allTime = period === "allTime";
+  const admin = useOwnerOrAdmin() !== false;
   const { data, failed } = useInsights(period, allTime);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
 
@@ -293,7 +294,7 @@ export function Growth99UsagePage() {
               </div>
             )}
           </> : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading usage…</p>}><SpendingDetail period={period} metric={metric} /></Suspense>}
-          <AccountLimits admin={signedInAdmin()} />
+          <AccountLimits admin={admin} />
           <LimitedBots />
         </div>
       </div>

@@ -3,13 +3,13 @@
 // (the server refuses members; the menu is hidden here). Plain English on purpose.
 import { AccountsCard, accountGroupOf, type AccountGroup } from "@/components/EngineAccounts";
 import { useStoreSelector } from "@/state/store-select";
-import { signedInAdmin } from "./me";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 
 const GROUPS: readonly AccountGroup[] = ["antigravity", "claude", "chatgpt"];
 
 export function MemberAiAccounts() {
   const instances = useStoreSelector((state) => state.instances);
-  if (signedInAdmin()) return null;
+  if (useOwnerOrAdmin() !== false) return null;
   const groups = GROUPS.map((group) => ({ group, accounts: instances.filter((instance) => accountGroupOf(instance) === group) }))
     .filter(({ accounts }) => accounts.length > 0);
   return (
