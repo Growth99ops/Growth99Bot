@@ -19,6 +19,7 @@ import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
 import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
+import { createNeedsYouRoutes, type NeedsYouDeps } from "./needs-you/routes.ts";
 import { installAutomationHealth, type HealthRoutines } from "./automation-health/index.ts";
 
 export { departmentAdminOf } from "./department-admins/hooks.ts";
@@ -54,8 +55,9 @@ export interface Growth99Deps {
   departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
   /** The saved secrets and logins, read by name only for department admins. */
   vault: DepartmentVaultDeps["vault"];
-  /** Upstream's routines, which an automation failing for a reason only the person can fix is paused through. */
-  routines(): HealthRoutines | null;
+  /** Upstream's automations and who may see what, for the one Needs you list; an automation failing for a reason only
+   * the person can fix is paused through the same routines. */
+  needsYou: Omit<NeedsYouDeps, "botName" | "routines"> & { routines(): (NonNullable<ReturnType<NeedsYouDeps["routines"]>> & HealthRoutines) | null };
 }
 
 export interface Growth99 {
@@ -92,10 +94,11 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
+  deps.routes.push(createNeedsYouRoutes(deps.routes, { ...deps.needsYou, botName: (id) => deps.store.bots.find((bot) => bot.id === id)?.name }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));
-  installAutomationHealth({ dataDir: deps.dataDir, routines: deps.routines, botModel: (id) => (deps.store.bots.find((bot) => bot.id === id) as { modelSelection?: { instanceId: string; model: string } } | undefined)?.modelSelection, log: deps.log }, deps.routes);
+  installAutomationHealth({ dataDir: deps.dataDir, routines: deps.needsYou.routines, botModel: (id) => (deps.store.bots.find((bot) => bot.id === id) as { modelSelection?: { instanceId: string; model: string } } | undefined)?.modelSelection, log: deps.log }, deps.routes);
   return { departmentAccess, close: () => departmentAccess?.close() };
 }

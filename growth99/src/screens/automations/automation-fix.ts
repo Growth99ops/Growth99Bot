@@ -133,15 +133,3 @@ export function useFixOf(): (automation: Pick<Automation, "id" | "kind" | "enabl
 export function useAutomationFix(automation: Pick<Automation, "id" | "kind" | "enabled" | "runs" | "botId">): AutomationFix | null {
   return useFixOf()(automation);
 }
-
-/** Changed (a new model, its time, switched back on) since its last failure: the failures before do not need the person;
- * it tries again at its next time. */
-export function useChangedSinceFailure(): (automation: Pick<Automation, "id" | "enabled" | "runs">) => boolean {
-  const routines = useStoreSelector((s) => s.routines);
-  return (automation) => {
-    const routine = routines.find((candidate) => candidate.id === automation.id);
-    const latest = settledRuns(automation.runs)[0];
-    if (!routine?.enabled || !latest || (latest.status !== "failed" && latest.status !== "missed")) return false;
-    return routine.updatedAt > (latest.finishedAt ?? latest.createdAt);
-  };
-}

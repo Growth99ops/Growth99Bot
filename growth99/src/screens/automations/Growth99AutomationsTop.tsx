@@ -14,9 +14,10 @@ import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { Growth99Rail } from "../../rail/Growth99Rail";
-import { useChangedSinceFailure, useFixOf } from "./automation-fix";
+import { useNeedsYou } from "../../needs-you/use-needs-you";
 import { kindPasses } from "./automation-row-model";
 import { ALL, type AutomationsKind, filterAutomations, onForgetPausedByAll, pauseAllList, setAutomationsFilter, useAutomationsFilter } from "./automations-filter";
+import { needingYou } from "./AutomationRows";
 import { useGrowth99Look } from "./look";
 import { Growth99Calendar } from "./Growth99Calendar";
 import { Icon } from "./icons";
@@ -36,8 +37,7 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
   const state = useStoreSelector((s) => ({ focus: s.routinesFocus, sections: s.sections }), sameFields), dispatch = useStoreDispatch();
   const bots = useBotsApartFromTurns();
   const filter = useAutomationsFilter();
-  const fixOf = useFixOf();
-  const changedSince = useChangedSinceFailure();
+  const flagged = needingYou(useNeedsYou().items);
   const focusBot = state.focus?.botId;
   useEffect(() => { setAutomationsFilter({ botId: focusBot ?? ALL }); }, [focusBot, state.focus]);
   useEffect(() => { if (state.focus?.routineId) setAutomationsFilter({ kind: ALL }); }, [state.focus]);
@@ -93,7 +93,7 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
           {view === "list" && (
             <div role="group" aria-label="Show" className="g99-auto-kinds">
               {kinds.map((kind) => {
-                const count = listed.filter((automation) => kindPasses(automation, kind.value, fixOf(automation), changedSince(automation))).length;
+                const count = listed.filter((automation) => kindPasses(automation, kind.value, flagged.has(automation.id))).length;
                 return (
                   <button key={kind.value} type="button" aria-pressed={filter.kind === kind.value} data-kind={kind.value} onClick={() => setAutomationsFilter({ kind: kind.value })}>
                     {kind.label}

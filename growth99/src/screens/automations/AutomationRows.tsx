@@ -11,10 +11,11 @@ import { Switch } from "@/components/SettingsPrimitives";
 import { automationStatus, doesPhrase, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
 import { isCountedSkip, isRoutineProblemRun } from "@/lib/routines";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
-import { fixStateLabel, useChangedSinceFailure, useFixOf, type AutomationFix } from "./automation-fix";
+import { useNeedsYou, type NeedsYouItem } from "../../needs-you/use-needs-you";
+import { fixStateLabel, useFixOf, type AutomationFix } from "./automation-fix";
 import { useServerZone } from "./automation-health";
 import { AutomationFixButton } from "./AutomationFixButton";
-import { type AutomationsSort, kindPasses, needsAttention, lastRunOf, nextRunText, SORT_LABEL, sortAutomations, whenText } from "./automation-row-model";
+import { type AutomationsSort, kindPasses, lastRunOf, nextRunText, SORT_LABEL, sortAutomations, whenText } from "./automation-row-model";
 import { type AutomationsKind, filterAutomations, forgetPausedByAll, setAutomationsFilter, useAutomationsFilter } from "./automations-filter";
 import { Icon, type IconName } from "./icons";
 import { useGrowth99Look } from "./look";
@@ -22,6 +23,10 @@ import { MenuSelect } from "./MenuSelect";
 import { zoneLabel } from "./zone";
 
 export { useGrowth99Look } from "./look";
+
+/** The automations the one Needs you list names. */
+export const needingYou = (items: readonly NeedsYouItem[]): ReadonlySet<string> =>
+  new Set(items.flatMap((item) => item.kind === "fix" && item.automationId ? [item.automationId] : []));
 
 const SORT_KEY = "growth99.automations.sort";
 const SORTS = Object.keys(SORT_LABEL) as AutomationsSort[];
@@ -75,13 +80,14 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
   const bots = useBotsApartFromTurns();
   const filter = useAutomationsFilter();
   const fixOf = useFixOf();
-  const changedSince = useChangedSinceFailure();
+  const needsYou = useNeedsYou();
   const serverZone = useServerZone();
   const [sort, setSort] = useState(savedSort);
+  const flagged = needingYou(needsYou.items);
   if (!growth99 || automations.length === 0) return null;
   const inScope = filterAutomations(automations, bots, filter);
-  const listed = sortAutomations(inScope.filter((automation) => kindPasses(automation, filter.kind, fixOf(automation), changedSince(automation))), sort, fixOf);
-  const needYou = inScope.filter((automation) => needsAttention(automation, fixOf(automation), changedSince(automation))).length;
+  const listed = sortAutomations(inScope.filter((automation) => kindPasses(automation, filter.kind, flagged.has(automation.id))), sort, fixOf);
+  const needYou = inScope.filter((automation) => flagged.has(automation.id)).length;
   const pickSort = (next: string) => {
     setSort(next as AutomationsSort);
     try { localStorage.setItem(SORT_KEY, next); } catch { /* a private window keeps the choice for this visit only */ }
@@ -124,7 +130,7 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
         ) : (
           <ul aria-label="Automations" className="g99-auto-list">
             {listed.map((automation) => (
-              <AutomationRow key={automation.id} automation={automation} actions={actions} open={openId === automation.id} fix={fixOf(automation)} changedSinceFailure={changedSince(automation)} serverZone={serverZone}
+              <AutomationRow key={automation.id} automation={automation} actions={actions} open={openId === automation.id} fix={fixOf(automation)} serverZone={serverZone}
                 onOpen={() => onOpen(automation.id)} onEdit={() => onEdit(automation)}
                 onSwitch={() => { onSwitched(automation.id); forgetPausedByAll(automation.id); void actions.toggle(automation); }} />
             ))}
@@ -135,12 +141,11 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
   );
 }
 
-function AutomationRow({ automation, actions, open, fix, changedSinceFailure, serverZone, onOpen, onEdit, onSwitch }: {
+function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onEdit, onSwitch }: {
   automation: Automation;
   actions: AutomationActions;
   open: boolean;
   fix: AutomationFix | null;
-  changedSinceFailure: boolean;
   serverZone: string | null;
   onOpen: () => void;
   onEdit: () => void;
@@ -156,10 +161,9 @@ function AutomationRow({ automation, actions, open, fix, changedSinceFailure, se
   const problemLine = problem && runLine(problem);
   const switchBusy = actions.busy === `toggle:${automation.id}` || actions.busy === SET_ALL_BUSY;
   const error = actions.error && actions.errorFor?.endsWith(`:${automation.id}`) ? actions.error : "";
-  const retrying = !fix && status.state === "needs-you" && status.fix === "run" && changedSinceFailure;
-  const needsYou = status.state === "needs-you" && !fix && !retrying;
+  const needsYou = status.state === "needs-you" && !fix;
   const passing = needsYou && status.fix === "run";
-  const alert = fix || retrying || needsYou || (problemLine && !retrying) || automation.noStartStreak || error;
+  const alert = fix || needsYou || problemLine || automation.noStartStreak || error;
 
   return (
     <li className="g99-auto-row" data-g99-automation={automation.id} data-state={fix && !fix.fixed ? "needs-fix" : status.state} data-kind={automation.kind} aria-current={open ? "true" : undefined}>
@@ -196,14 +200,13 @@ function AutomationRow({ automation, actions, open, fix, changedSinceFailure, se
         <Icon name="more" size={19} />
       </button>
       {alert && (
-        <div className="g99-auto-alert" data-tone={fix ? (fix.fixed ? "neutral" : "warning") : retrying ? "neutral" : needsYou || automation.noStartStreak ? "warning" : "danger"}>
+        <div className="g99-auto-alert" data-tone={fix ? (fix.fixed ? "neutral" : "warning") : needsYou || automation.noStartStreak ? "warning" : "danger"}>
           <Icon name="warning" size={15} />
           <span className="g99-auto-alert-text">
             {fix && <><strong data-g99-fix-state={fix.fixed ? "ready" : "needs-fix"}>{fixStateLabel(fix)}</strong><span>{fix.fixed ? "Fixed. Turn it back on when you’re ready." : fix.reason}</span></>}
             {needsYou && <strong>{statusHeadline(automation, status)}</strong>}
             {passing && <span>It tries again at its next time.</span>}
-            {retrying && <><strong>Changed since it last failed</strong><span>It tries again at its next time.</span></>}
-            {!fix && !retrying && problemLine && <span>{problemLine.when} · {problemLine.text}</span>}
+            {!fix && problemLine && <span>{problemLine.when} · {problemLine.text}</span>}
             {!!automation.noStartStreak && <span>{`Its computer didn’t start the last ${automation.noStartStreak} times`}</span>}
             {error && <span role="alert" className="g99-auto-error">{error}</span>}
             {fix?.error && <details className="g99-auto-full-error"><summary>See full error</summary><span>{fix.error}</span></details>}

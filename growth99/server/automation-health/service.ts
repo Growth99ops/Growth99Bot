@@ -35,6 +35,7 @@ export interface HealthRun {
 
 export interface HealthRoutine {
   id: string;
+  name?: string;
   enabled: boolean;
   botId: string;
   modelSelection?: ModelRef;

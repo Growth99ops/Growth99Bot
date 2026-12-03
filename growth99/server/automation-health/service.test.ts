@@ -76,3 +76,13 @@ describe("automation health", () => {
     expect(fixture(routines).health.paused()).toEqual([]);
   });
 });
+
+describe("automations paused for a fix in Needs you", () => {
+  it("lists each once, under the failed-automation id, for people who may see its bot", async () => {
+    const { pausedItems } = await import("./index.ts");
+    const record = { routineId: "a", runId: "r", kind: "credit" as const, reason: "Its AI is out of credit", error: "", at: 5 };
+    const routines = [{ id: "a", name: "Weekly cost report", enabled: false, botId: "b1" }];
+    expect(pausedItems([record], routines, () => true)).toEqual([{ id: "fix:a", kind: "fix", automationId: "a", botId: "b1", title: "Weekly cost report is paused until it’s fixed", detail: "Its AI is out of credit", at: 5 }]);
+    expect(pausedItems([record], routines, () => false)).toEqual([]);
+  });
+});

@@ -28,8 +28,7 @@ describe("automation row", () => {
   });
 
   it("sorts automations into the list's tabs", () => {
-    const failing = automation({ runs: [run("failed"), run("failed")] });
-    expect(kindPasses(failing, "attention")).toBe(true);
+    expect(kindPasses(automation(), "attention", true)).toBe(true);
     expect(kindPasses(automation(), "attention")).toBe(false);
     expect(kindPasses(automation({ kind: "app" }), "triggered")).toBe(true);
     expect(kindPasses(automation({ kind: "webhook" }), "scheduled")).toBe(false);

@@ -11,11 +11,13 @@ import { api } from "@/state/api";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { forgetFixOpened, markFixOpened, type AutomationFix, type ModelRef } from "./automation-fix";
 
-export function AutomationFixButton({ automation, fix, actions, className = "g99-auto-fix-button" }: {
+export function AutomationFixButton({ automation, fix, actions, className = "g99-auto-fix-button", onLeave }: {
   automation: Automation;
   fix: AutomationFix;
   actions: AutomationActions;
   className?: string;
+  /** Called before the fix opens another page (Settings), so that page is not covered. */
+  onLeave?: () => void;
 }) {
   const dispatch = useStoreDispatch();
   const [picking, setPicking] = useState(false);
@@ -24,6 +26,7 @@ export function AutomationFixButton({ automation, fix, actions, className = "g99
     if (fix.action === "pick-model") return setPicking(true);
     if (fix.action === "resume") { forgetFixOpened(automation.id); void actions.toggle(automation); return; }
     markFixOpened(automation.id);
+    onLeave?.();
     dispatch({ type: "toggleAppSettings", open: true, section: fix.action === "sign-in" ? "ai" : "usage" });
   };
   return (

@@ -1,7 +1,7 @@
 // Growth99 customization: what one row of the Automations list says, in plain words: when it happens (in the viewer's
 // time zone), when it happens next, how it went last time, which list tab it belongs to, and the list's sort orders.
 import { appStatusParts, appWhen, skippedToday } from "@/lib/app-automations";
-import { automationStatus, capital, clock, lastWhen, latestRun, nextWhen, orderAutomations, plainWhen, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
+import { capital, clock, lastWhen, latestRun, nextWhen, orderAutomations, plainWhen, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
 import { partlyDone } from "@/lib/routine-display";
 import type { RoutineRun } from "@/lib/routines";
 import type { AutomationFix } from "./automation-fix";
@@ -70,18 +70,11 @@ export function lastRunOf(automation: Automation, now = Date.now()): LastRun {
   return result("danger", "Failed");
 }
 
-/** Needs the person now: a fix only they can make, or upstream's "Needs you" (a question, a failure streak). One test for
- * the banner, the Needs you tab and its count. */
-export function needsAttention(automation: Automation, fix: AutomationFix | null = null, changedSinceFailure = false): boolean {
-  if (fix !== null) return !fix.fixed;
-  const status = automationStatus(automation);
-  return status.state === "needs-you" && !(changedSinceFailure && status.fix === "run");
-}
-
-export function kindPasses(automation: Automation, kind: AutomationsKind, fix: AutomationFix | null = null, changedSinceFailure = false): boolean {
+/** In the one Needs you list (`useNeedsYou`), which Home, the rail and this page all count from. */
+export function kindPasses(automation: Automation, kind: AutomationsKind, needsYou = false): boolean {
   if (kind === "scheduled") return automation.kind === "schedule";
   if (kind === "triggered") return automation.kind !== "schedule";
-  if (kind === "attention") return needsAttention(automation, fix, changedSinceFailure);
+  if (kind === "attention") return needsYou;
   return true;
 }
 

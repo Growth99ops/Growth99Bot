@@ -1,7 +1,9 @@
 // Growth99 customization: the automation-health feature as installGrowth99 registers it.
 import type { RouteHandler } from "../../../server/routes/pass.ts";
+import type { NeedsYouItem } from "../../shared/needs-you.ts";
+import { addNeedsYouSource } from "../needs-you/routes.ts";
 import { createAutomationHealthRoutes } from "./routes.ts";
-import { createAutomationHealth, type AutoPause, type AutomationHealthDeps, type HealthRun } from "./service.ts";
+import { createAutomationHealth, type AutoPause, type AutomationHealthDeps, type HealthRoutine, type HealthRun } from "./service.ts";
 
 export type { AutoPause, HealthRoutines } from "./service.ts";
 
@@ -17,7 +19,20 @@ export function automationsNeedingFix(): AutoPause[] {
   return installed?.paused() ?? [];
 }
 
+/** One Needs you item per automation paused until fixed, under the same id the failed-automation items use, so an
+ * automation is listed once. */
+export function pausedItems(paused: readonly AutoPause[], routines: readonly HealthRoutine[], visible: (botId: string) => boolean): NeedsYouItem[] {
+  return paused.flatMap((record) => {
+    const routine = routines.find((candidate) => candidate.id === record.routineId);
+    if (!routine || !visible(routine.botId)) return [];
+    return [{ id: `fix:${routine.id}`, kind: "fix" as const, automationId: routine.id, botId: routine.botId,
+      title: `${routine.name?.trim() || "An automation"} is paused until it’s fixed`, detail: record.reason, at: record.at }];
+  });
+}
+
 export function installAutomationHealth(deps: AutomationHealthDeps, routes: RouteHandler[]): void {
-  installed = createAutomationHealth(deps);
-  routes.push(createAutomationHealthRoutes(installed));
+  const health = createAutomationHealth(deps);
+  installed = health;
+  routes.push(createAutomationHealthRoutes(health));
+  addNeedsYouSource((visible) => pausedItems(health.paused(), deps.routines()?.listRoutines() ?? [], visible));
 }
