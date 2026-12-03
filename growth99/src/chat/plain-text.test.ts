@@ -10,14 +10,19 @@ describe("displayText", () => {
     expect(displayText('See <attached-file path="/x/y/notes.txt">body</attached-file> now')).toBe("See Attached file: notes.txt now");
   });
 
-  it("turns server paths into file names", () => {
-    expect(displayText("Saved to /data/.openmausbot/task-workspaces/b1/t1/out.csv today")).toBe("Saved to out.csv today");
-    expect(displayText("in ~/.openmausbot/bots/x/SOUL.md")).not.toContain("/");
+  it("names a bare server path after its file, still linking to it", () => {
+    expect(displayText("Saved to /data/.openmausbot/task-workspaces/b1/t1/out.csv today")).toBe("Saved to [out.csv](/data/.openmausbot/task-workspaces/b1/t1/out.csv) today");
+    expect(plainText("Saved to /data/.openmausbot/task-workspaces/b1/t1/out.csv today")).toBe("Saved to out.csv today");
+  });
+
+  it("leaves links as written, so file links open the real path", () => {
+    const link = "Report: [Q3 report.csv](/Users/maus/.openmausbot/workspaces/finance/Q3%20report.csv) and [SOUL.md](/x/SOUL.md)";
+    expect(displayText(link)).toBe(link);
   });
 
   it("shortens long hashes and names SOUL.md plainly", () => {
     expect(displayText(`commit ${HASH}`)).toBe("commit aaaaaaa…");
-    expect(displayText("I updated SOUL.md and NOTES.md")).toBe("I updated its instructions and NOTES");
+    expect(displayText("I updated SOUL.md and NOTES.md")).toBe("I updated its instructions and NOTES.md");
   });
 
   it("keeps a disclosure's summary and drops its tags", () => {
@@ -38,7 +43,7 @@ describe("displayText", () => {
 describe("plainText", () => {
   it("has none of the marks the main views must not show", () => {
     const text = plainText(`## Done\n**66 blocked** in <details><summary>x</summary></details> /data/.openmausbot/a/b.md ${HASH} SOUL.md`);
-    for (const mark of ["<", "**", "/data/", HASH, ".md", "##"]) expect(text).not.toContain(mark);
+    for (const mark of ["<", "**", "/data/", HASH, "SOUL.md", "##"]) expect(text).not.toContain(mark);
   });
 });
 

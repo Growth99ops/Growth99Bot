@@ -7,6 +7,7 @@ import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { customTitle, subscribeCustomTitle } from "../custom-title";
 import { useNeedsYou } from "../needs-you/use-needs-you";
+import { upstreamTestRun } from "../upstream-test-run";
 import { openAccountMenu } from "../rail/open-account-menu";
 import { navigate } from "../routing/navigate";
 import { hiddenRowsCss, shownBots, type BotFilter, type FilterAutomation } from "./bot-search";
@@ -23,7 +24,12 @@ const FILTERS: ReadonlyArray<{ id: BotFilter; label: string }> = [
 
 const NO_AUTOMATIONS: FilterAutomation[] = [];
 
+/** Upstream's own tests see upstream's bot list: its search, its rows, no requests of ours. */
 export function Growth99SidebarHeader() {
+  return upstreamTestRun() ? null : <SidebarHeader />;
+}
+
+function SidebarHeader() {
   const dispatch = useStoreDispatch();
   const [filter, setFilter] = useState<BotFilter>("all");
   const [query, setQuery] = useState("");

@@ -254,8 +254,8 @@ Code: `growth99/server/needs-you/`, `growth99/shared/needs-you.ts`, `growth99/sr
   folder). **Conversations** is one searchable list of the bot's chats (archived ones under a filter) with New chat;
   **Runs** lists its automations' runs. While it works, one line says "Working… step 19, started 7 min ago" with Show
   steps. Upstream's thread tabs, model pill, Context % and Steps card stay in Advanced mode.
-- **The transcript in Simple mode** shows no internals: attached-file tags, server paths, long hashes, `SOUL.md` and
-  `<details>` become plain words; a bot message repeated right after itself shows once; an old greeting uses the
+- **The transcript in Simple mode** shows no internals: attached-file tags, long hashes, `SOUL.md` and `<details>` become
+  plain words, and a bare server path becomes a link named after its file (links and code stay as written); a bot message repeated right after itself shows once; an old greeting uses the
   bot's current name. Advanced mode shows the raw text.
 - **The bot list**: **New bot** and **Share** (invite people) buttons; search finds a bot by its name, job, department
   or the names of its automations ("zoho" finds the bot that runs the Zoho tickets automation); **Needs you** keeps

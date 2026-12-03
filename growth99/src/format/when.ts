@@ -35,7 +35,7 @@ export function formatWhen(at: number, options: WhenOptions = {}): string {
 
 /** A chat's day line in English ("Yesterday, 2:11 AM"); other languages keep upstream's own words. `today` is the
  * local day number upstream's transcript passes (days since 1970-01-01). */
-export function chatDayStamp(at: number, today: number, upstream: () => string, language = globalThis.document?.documentElement.lang ?? "en"): string {
+export function chatDayStamp(at: number, today: number, upstream: () => string, language = globalThis.document?.documentElement?.lang ?? "en"): string {
   if (!/^en\b/i.test(language || "en")) return upstream();
   const day = new Date(today * DAY);
   return formatWhen(at, { now: new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 12).getTime() });

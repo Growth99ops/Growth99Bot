@@ -1,6 +1,6 @@
 // Growth99 customization: what the main chat and its previews show instead of internals (owner QA M-2, M-8, M-16):
-// attached-file tags as the file's name, server paths as file names, long hashes shortened, `SOUL.md` as "its
-// instructions", HTML disclosure tags as plain text, and consecutive repeats of one bot message dropped. Advanced mode
+// attached-file tags as the file's name, bare server paths as links named after the file, long hashes shortened, `SOUL.md`
+// as "its instructions", HTML disclosure tags as plain text, and consecutive repeats of one bot message dropped. Advanced mode
 // and Details keep the raw text.
 import type { Message } from "@/state/store";
 
@@ -10,16 +10,17 @@ const HASH = /\b[0-9a-f]{40}(?:[0-9a-f]{24})?\b/gi;
 const DETAILS = /<\/?details\b[^>]*>/gi;
 const SUMMARY = /<summary\b[^>]*>([\s\S]*?)<\/summary>/gi;
 const SOUL = /\bSOUL\.md\b/g;
-const MD_FILE = /(?<![\w/.-])([A-Za-z0-9][\w-]*)\.md\b/g;
 
 const baseName = (path: string) => path.replace(/[/\\]+$/, "").split(/[/\\]/).pop() || path;
 
-const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]+`)/;
+/** Code, markdown links and autolinks: their text and targets are left exactly as written, so file links keep working. */
+const KEPT = /(```[\s\S]*?(?:```|$)|`[^`\n]+`|!?\[[^\]\n]*\]\([^)\n]*\)|<(?:https?|file):[^>\s]+>)/;
 
-/** The text as the main chat draws it: markdown and code are kept, internals elsewhere become plain words. */
+/** The text as the main chat draws it: markdown, code and links are kept, internals elsewhere become plain words. A
+ * bare server path becomes a link named after its file, so it still opens. */
 export function displayText(text: string): string {
   if (!text) return text;
-  return text.split(CODE).map((part, index) => (index % 2 ? part : displayProse(part))).join("");
+  return text.split(KEPT).map((part, index) => (index % 2 ? part : displayProse(part))).join("");
 }
 
 function displayProse(text: string): string {
@@ -30,9 +31,9 @@ function displayProse(text: string): string {
       .replace(SUMMARY, (_whole, summary: string) => `**${summary.trim()}**\n`)
       .replace(DETAILS, "\n");
   }
-  if (out.includes(".openmausbot/")) out = out.replace(DATA_PATH, (path) => baseName(path));
+  if (out.includes(".openmausbot/")) out = out.replace(DATA_PATH, (path) => `[${baseName(path).replace(/[[\]]/g, "")}](${path})`);
   out = out.replace(HASH, (hash) => `${hash.slice(0, 7)}…`);
-  out = out.replace(SOUL, "its instructions").replace(MD_FILE, "$1");
+  out = out.replace(SOUL, "its instructions");
   return out;
 }
 
