@@ -7,6 +7,7 @@ import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
 
 /** Providers whose subscription terms forbid moving between sign-ins of one plan at a limit; upstream enforces it. */
@@ -61,20 +62,40 @@ export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceIn
 }
 
 /** In the chat's model menu, a pooled provider shows once: "Pool of 4 accounts · ted@… in use" above the account the
- * thread is on (or the provider's first account), with its other accounts' groups hidden. The server moves between them. */
-export function PoolMenuLine({ instanceId }: { instanceId: string }) {
+ * thread is on (or the provider's first account), with its other accounts' groups hidden; the server moves between
+ * them. "Pick one account" lists every account and keeps the bot on the one picked, until "Use the whole pool". */
+export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId: string }) {
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
+  const [busy, setBusy] = useState(false);
+  const admin = useOwnerOrAdmin() !== false;
   const active = instances.find((instance) => instance.instanceId === instanceId);
-  const hidden = pooledDuplicates(instances, settings, instanceId);
+  const pinned = settings.pinned?.[botId] === true;
+  const hidden = pinned ? [] : pooledDuplicates(instances, settings, instanceId);
   const pool = active && poolOn(settings, active.driverKind) ? instances.filter((instance) => instance.driverKind === active.driverKind) : [];
   const css = hidden.length ? `${hidden.map((id) => `[data-simple-provider="${id.replace(/["\\]/g, "")}"]`).join(",\n")} { display: none !important; }` : "";
+  const pin = async (next: boolean) => {
+    setBusy(true);
+    try {
+      setAccountPool(await api<PoolSettings>(POOL_PATH, { method: "PUT", body: JSON.stringify({ pin: { botId, pinned: next } }) }));
+    } catch {
+      // members cannot change it; the line keeps saying what the bot uses
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       {css && <style data-growth99="pool-menu">{css}</style>}
       {active && pool.length > 1 && (
-        <div data-growth99="pool-line" className="truncate px-3 pb-1 pt-2 text-[12px] text-ink-secondary" title={pool.map(accountLabel).join("\n")}>
-          Pool of {pool.length} accounts · {accountLabel(active)} in use
+        <div data-growth99="pool-line" className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px] text-ink-secondary">
+          <span className="min-w-0 flex-1 truncate" title={pool.map(accountLabel).join("\n")}>
+            {pinned ? `One account: ${accountLabel(active)}` : `Pool of ${pool.length} accounts · ${accountLabel(active)} in use`}
+          </span>
+          {admin && (
+            <button type="button" disabled={busy} className="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-menu-hover disabled:opacity-50"
+              onClick={() => void pin(!pinned)}>{pinned ? "Use the whole pool" : "Pick one account"}</button>
+          )}
         </div>
       )}
     </>

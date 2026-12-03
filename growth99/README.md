@@ -35,6 +35,11 @@ Admins open **Settings → People → Department access**. There they:
 - create **roles**: a name and a list of people (email addresses, or `@domain` for everyone at a domain);
 - give each **department** (sidebar section; "General" is the bots with no department) to one or more roles.
 - give a department to **people directly** (an address or `@domain`), with or without roles;
+- add people to a department as **Member** (uses its bots) or **Department admin** (also manages its people: they
+  see Department access with only their departments, and add or remove its people and admins; roles and everything else
+  stay admins');
+- choose what **members see**: **Only their departments** (a department nobody was added to is admins only, so a member
+  sees no bots until added somewhere) or **Every department not restricted** (upstream's behaviour, the default);
 - turn **department group chats** off, for every department (and "Everyone") or one department at a time. The
   all-departments switch is also in **Settings → Features → Department group chats**.
 
@@ -105,7 +110,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
   class names.
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
-  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; Help, theme, Settings, account), each opening
+  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; theme, Settings, account; no Help link to upstream), each opening
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
   - the bot list header (workspace name, search, All / Unread / Needs you filters);
   - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1
@@ -202,6 +207,21 @@ providers** (when every account of a pooled provider is limited, try other provi
   /api/growth99/account-pool` with `{ "providers": { "<driver>": bool } }` or `{ "otherProviders": bool }` (admins).
   Every app reads the settings from `/api/growth99/me`.
 - Code: `growth99/server/account-pool/pool.ts`, `growth99/src/pool/AccountPool.tsx`.
+
+### Members' own AI accounts
+
+Members open **Settings → AI** and add an account to a provider (Claude, ChatGPT, Antigravity); everyone on the server
+can then use it, and it can be pooled. Only admins remove, sign out or rename an account: the server refuses members
+(`CLIENT_ALLOW` lets them create accounts and sign in only accounts added after setup, never the built-in ones), and a
+member cannot sign in over an account that is already signed in (`growth99/server/member-accounts.ts`). Upstream's own
+rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer.
+
+### Whole pool or one account
+
+In the chat's model menu, a pooled provider shows as "Pool of 4 accounts · ted@… in use" (the bot uses the whole pool).
+Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no pool moves,
+until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT /api/growth99/account-pool` with
+`{ "pin": { "botId": "…", "pinned": true } }`.
 
 ### Model picks in chat
 

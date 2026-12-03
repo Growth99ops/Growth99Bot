@@ -42,7 +42,14 @@ export interface DepartmentAccessPolicy {
   /** The departments' default group chats the app hides: all of them (and "Everyone"), or only the named departments'.
    * Absent means every group chat shows, as upstream. */
   hiddenGroupChats?: HiddenGroupChats;
+  /** Department name → its department admins (addresses): they see its bots and manage who is in it. */
+  admins?: Record<string, string[]>;
+  /** "nobody": a department nobody was given is admins only, so members see only the departments they are in.
+   * Absent or "everyone": such a department is open to everyone, as upstream. */
+  defaultAccess?: DefaultAccess;
 }
+
+export type DefaultAccess = "everyone" | "nobody";
 
 export interface HiddenGroupChats {
   all: boolean;
@@ -87,6 +94,8 @@ const storedSchema = z.object({
   viewers: z.record(z.string(), z.enum(["global", "departments"])).optional(),
   people: z.record(z.string(), z.array(z.string())).optional(),
   hiddenGroupChats: z.object({ all: z.boolean(), departments: z.array(z.string()) }).optional(),
+  admins: z.record(z.string(), z.array(z.string())).optional(),
+  defaultAccess: z.enum(["everyone", "nobody"]).optional(),
 });
 
 /** A stored file as read from disk. A damaged file throws: the caller must fail closed, never treat it as empty, or a
@@ -98,6 +107,8 @@ export function parseStoredPolicy(value: unknown): DepartmentAccessPolicy {
     ...(parsed.viewers ? { viewers: parsed.viewers } : {}),
     ...(parsed.people ? { people: parsed.people } : {}),
     ...(parsed.hiddenGroupChats ? { hiddenGroupChats: parsed.hiddenGroupChats } : {}),
+    ...(parsed.admins ? { admins: parsed.admins } : {}),
+    ...(parsed.defaultAccess ? { defaultAccess: parsed.defaultAccess } : {}),
   };
 }
 
@@ -139,9 +150,11 @@ export function parseRoleIds(raw: unknown, policy: DepartmentAccessPolicy): Resu
 /** What the department's bots should be visible to, or null when the policy does not manage that department. A managed
  * department whose roles and people name nobody is admins only: an empty list never means everyone. */
 export function departmentVisibility(policy: DepartmentAccessPolicy, department: string): BotVisibility | null {
-  const roleIds = policy.departments[department];
-  if (!roleIds) return null;
+  const given = policy.departments[department];
+  if (!given && policy.defaultAccess !== "nobody") return null;
+  const roleIds = given ?? [];
   const people: string[] = [];
+  for (const entry of policy.admins?.[department] ?? []) if (!people.includes(entry)) people.push(entry);
   for (const id of roleIds) {
     const role = policy.roles.find((candidate) => candidate.id === id);
     for (const entry of role?.members ?? []) if (!people.includes(entry)) people.push(entry);
@@ -215,6 +228,7 @@ function renameKey<T>(record: Record<string, T>, from: string, to: string): Reco
 export function forgetDeleted(policy: DepartmentAccessPolicy, current: readonly string[]): DepartmentAccessPolicy {
   const exists = (name: string) => name === "" || current.includes(name);
   const keep = <T>(record: Record<string, T>) => Object.fromEntries(Object.entries(record).filter(([name]) => exists(name)));
+  if (policy.admins && Object.keys(policy.admins).some((name) => !exists(name))) policy = { ...policy, admins: keep(policy.admins) };
   const departments = keep(policy.departments);
   const people = policy.people ? keep(policy.people) : undefined;
   const hidden = policy.hiddenGroupChats?.departments.filter(exists);
@@ -237,6 +251,13 @@ export function groupChatHidden(policy: DepartmentAccessPolicy | null, departmen
 export function rolesOf(policy: DepartmentAccessPolicy, email: string): Role[] {
   const address = normalizeEntry(email);
   return policy.roles.filter((role) => role.members.some((entry) => entry.startsWith("@") ? address.endsWith(entry) && address.length > entry.length : entry === address));
+}
+
+/** The departments `email` is a department admin of. */
+export function adminDepartments(policy: DepartmentAccessPolicy | null, email: string | undefined): string[] {
+  const address = email ? normalizeEntry(email) : "";
+  if (!address || !policy?.admins) return [];
+  return Object.entries(policy.admins).filter(([, people]) => people.includes(address)).map(([name]) => name);
 }
 
 /** Whether `email` may only look. Admins are never viewers: the caller checks the admin scope first. */

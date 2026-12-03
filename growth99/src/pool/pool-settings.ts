@@ -8,6 +8,7 @@ export interface PoolSettings {
   enabled: boolean;
   otherProviders: boolean;
   providers?: Record<string, boolean>;
+  pinned?: Record<string, true>;
 }
 
 const OFF: PoolSettings = { enabled: false, otherProviders: false };
@@ -17,10 +18,12 @@ const watchers = new Set<() => void>();
 export function setAccountPool(next: unknown): void {
   if (!next || typeof next !== "object") return;
   const providers = Reflect.get(next, "providers");
+  const pinned = Reflect.get(next, "pinned");
   current = {
     enabled: Reflect.get(next, "enabled") === true,
     otherProviders: Reflect.get(next, "otherProviders") === true,
     ...(providers && typeof providers === "object" ? { providers: providers as Record<string, boolean> } : {}),
+    ...(pinned && typeof pinned === "object" ? { pinned: pinned as Record<string, true> } : {}),
   };
   for (const watch of watchers) watch();
 }

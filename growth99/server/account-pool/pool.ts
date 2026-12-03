@@ -23,6 +23,9 @@ export interface PoolSettings {
   otherProviders: boolean;
   /** Per provider (upstream's driver kind, e.g. "antigravityAgent"): pool its accounts or not. */
   providers?: Record<string, boolean>;
+  /** Bots kept on the one account picked for them (chat's model menu → One account); every other bot on a pooled
+   * provider uses the whole pool. */
+  pinned?: Record<string, true>;
 }
 
 export interface Selection { instanceId: string; model: string; effort?: string; variant?: string }
@@ -36,7 +39,13 @@ export interface PoolEngine {
 }
 
 const OFF: PoolSettings = { enabled: false, otherProviders: false };
-const stored = z.object({ enabled: z.boolean(), otherProviders: z.boolean(), providers: z.record(z.string().max(64), z.boolean()).optional() }).strict();
+const stored = z.object({
+  enabled: z.boolean(),
+  otherProviders: z.boolean(),
+  providers: z.record(z.string().max(64), z.boolean()).optional(),
+  pinned: z.record(z.string().max(64), z.literal(true)).optional(),
+}).strict();
+const change = stored.omit({ pinned: true }).partial().extend({ pin: z.object({ botId: z.string().min(1).max(64), pinned: z.boolean() }).strict().optional() }).strict();
 
 let dataDir: string | null = null;
 let cached: PoolSettings | null = null;
@@ -102,9 +111,10 @@ export function poolBackups(from: Selection, engines: readonly PoolEngine[], set
 
 /** The server's `chosen` backups with the pool's after them, for a thread on `from`. Hooked into createLimitTakeover in
  * server/index.ts. */
-export function withAccountPool<T extends Selection>(chosen: T[], from: Selection | null | undefined, engines: readonly PoolEngine[]): T[] {
-  if (!from) return chosen;
-  const extra = poolBackups(from, engines, current());
+export function withAccountPool<T extends Selection>(chosen: T[], from: Selection | null | undefined, engines: readonly PoolEngine[], botId?: string): T[] {
+  const settings = current();
+  if (!from || (botId && settings.pinned?.[botId])) return chosen;
+  const extra = poolBackups(from, engines, settings);
   const seen = new Set(chosen.map((pick) => `${pick.instanceId}\0${pick.model}`));
   return [...chosen, ...extra.filter((pick) => !seen.has(`${pick.instanceId}\0${pick.model}`)) as T[]];
 }
@@ -128,10 +138,14 @@ export function createAccountPoolRoutes(deps: PoolRouteDeps): RouteHandler {
       return json(res, 400, { error: "send a JSON object" });
     }
     const before = readPool(deps.dataDir);
-    const parsed = stored.partial().strict().safeParse(body);
-    if (!parsed.success) return json(res, 400, { error: "send { \"providers\": { \"<driver>\": true|false } }, \"enabled\" or \"otherProviders\"" });
-    const { providers, ...rest } = parsed.data;
+    const parsed = change.safeParse(body);
+    if (!parsed.success) return json(res, 400, { error: "send { \"providers\": { \"<driver>\": true|false } }, \"enabled\", \"otherProviders\" or \"pin\": { \"botId\", \"pinned\" }" });
+    const { providers, pin, ...rest } = parsed.data;
     const next: PoolSettings = { ...before, ...rest, ...(providers ? { providers: { ...before.providers, ...providers } } : {}) };
+    if (pin) {
+      const { [pin.botId]: _was, ...others } = before.pinned ?? {};
+      next.pinned = pin.pinned ? { ...others, [pin.botId]: true } : others;
+    }
     writePool(deps.dataDir, next);
     if (JSON.stringify(before) !== JSON.stringify(next)) {
       deps.record(ctx, { action: "account-pool.update", target: { kind: "account-pool" }, before: { ...before }, after: { ...next } });

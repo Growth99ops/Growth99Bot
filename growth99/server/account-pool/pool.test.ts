@@ -68,4 +68,14 @@ describe("account pool", () => {
     expect(withAccountPool([] as Selection[], { instanceId: "antigravity-3", model: "gemini-flash" }, engines).map((pick) => pick.instanceId)).toEqual(["antigravity", "antigravity-2"]);
     expect(withAccountPool([], undefined, engines)).toEqual([]);
   });
+
+  it("keeps a bot pinned to one account off the pool", () => {
+    dir = mkdtempSync(join(tmpdir(), "g99-pool-"));
+    mkdirSync(join(dir, "growth99"), { recursive: true });
+    writeFileSync(join(dir, "growth99", "account-pool.json"), JSON.stringify({ enabled: false, otherProviders: false, providers: { antigravityAgent: true }, pinned: { "bot-1": true } }));
+    startAccountPool(dir);
+    const from = { instanceId: "antigravity", model: "gemini-pro" };
+    expect(withAccountPool([] as Selection[], from, engines, "bot-1")).toEqual([]);
+    expect(withAccountPool([] as Selection[], from, engines, "bot-2").length).toBe(2);
+  });
 });
