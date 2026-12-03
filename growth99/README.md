@@ -42,8 +42,9 @@ Choosing **Only chosen roles and people** changes nothing until a role or person
 hidden by accident. A role member who is not on the server's sign-in list shows "not invited": they cannot sign in, so
 the role does nothing for them until they are invited in People. What the policy says about a deleted department is
 forgotten, so a new department with that name starts open. Group chats that are turned off are hidden in the sidebar
-(their messages are kept); with all of them off, the server also refuses to create one. Other people's apps pick up a
-group chat change the next time they open.
+(their messages are kept); with all of them off, the server also refuses to create one. Every app re-reads the setting when its
+sidebar opens, when its window comes back into focus and every two minutes, and keeps the last answer when the server
+is slow, so a slow first load never shows hidden group chats again.
 
 The bots in a department given to roles are visible only to the people in those roles, and to admins. Departments
 left on **Everyone** behave exactly as upstream. Example: the DevOps department given to the DevOps role, and the

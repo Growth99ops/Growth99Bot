@@ -68,7 +68,7 @@ function cachedFavicon(): string | null {
 /** Runs after upstream's brand has named the window, so the custom title is the last word. Never throws or blocks
  * the page for long: without an answer the window keeps upstream's name. */
 export async function bootstrapCustomTitle(timeoutMs = 1500): Promise<void> {
-  void bootstrapViewOnly(timeoutMs);
+  void bootstrapViewOnly();
   const cached = cachedFavicon();
   if (cached) applyCustomFavicon(cached);
   const controller = new AbortController();
