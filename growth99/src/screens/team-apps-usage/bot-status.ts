@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 
 import { isBotHeld, isPausedHere } from "@/lib/bot-pause";
+import { failedTurnCause, failedTurnText } from "@/lib/failed-turn";
 import { endedOnFailure } from "@/lib/mascot";
 import { reportsUsage, useEngineLimits, type EngineLimit } from "@/lib/limit-resets";
 import type { Bot, ConfigStatus } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { burgerLayers, type RunMessage } from "../../../../shared/skill-burger/layers";
+import { isClientCancellation, isStoppedTurnName } from "../../../../shared/client-cancel";
 import { plainTitle } from "./chat-lists";
 
 export type BotStatusKind = "ready" | "working" | "waiting" | "failed" | "paused";
@@ -73,15 +75,15 @@ function engineOut(bot: StatusBot, limits: readonly EngineLimit[] | undefined): 
   return reportsUsage(limit) && (limit.blocked || (limit.usedPercent ?? 0) >= 100) ? limit : undefined;
 }
 
-function failureReason(messages: Bot["messages"] | undefined): string {
-  for (let index = (messages?.length ?? 0) - 1; index >= 0; index--) {
-    const tool = messages![index]!.tool;
-    if (messages![index]!.kind === "activity" && tool?.ok === false) {
-      const cause = (tool.output ?? tool.name ?? "").replace(/^(?:recovery|notice|error):\s*/i, "").split("\n")[0]!.trim();
-      return cause && cause.length <= 140 ? cause : "Its last step failed";
-    }
-  }
-  return "Its last step failed";
+/** Why the last turn failed, in upstream's plain words; null when it did not fail, or was only stopped. */
+function failureReason(messages: Bot["messages"] | undefined): string | null {
+  if (!endedOnFailure(messages)) return null;
+  const tool = messages?.findLast((message) => message.kind === "activity" && message.tool?.ok === false)?.tool;
+  if (!tool) return "Its last step failed";
+  const cause = failedTurnCause(tool.name);
+  if (isStoppedTurnName(tool.name) || (cause !== null && isClientCancellation(cause))) return null;
+  const words = failedTurnText(tool, cause ?? tool.name).split("\n")[0]!.trim();
+  return words && words.length <= 160 ? words : "Its last step failed";
 }
 
 const titleOf = (title: string | undefined) => plainTitle(title, "");
@@ -111,10 +113,8 @@ export function statusOf(bot: StatusBot, facts: StatusFacts = {}): BotStatus {
   if (bot.waitingForTeammates) return make("working", "Working — waiting for teammates to finish");
   if (facts.paused) return make("paused", "Paused — it starts no new work until resumed", { reason: "Paused" });
   if (out) return make("failed", "Failed — usage limit reached", { reason: "Usage limit reached" });
-  if (endedOnFailure(bot.messages)) {
-    const reason = failureReason(bot.messages);
-    return make("failed", `Failed — ${reason}`, { reason });
-  }
+  const reason = failureReason(bot.messages);
+  if (reason) return make("failed", `Failed — ${reason}`, { reason });
   if (bot.activity === "parked.computer") return make("paused", "Paused — waiting for its computer", { reason: "Waiting for its computer" });
   return make("ready", "Ready");
 }

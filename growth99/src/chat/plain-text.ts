@@ -9,7 +9,6 @@ const DATA_PATH = /(?:~|\/(?:data|home\/[^/\s]+|root|Users\/[^/\s]+|tmp\/[^\s]*?
 const HASH = /\b[0-9a-f]{40}(?:[0-9a-f]{24})?\b/gi;
 const DETAILS = /<\/?details\b[^>]*>/gi;
 const SUMMARY = /<summary\b[^>]*>([\s\S]*?)<\/summary>/gi;
-const OTHER_TAGS = /<\/?(?:br|p|div|span|b|strong|i|em|code|pre|ul|ol|li|sub|sup|kbd|small)\b[^>]*>/gi;
 const SOUL = /\bSOUL\.md\b/g;
 const MD_FILE = /(?<![\w/.-])([A-Za-z0-9][\w-]*)\.md\b/g;
 
@@ -29,8 +28,7 @@ function displayProse(text: string): string {
     out = out
       .replace(ATTACHED, (_whole, _quote, path: string) => `Attached file: ${baseName(path)}`)
       .replace(SUMMARY, (_whole, summary: string) => `**${summary.trim()}**\n`)
-      .replace(DETAILS, "\n")
-      .replace(OTHER_TAGS, (tag) => (/^<br/i.test(tag) ? "\n" : ""));
+      .replace(DETAILS, "\n");
   }
   if (out.includes(".openmausbot/")) out = out.replace(DATA_PATH, (path) => baseName(path));
   out = out.replace(HASH, (hash) => `${hash.slice(0, 7)}…`);
