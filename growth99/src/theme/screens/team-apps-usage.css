@@ -3155,7 +3155,7 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
     flex-shrink: 0;
   }
   [data-look="composer"] [data-composer-plus]::after {
-    content: "Attach";
+    content: "Attach" / "";
     font: 600 14px var(--font-sans);
   }
   [data-look="composer"] [data-call-button="composer"] {
@@ -3166,7 +3166,7 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
     white-space: nowrap;
   }
   [data-look="composer"] [data-call-button="composer"]::after {
-    content: "Live call";
+    content: "Live call" / "";
     font: 600 14px var(--font-sans);
   }
 }
