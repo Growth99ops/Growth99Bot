@@ -19,11 +19,13 @@ import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
 import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
+import { installAutomationHealth, type HealthRoutines } from "./automation-health/index.ts";
 
 export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
 export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
+export { automationRunFailed, automationsNeedingFix } from "./automation-health/index.ts";
 
 let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
 
@@ -52,6 +54,8 @@ export interface Growth99Deps {
   departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
   /** The saved secrets and logins, read by name only for department admins. */
   vault: DepartmentVaultDeps["vault"];
+  /** Upstream's routines, which an automation failing for a reason only the person can fix is paused through. */
+  routines(): HealthRoutines | null;
 }
 
 export interface Growth99 {
@@ -92,5 +96,6 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));
+  installAutomationHealth({ dataDir: deps.dataDir, routines: deps.routines, botModel: (id) => (deps.store.bots.find((bot) => bot.id === id) as { modelSelection?: { instanceId: string; model: string } } | undefined)?.modelSelection, log: deps.log }, deps.routes);
   return { departmentAccess, close: () => departmentAccess?.close() };
 }

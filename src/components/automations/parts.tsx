@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { t } from "@/lib/i18n";
 import type { useAllAutomationActions } from "./app-actions";
 import { useStoreDispatch } from "@/state/store-select";
+import { useGrowth99FixButton } from "../../../growth99/src/screens/automations/FixOverride"; // growth99: the fork's customizations (growth99/README.md)
 
 /** A coloured dot for Working and Paused; a warning sign for Needs you; a quiet check for Done. */
 export function StatusMark({ status, className }: { status: AutomationStatus; className?: string }) {
@@ -22,6 +23,7 @@ export function FixButton({ automation, status, actions, onEdit, className }: {
   className?: string;
 }) {
   const dispatch = useStoreDispatch();
+  const growth99 = useGrowth99FixButton(automation, status, actions, className); if (growth99 !== undefined) return growth99; // growth99: the one fix an automation needs, never Run now
   if (status.state !== "needs-you" || !status.fix) return null;
   const fix = status.fix;
   const waiting = fix === "answer" ? runAwaitingAnswer(automation.runs) : undefined;
