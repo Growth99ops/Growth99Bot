@@ -6,6 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { openCommandPalette } from "@/components/CommandPalette";
 import { useStoreSelector } from "@/state/store-select";
 import { customTitle, subscribeCustomTitle } from "../custom-title";
+import { DepartmentNewBot } from "./DepartmentNewBot";
 import { Growth99SidebarRows } from "./Growth99SidebarRows";
 import { GroupChatVisibility } from "./group-chat-visibility";
 
@@ -62,6 +63,7 @@ export function Growth99SidebarHeader() {
         <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4" /></svg>
         <span>Search</span>
       </button>
+      <DepartmentNewBot />
       <div role="tablist" aria-label="Show bots" className="g99-filters">
         {FILTERS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={filter === item.id} className="g99-filter" onClick={() => setFilter(item.id)}>

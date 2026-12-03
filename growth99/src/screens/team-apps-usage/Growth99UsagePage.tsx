@@ -12,6 +12,7 @@ import { api } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, InsightTotals, UsageInsights } from "../../../../shared/usage-insights";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { departmentLabel, useDepartmentAdmin } from "../../me";
 import { AccountLimits } from "./AccountLimits";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 
@@ -89,20 +90,40 @@ function useLiveVersion(): number {
   return version;
 }
 
-function useInsights(period: Period, version: number): { data: UsageInsights | null; failed: boolean } {
+/** `admin`: the whole server, through upstream's insights. `department`: a department admin's departments only. */
+type Reader = "admin" | "department" | "none" | "unknown";
+
+function useReader(): { reader: Reader; departments: readonly string[] } {
+  const ownerOrAdmin = useOwnerOrAdmin();
+  const departments = useDepartmentAdmin();
+  if (ownerOrAdmin === true) return { reader: "admin", departments: [] };
+  if (departments?.length) return { reader: "department", departments };
+  return { reader: ownerOrAdmin === null || departments === null ? "unknown" : "none", departments: [] };
+}
+
+export function insightsPath(period: Period, reader: Reader, range: { from: string; to: string }, zone: string): string | null {
+  if (reader !== "admin" && reader !== "department") return null;
+  const tz = encodeURIComponent(zone);
+  if (period === "allTime") return `/api/growth99/usage/all-time?tz=${tz}`;
+  const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${tz}`;
+  return reader === "admin" ? `/api/usage/insights?${query}` : `/api/growth99/usage/insights?${query}`;
+}
+
+function useInsights(period: Period, version: number, reader: Reader): { data: UsageInsights | null; failed: boolean } {
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
-  const [state, setState] = useState<{ data: UsageInsights | null; of: Period | null; failedFor: Period | null }>({ data: null, of: null, failedFor: null });
+  const [state, setState] = useState<{ data: UsageInsights | null; of: string | null; failedFor: string | null }>({ data: null, of: null, failedFor: null });
+  const key = `${reader}|${period}`;
   useEffect(() => {
+    const path = insightsPath(period, reader, range, viewerTimeZone());
+    if (!path) return;
     let current = true;
-    const zone = encodeURIComponent(viewerTimeZone());
-    const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${zone}`;
-    api<UsageInsights>(period === "allTime" ? `/api/growth99/usage/all-time?tz=${zone}` : `/api/usage/insights?${query}`)
+    api<UsageInsights>(path)
       .then(byMonth)
-      .then((data) => { if (current) setState({ data, of: period, failedFor: null }); })
-      .catch(() => { if (current) setState((previous) => ({ ...previous, failedFor: period })); });
+      .then((data) => { if (current) setState({ data, of: key, failedFor: null }); })
+      .catch(() => { if (current) setState((previous) => ({ ...previous, failedFor: key })); });
     return () => { current = false; };
-  }, [range.from, range.to, period, version]);
-  return { data: state.of === period ? state.data : null, failed: state.failedFor === period };
+  }, [range, period, version, reader, key]);
+  return { data: state.of === key ? state.data : null, failed: state.failedFor === key };
 }
 
 function bucketLabel(start: string, long = false): string {
@@ -391,9 +412,10 @@ export function Growth99UsagePage() {
   const [period, setPeriod] = useState<Period>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
   const allTime = period === "allTime";
-  const admin = useOwnerOrAdmin() !== false;
+  const { reader, departments } = useReader();
+  const admin = reader === "admin";
   const version = useLiveVersion();
-  const { data, failed } = useInsights(period, version);
+  const { data, failed } = useInsights(period, version, reader);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
 
   useEffect(() => {
@@ -410,9 +432,9 @@ export function Growth99UsagePage() {
         <header className="g99-page-header">
           <div className="g99-page-heading">
             <h1 id="g99-usage-title">Usage</h1>
-            <p>{`Spending for ${placeName()}`}</p>
+            <p>{reader === "department" ? `Spending for ${departments.map(departmentLabel).join(", ")}` : `Spending for ${placeName()}`}</p>
           </div>
-          <div className="g99-page-actions">
+          {(admin || reader === "department") && <div className="g99-page-actions">
             <label className="g99-select">
               <span className="sr-only">Period</span>
               <select value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
@@ -427,24 +449,26 @@ export function Growth99UsagePage() {
                 </button>
               ))}
             </div>
-            {period !== "allTime" && (
+            {admin && period !== "allTime" && (
               <a className="g99-button" href={usageExportHref(range)} download>
                 <Icon d="M12 4v11 M7 10l5 5 5-5 M5 20h14" />
                 Export CSV
               </a>
             )}
-          </div>
+          </div>}
         </header>
         <div className="g99-page-body g99-usage-body">
-          <KpiStrip data={data} metric={metric} period={period} failed={failed} />
-          {allTime ? data && (
-            <div className="g99-usage-row">
-              <DailyChart data={data} metric={metric} />
-              <ProvidersCard data={data} metric={metric} />
-            </div>
-          ) : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>}
-          <AccountLimits admin={admin} range={allTime ? { from: "2000-01-01", to: range.to } : range} />
-          <LimitedBots />
+          {reader === "none" ? <p className="g99-usage-intro">Usage is for admins and department admins.</p> : <>
+            <KpiStrip data={data} metric={metric} period={period} failed={failed} />
+            {allTime || !admin ? data && (
+              <div className="g99-usage-row">
+                <DailyChart data={data} metric={metric} />
+                <ProvidersCard data={data} metric={metric} />
+              </div>
+            ) : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>}
+            {admin && <AccountLimits admin range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
+            {reader !== "unknown" && <LimitedBots />}
+          </>}
         </div>
       </div>
     </main>

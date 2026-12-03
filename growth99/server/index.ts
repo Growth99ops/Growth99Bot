@@ -13,7 +13,14 @@ import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 import { createAccountsUsageRoutes } from "./usage/accounts.ts";
+import { createUsageAccess } from "./usage/access.ts";
+import { createScopedInsightsRoutes } from "./usage/insights.ts";
+import { createDepartmentScope } from "./department-admins/scope.ts";
+import { setDepartmentScope } from "./department-admins/hooks.ts";
+import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
+import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
 
+export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
 export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
@@ -41,6 +48,10 @@ export interface Growth99Deps {
   accountSignedIn(instanceId: string): boolean;
   /** Removing an account in use moves its bots to another account of the provider. */
   accountMove: Omit<AccountMoveDeps, "signedIn" | "log">;
+  /** What department admins' template and import routes write through. */
+  departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
+  /** The saved secrets and logins, read by name only for department admins. */
+  vault: DepartmentVaultDeps["vault"];
 }
 
 export interface Growth99 {
@@ -51,12 +62,16 @@ export interface Growth99 {
 export function installGrowth99(deps: Growth99Deps): Growth99 {
   const departmentAccess = deps.teamCloud ? null : new DepartmentAccess({ dataDir: deps.dataDir, store: deps.store, audienceMoved: deps.audienceMoved, log: deps.log });
   departmentAccess?.start();
+  const scope = createDepartmentScope({ dataDir: deps.dataDir, teamCloud: deps.teamCloud, bots: () => deps.store.bots, sections: () => deps.store.sections });
+  setDepartmentScope(scope);
+  const usageAccess = createUsageAccess(scope, () => deps.store.bots);
   if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, admins: () => deps.people().admins, nameOf: deps.personName });
   // First in the table, so a view-only person's writes stop before any upstream route runs.
   deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
     groupChats: () => departmentAccess?.state().hiddenGroupChats ?? { all: false, departments: [] },
     appInfo: (ctx) => ({
       accountPool: currentPool(),
+      departmentAdmin: scope.departmentsOf(ctx.auth),
       ownsProfile: deps.teamCloud || ctx.auth.kind !== "session" || isOwner(ctx.auth.session, deps.ownerProfile(), deps.people().admins),
     }),
   }));
@@ -68,8 +83,11 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   }));
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
-  deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir }));
-  deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir }));
+  deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
+  deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);

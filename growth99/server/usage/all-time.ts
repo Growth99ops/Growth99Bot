@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { summarizeInsights, validTimeZone } from "../../../server/usage-insights.ts";
 import { flushUsageLedger, readUsage } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
+import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
 
 export const ALL_TIME_PATH = "/api/growth99/usage/all-time";
 const MONTH_FILE = /^(\d{4})-(\d{2})\.jsonl$/;
@@ -24,17 +25,19 @@ export function firstUsageDay(dataDir: string): string | null {
 
 const today = (timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
-/** Admin-only (not in CLIENT_ALLOW): the whole server's usage, like Settings → Usage. */
-export function createAllTimeUsageRoutes(deps: { dataDir: string }): RouteHandler {
-  return async ({ path, method, res, json, url }) => {
+/** Admins read the whole server's usage; a department admin, their departments' (`access`). */
+export function createAllTimeUsageRoutes(deps: { dataDir: string; access: UsageAccess }): RouteHandler {
+  return async ({ path, method, res, json, url, auth }) => {
     if (path !== ALL_TIME_PATH) return PASS;
     if (method !== "GET") return json(res, 405, { error: "use GET" });
+    const filter = deps.access.filterFor(auth);
+    if (!filter) return json(res, 403, { error: USAGE_REFUSAL });
     const timeZone = validTimeZone(url.searchParams.get("tz") ?? "UTC");
     if (!timeZone) return json(res, 400, { error: "tz must be an IANA time zone" });
     await flushUsageLedger(deps.dataDir);
     const to = today(timeZone);
     const from = firstUsageDay(deps.dataDir) ?? to;
-    const rows = readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() });
+    const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }));
     res.setHeader("cache-control", "no-store");
     return json(res, 200, summarizeInsights(rows, { from: from > to ? to : from, to }, timeZone));
   };
