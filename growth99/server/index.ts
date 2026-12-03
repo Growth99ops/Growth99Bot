@@ -10,6 +10,7 @@ import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./d
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 import { createMemberAccountsGate } from "./member-accounts.ts";
+import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 import { createAccountsUsageRoutes } from "./usage/accounts.ts";
 
@@ -38,6 +39,8 @@ export interface Growth99Deps {
   personName(session: SessionRecord): string;
   /** Whether this AI account is signed in now (members may not sign in over it). */
   accountSignedIn(instanceId: string): boolean;
+  /** Removing an account in use moves its bots to another account of the provider. */
+  accountMove: Omit<AccountMoveDeps, "signedIn" | "log">;
 }
 
 export interface Growth99 {
@@ -68,6 +71,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
+  deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));
   return { departmentAccess, close: () => departmentAccess?.close() };

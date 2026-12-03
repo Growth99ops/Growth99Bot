@@ -110,7 +110,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
   class names.
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
-  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; theme, Settings, account; no Help link to upstream), each opening
+  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect (apps and MCP servers); theme, Settings, account; no Help link to upstream), each opening
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
   - the bot list header (workspace name, search, All / Unread / Needs you filters);
   - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1
@@ -216,6 +216,13 @@ can then use it, and it can be pooled. Only admins remove, sign out or rename an
 (`CLIENT_ALLOW` lets them create accounts and sign in only accounts added after setup, never the built-in ones), and a
 member cannot sign in over an account that is already signed in (`growth99/server/member-accounts.ts`). Upstream's own
 rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer.
+
+### Removing an account that bots use
+
+Upstream refuses to remove an account while a bot, a backup or the new-bot default uses it. When another signed-in
+account of the same provider exists, an admin's **Remove** now moves all of them to that account first (each keeps its
+model), then the account is removed. With no other signed-in account of that provider, upstream's refusal stands.
+Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account-removal.ts`.
 
 ### Whole pool or one account
 
