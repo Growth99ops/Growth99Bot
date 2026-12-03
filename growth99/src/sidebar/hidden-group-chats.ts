@@ -23,6 +23,10 @@ export function parseHiddenGroupChats(value: unknown): HiddenGroupChats {
   return { all, departments: Array.isArray(departments) ? departments.filter((name): name is string => typeof name === "string") : [] };
 }
 
+export function hiddenGroupChats(): HiddenGroupChats {
+  return current;
+}
+
 export function useHiddenGroupChats(): HiddenGroupChats {
   return useSyncExternalStore((watch) => { watchers.add(watch); return () => watchers.delete(watch); }, () => current, () => NONE);
 }
