@@ -409,7 +409,7 @@ function openedUnreadDivider(state: AppState, threadId: string, unread: boolean,
 import type { BrowserEngineSummary, BrowserProfile, ConfigStatus, ManagedPolicySummary, OpenAiCompatCustomHeadersSummary } from "./config-status";
 export type { BrowserEngineSummary, BrowserProfile, ConfigStatus, ManagedPolicySummary, OpenAiCompatCustomHeadersSummary };
 
-import { configStatusFromFrame, type ConfigStatusFrame } from "@/lib/config-status-frame";
+import { configStatusFromFrame, type ConfigStatusFrame } from "@/lib/config-status-frame"; import { growth99HoldsNewBot } from "../../growth99/src/sidebar/new-bot-hold"; // growth99: New bot asks first
 export { configStatusFromFrame, type ConfigStatusFrame };
 
 export type { EngineInstall } from "./engine-install";
@@ -2487,7 +2487,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
           break;
         }
-        case "newBot": { if (stoppedAtBotLimit(stateRef.current)) break;
+        case "newBot": { if (stoppedAtBotLimit(stateRef.current)) break; if (growth99HoldsNewBot(action)) break; // growth99: New bot asks first
           // A double click lands before React paints the pending state.
           if (creatingBot || stateRef.current.botCreationPending) break;
           creatingBot = true;

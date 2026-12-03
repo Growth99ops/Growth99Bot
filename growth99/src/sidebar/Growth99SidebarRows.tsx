@@ -1,13 +1,18 @@
 // Growth99 customization: the right-hand column of each bot row in the design (when it last spoke or "Pinned", then an
-// unread count or a status dot) and the "Show all N bots" link under the list. Upstream's rows stay as they are; these
-// pieces are portalled into them, so every upstream row action keeps working.
+// unread count or the status's dot), the row's second line (the status sentence while the bot is not Ready, else what
+// was last said), and the "Show all N bots" link under the list. Upstream's rows stay as they are; these pieces are
+// portalled into them, so every upstream row action keeps working.
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { botShowsUnread } from "@/lib/bot-unread";
-import { sidebarBotStatus } from "@/components/SidebarBotActivity";
+import { useEngineLimits, type EngineLimit } from "@/lib/limit-resets";
+import { lastLine } from "@/components/sidebar-preview";
 import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { plainText } from "../chat/plain-text";
+import { formatDay } from "../format/when";
+import { statusOf, type BotStatusKind } from "../screens/team-apps-usage/bot-status";
 
 const MINUTE = 60_000;
 
@@ -20,18 +25,14 @@ export function shortAgo(at: number, now: number): string {
   if (hours < 24) return `${hours}h`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d`;
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDay(at, { now });
 }
 
-export type RowMark = { kind: "count"; count: number } | { kind: "dot"; tone: "fine" | "needs-you" } | null;
+export type RowMark = { kind: "count"; count: number } | { kind: "status"; status: BotStatusKind; label: string } | null;
 
-const NO_QUEUE: Record<string, unknown[]> = {};
-
-export function rowMark(bot: Bot, timed: boolean): RowMark {
-  const { waiting, failed } = sidebarBotStatus(bot, NO_QUEUE);
+export function rowMark(bot: Bot, status: { kind: BotStatusKind; label: string }): RowMark {
   if (botShowsUnread(bot)) return { kind: "count", count: Math.max(1, (bot.tasks ?? []).filter((task) => task.unread).length) };
-  if (waiting || failed) return { kind: "dot", tone: "needs-you" };
-  return timed ? null : { kind: "dot", tone: "fine" };
+  return status.kind === "ready" ? null : { kind: "status", status: status.kind, label: status.label };
 }
 
 function lastSpoke(bot: Bot): number | null {
@@ -40,65 +41,56 @@ function lastSpoke(bot: Bot): number | null {
 }
 
 const RECENT = 24 * 60 * MINUTE;
-const FINE: RowMark = { kind: "dot", tone: "fine" };
 
 const RowMeta = memo(function RowMeta({ pinned, at, alert, now }: { pinned: boolean; at: number | null; alert: RowMark; now: number }) {
   const label = pinned ? "Pinned" : at !== null && now - at < RECENT ? shortAgo(at, now) : null;
-  const mark = alert ?? (label === null ? FINE : null);
-  if (!label && !mark) return null;
+  if (!label && !alert) return null;
   return (
     <span className="g99-row-meta" data-g99-row-meta="">
       {label && <span className="g99-row-time">{label}</span>}
-      {mark?.kind === "count" && <span className="g99-row-count" aria-label={`${mark.count} unread`}>{mark.count > 99 ? "99+" : mark.count}</span>}
-      {mark?.kind === "dot" && <span className="g99-dot" data-tone={mark.tone === "fine" ? "working" : "needs-you"} aria-label={mark.tone === "fine" ? "Working fine" : "Needs you"} role="img" />}
+      {alert?.kind === "count" && <span className="g99-row-count" aria-label={`${alert.count} unread`}>{alert.count > 99 ? "99+" : alert.count}</span>}
+      {alert?.kind === "status" && <span className="g99-dot" data-tone={alert.status} aria-hidden="true" />}
     </span>
   );
 });
 
-const RowPreview = memo(function RowPreview({ text }: { text: string }) {
-  return <span className="g99-row-preview" dir="auto">{text}</span>;
+const RowPreview = memo(function RowPreview({ text, status }: { text: string; status: BotStatusKind }) {
+  return <span className="g99-row-preview" dir="auto" data-status={status} title={text}>{text}</span>;
 });
 
 interface Row {
   row: Element;
-  /** The row's text column when upstream shows no preview line in it (Advanced mode, with the bot's threads open). */
-  bare: Element | null;
+  /** The row's text column; upstream's own second line in it is hidden while ours is there. */
+  text: Element | null;
 }
 
 function rowsIn(root: Element): Map<string, Row> {
   const rows = new Map<string, Row>();
   for (const row of root.querySelectorAll('[data-look="sidebar-bot"][data-sidebar-bot-row]')) {
     const id = row.getAttribute("data-sidebar-bot-row");
-    const text = row.children[1] ?? null;
-    const bare = text && [...text.children].filter((child) => !child.classList.contains("g99-row-preview")).length === 1 ? text : null;
-    if (id) rows.set(id, { row, bare });
+    if (id) rows.set(id, { row, text: row.children[1] ?? null });
   }
   return rows;
 }
 
 function sameRows(a: Map<string, Row>, b: Map<string, Row>): boolean {
-  return a.size === b.size && [...a].every(([id, row]) => b.get(id)?.row === row.row && b.get(id)?.bare === row.bare);
+  return a.size === b.size && [...a].every(([id, row]) => b.get(id)?.row === row.row && b.get(id)?.text === row.text);
 }
 
-const MARKS = /[*_`#>~[\]]/g;
-
-/** The design's second line: what the bot is doing, else the last thing said, as plain text. */
-export function previewLine(bot: Pick<Bot, "busy" | "messages">): string {
-  if (bot.busy) return "Working";
-  const messages = bot.messages ?? [];
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const text = messages[i]!.text;
-    if (typeof text !== "string" || !text.trim()) continue;
-    return text.replace(MARKS, "").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
-  }
-  return "";
+/** The design's second line: the status sentence while the bot is not Ready, else upstream's own last line, as plain
+ * text. */
+export function previewLine(bot: Bot, status: { kind: BotStatusKind; sentence: string }): string {
+  if (status.kind !== "ready") return status.sentence;
+  const line = plainText(lastLine(bot, bot.messages ?? [], [], false)).split("\n").map((part) => part.trim()).find(Boolean);
+  return line || bot.title?.trim() || bot.description?.trim() || "Ready";
 }
 
 interface RowFacts {
   pinned: boolean;
   at: number | null;
-  /** The unread count or needs-you dot, which shows whatever the time column says. */
+  /** The unread count or the status's dot, which shows whatever the time column says. */
   alert: RowMark;
+  status: BotStatusKind;
   preview: string;
 }
 
@@ -107,38 +99,36 @@ interface ListFacts {
   shown: number;
 }
 
-const botFacts = new WeakMap<Bot, RowFacts>();
-const listFacts = new WeakMap<readonly Bot[], ListFacts>();
+const botFacts = new WeakMap<Bot, { limits: readonly EngineLimit[]; facts: RowFacts }>();
+const listFacts = new WeakMap<readonly Bot[], { limits: readonly EngineLimit[]; facts: ListFacts }>();
 
-function factsOf(bot: Bot): RowFacts {
-  let facts = botFacts.get(bot);
-  if (!facts) {
-    facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot, true), preview: previewLine(bot) };
-    botFacts.set(bot, facts);
-  }
+function factsOf(bot: Bot, limits: readonly EngineLimit[]): RowFacts {
+  const known = botFacts.get(bot);
+  if (known?.limits === limits) return known.facts;
+  const status = statusOf(bot, { limits });
+  const facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot, status), status: status.kind, preview: previewLine(bot, status) };
+  botFacts.set(bot, { limits, facts });
   return facts;
 }
 
-function factsOfList(bots: readonly Bot[]): ListFacts {
-  let facts = listFacts.get(bots);
-  if (!facts) {
-    facts = { rows: new Map(bots.map((bot) => [bot.id, factsOf(bot)])), shown: bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length };
-    listFacts.set(bots, facts);
-  }
+function factsOfList(bots: readonly Bot[], limits: readonly EngineLimit[]): ListFacts {
+  const known = listFacts.get(bots);
+  if (known?.limits === limits) return known.facts;
+  const facts = { rows: new Map(bots.map((bot) => [bot.id, factsOf(bot, limits)])), shown: bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length };
+  listFacts.set(bots, { limits, facts });
   return facts;
 }
 
-const markKey = (mark: RowMark) => (mark ? (mark.kind === "count" ? `count:${mark.count}` : `dot:${mark.tone}`) : "");
+const markKey = (mark: RowMark) => (mark ? (mark.kind === "count" ? `count:${mark.count}` : `status:${mark.status}`) : "");
 
 const sameFacts = (a: RowFacts, b: RowFacts | undefined) =>
-  a === b || (b !== undefined && a.pinned === b.pinned && a.at === b.at && a.preview === b.preview && markKey(a.alert) === markKey(b.alert));
+  a === b || (b !== undefined && a.pinned === b.pinned && a.at === b.at && a.preview === b.preview && a.status === b.status && markKey(a.alert) === markKey(b.alert));
 
 /** Equal when every row would draw the same, so another bot's streamed reply does not redraw the list. */
 export function sameListFacts(a: ListFacts, b: ListFacts): boolean {
   return a === b || (a.shown === b.shown && a.rows.size === b.rows.size && [...a.rows].every(([id, facts]) => sameFacts(facts, b.rows.get(id))));
 }
 
-const selectListFacts = (state: { bots: readonly Bot[] }) => factsOfList(state.bots);
 
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -151,7 +141,8 @@ function useNow(): number {
 
 export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) {
   const dispatch = useStoreDispatch();
-  const { rows: facts, shown } = useStoreSelector(selectListFacts, sameListFacts);
+  const limits = useEngineLimits();
+  const { rows: facts, shown } = useStoreSelector((state) => factsOfList(state.bots, limits), sameListFacts);
   const [rows, setRows] = useState<Map<string, Row>>(() => new Map());
   const [list, setList] = useState<Element | null>(null);
   const now = useNow();
@@ -176,9 +167,9 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
         const bot = facts.get(id);
         return bot ? createPortal(<RowMeta pinned={bot.pinned} at={bot.at} alert={bot.alert} now={now} />, row, `g99-meta-${id}`) : null;
       })}
-      {[...rows].map(([id, { bare }]) => {
+      {[...rows].map(([id, { text }]) => {
         const bot = facts.get(id);
-        return bot && bare ? createPortal(<RowPreview text={bot.preview} />, bare, `g99-preview-${id}`) : null;
+        return bot && text ? createPortal(<RowPreview text={bot.preview} status={bot.status} />, text, `g99-preview-${id}`) : null;
       })}
       {list && shown > 0 && createPortal(
         <button type="button" className="g99-show-all" onClick={() => dispatch({ type: "showTeamMap" })}>{`Show all ${shown} bots`}</button>,
