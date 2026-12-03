@@ -14,6 +14,11 @@ on:
       - server/**
       - src/**
       - enterprise/**
+      # growth99: the fork's code, and shared files the app and server bundle (growth99/CUSTOMIZATIONS.md)
+      - growth99/**
+      - shared/**
+      - public/**
+      - index.html
       - scripts/bundle-server.mjs
       - package.json
       - pnpm-lock.yaml
