@@ -1,39 +1,27 @@
 // Growth99 customization: the Version 1 Automations list. One table of automations: the bot and what it does, when it
-// happens, when next, how it went last time, its switch and More (the side panel, with the other actions), with the
-// one fix under a row that needs it. Built on upstream's own automation helpers and actions, so every upstream
-// behaviour is unchanged.
-import { useState } from "react";
+// runs, when it runs next, how its last run went, its switch and More (the side panel, where Run now and the other
+// actions are), with the one fix under a row that needs it. Built on upstream's own automation helpers and actions, so
+// every upstream behaviour is unchanged.
+import { useSyncExternalStore } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
 import { type AutomationActions, SET_ALL_BUSY } from "@/components/automations/app-actions";
 import { FixButton } from "@/components/automations/parts";
 import { Switch } from "@/components/SettingsPrimitives";
-import { automationStatus, doesPhrase, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
+import { automationStatus, doesPhrase, orderAutomations, runLine, type Automation, type AutomationStatus } from "@/lib/automations";
 import { isCountedSkip, isRoutineProblemRun } from "@/lib/routines";
+import { readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
-import { fixStateLabel, useFixOf, type AutomationFix } from "./automation-fix";
-import { useServerZone } from "./automation-health";
-import { useAutomationsNeedingYou } from "./automation-needs-you";
-import { AutomationFixButton } from "./AutomationFixButton";
-import { type AutomationsSort, kindPasses, lastRunOf, nextRunText, SORT_LABEL, sortAutomations, whenText } from "./automation-row-model";
+import { kindPasses, lastRunOf, nextRunText, whenText } from "./automation-row-model";
 import { type AutomationsKind, filterAutomations, forgetPausedByAll, setAutomationsFilter, useAutomationsFilter } from "./automations-filter";
 import { Icon, type IconName } from "./icons";
-import { useGrowth99Look } from "./look";
-import { MenuSelect } from "./MenuSelect";
-import { zoneLabel } from "./zone";
 
-export { useGrowth99Look } from "./look";
+const GROWTH99_SKINS: readonly string[] = [THEME_SKINS.dark, THEME_SKINS.light];
 
-const SORT_KEY = "growth99.automations.sort";
-const SORTS = Object.keys(SORT_LABEL) as AutomationsSort[];
-
-function savedSort(): AutomationsSort {
-  try {
-    const saved = localStorage.getItem(SORT_KEY);
-    return SORTS.includes(saved as AutomationsSort) ? saved as AutomationsSort : "status";
-  } catch {
-    return "status";
-  }
+/** The Growth99 screens replace upstream's only under the Growth99 look; any other skin keeps upstream's. */
+export function useGrowth99Look(): boolean {
+  const skin = useSyncExternalStore(subscribeSkin, readSkin, () => THEME_SKINS.dark);
+  return GROWTH99_SKINS.includes(skin);
 }
 
 const problemStreak = (automation: Automation) => {
@@ -58,9 +46,9 @@ const KIND_ICON: Record<Automation["kind"], IconName> = { schedule: "clock", web
 
 const NOTHING_LISTED: Record<AutomationsKind, string> = {
   all: "No automations for this department or bot.",
-  scheduled: "No automations at set times here.",
+  scheduled: "No scheduled automations here.",
   triggered: "Nothing here is started by another app.",
-  attention: "Nothing needs you. Every automation here is working fine.",
+  attention: "Nothing needs you. Every automation here is running fine.",
 };
 
 export function AutomationRows({ automations, actions, openId, onOpen, onEdit, onSwitched }: {
@@ -75,18 +63,10 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
   const growth99 = useGrowth99Look();
   const bots = useBotsApartFromTurns();
   const filter = useAutomationsFilter();
-  const fixOf = useFixOf();
-  const flagged = useAutomationsNeedingYou();
-  const serverZone = useServerZone();
-  const [sort, setSort] = useState(savedSort);
   if (!growth99 || automations.length === 0) return null;
   const inScope = filterAutomations(automations, bots, filter);
-  const listed = sortAutomations(inScope.filter((automation) => kindPasses(automation, filter.kind, flagged.has(automation.id))), sort, fixOf);
-  const needYou = inScope.filter((automation) => flagged.has(automation.id)).length;
-  const pickSort = (next: string) => {
-    setSort(next as AutomationsSort);
-    try { localStorage.setItem(SORT_KEY, next); } catch { /* a private window keeps the choice for this visit only */ }
-  };
+  const listed = orderAutomations(inScope.filter((automation) => kindPasses(automation, filter.kind)));
+  const needYou = inScope.filter((automation) => automationStatus(automation).state === "needs-you").length;
 
   return (
     <div className="g99-auto-rows" data-g99-automation-rows="">
@@ -102,17 +82,13 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
           )}
         </div>
       )}
-      <div className="g99-auto-listbar">
-        <p className="g99-auto-zone" data-g99-zone="">All times {zoneLabel()}</p>
-        <MenuSelect label="Sort" value={sort} onChange={pickSort} options={SORTS.map((value) => ({ value, label: `Sort: ${SORT_LABEL[value]}` }))} />
-      </div>
       <div className="g99-auto-table">
         {listed.length > 0 && (
           <div className="g99-auto-table-head" aria-hidden="true">
             <span>Automation</span>
-            <span>When</span>
-            <span>Next</span>
-            <span>Last result</span>
+            <span>Schedule</span>
+            <span>Next run</span>
+            <span>Last run</span>
             <span className="g99-auto-table-on">On</span>
             <span />
           </div>
@@ -125,7 +101,7 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
         ) : (
           <ul aria-label="Automations" className="g99-auto-list">
             {listed.map((automation) => (
-              <AutomationRow key={automation.id} automation={automation} actions={actions} open={openId === automation.id} fix={fixOf(automation)} serverZone={serverZone}
+              <AutomationRow key={automation.id} automation={automation} actions={actions} open={openId === automation.id}
                 onOpen={() => onOpen(automation.id)} onEdit={() => onEdit(automation)}
                 onSwitch={() => { onSwitched(automation.id); forgetPausedByAll(automation.id); void actions.toggle(automation); }} />
             ))}
@@ -136,12 +112,10 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
   );
 }
 
-function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onEdit, onSwitch }: {
+function AutomationRow({ automation, actions, open, onOpen, onEdit, onSwitch }: {
   automation: Automation;
   actions: AutomationActions;
   open: boolean;
-  fix: AutomationFix | null;
-  serverZone: string | null;
   onOpen: () => void;
   onEdit: () => void;
   onSwitch: () => void;
@@ -156,12 +130,11 @@ function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onE
   const problemLine = problem && runLine(problem);
   const switchBusy = actions.busy === `toggle:${automation.id}` || actions.busy === SET_ALL_BUSY;
   const error = actions.error && actions.errorFor?.endsWith(`:${automation.id}`) ? actions.error : "";
-  const needsYou = status.state === "needs-you" && !fix;
-  const passing = needsYou && status.fix === "run";
-  const alert = fix || needsYou || problemLine || automation.noStartStreak || error;
+  const needsYou = status.state === "needs-you";
+  const alert = needsYou || problemLine || automation.noStartStreak || error;
 
   return (
-    <li className="g99-auto-row" data-g99-automation={automation.id} data-state={fix && !fix.fixed ? "needs-fix" : status.state} data-kind={automation.kind} aria-current={open ? "true" : undefined}>
+    <li className="g99-auto-row" data-g99-automation={automation.id} data-state={status.state} data-kind={automation.kind} aria-current={open ? "true" : undefined}>
       <div className="g99-auto-main">
         {bot ? <BotAvatar bot={bot} size={36} /> : <span className="g99-auto-avatar-gone" aria-hidden="true" />}
         <div className="g99-auto-name">
@@ -169,20 +142,20 @@ function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onE
             <button type="button" onClick={onOpen}>{title}</button>
             {automation.readsAndDrafts && <span className="g99-auto-tag">Reads and drafts only</span>}
           </h3>
-          <p title={`${botName} ${doesPhrase(automation.instructions)}`}>{botName} {doesPhrase(automation.instructions)}</p>
+          <p>{botName} {doesPhrase(automation.instructions)}</p>
         </div>
       </div>
       <div className="g99-auto-cell g99-auto-when">
-        <span className="g99-auto-cell-label">When</span>
+        <span className="g99-auto-cell-label">Schedule</span>
         <Icon name={KIND_ICON[automation.kind]} size={15} />
-        <span className="g99-auto-cell-text">{whenText(automation, serverZone)}</span>
+        <span className="g99-auto-cell-text">{whenText(automation)}</span>
       </div>
       <div className="g99-auto-cell g99-auto-next">
-        <span className="g99-auto-cell-label">Next</span>
-        <span className="g99-auto-cell-text">{nextRunText(automation, status, Date.now(), fix)}</span>
+        <span className="g99-auto-cell-label">Next run</span>
+        <span className="g99-auto-cell-text">{nextRunText(automation, status)}</span>
       </div>
       <div className="g99-auto-cell g99-auto-last">
-        <span className="g99-auto-cell-label">Last result</span>
+        <span className="g99-auto-cell-label">Last run</span>
         <span className="g99-auto-chip" data-tone={last.tone} title={last.text || undefined}>{last.label}</span>
         {last.when && <span className="g99-auto-cell-text">{last.when}</span>}
       </div>
@@ -191,26 +164,19 @@ function AutomationRow({ automation, actions, open, fix, serverZone, onOpen, onE
           ? <Switch checked={automation.enabled} disabled={switchBusy} aria-label={`Turn ${title} ${automation.enabled ? "off" : "on"}`} onClick={onSwitch} className="g99-auto-switch" />
           : <span className="g99-auto-chip" data-tone="neutral">Finished</span>}
       </div>
-      <button type="button" className="g99-auto-more" aria-label={`Details for ${title}`} title="Details and actions" onClick={onOpen}>
+      <button type="button" className="g99-auto-more" aria-label={`More actions for ${title}`} title="Details, runs and actions" onClick={onOpen}>
         <Icon name="more" size={19} />
       </button>
       {alert && (
-        <div className="g99-auto-alert" data-tone={fix ? (fix.fixed ? "neutral" : "warning") : needsYou || automation.noStartStreak ? "warning" : "danger"}>
+        <div className="g99-auto-alert" data-tone={needsYou || automation.noStartStreak ? "warning" : "danger"}>
           <Icon name="warning" size={15} />
           <span className="g99-auto-alert-text">
-            {fix && <><strong data-g99-fix-state={fix.fixed ? "ready" : "needs-fix"}>{fixStateLabel(fix)}</strong><span>{fix.fixed ? "Fixed. Turn it back on when you’re ready." : fix.reason}</span></>}
             {needsYou && <strong>{statusHeadline(automation, status)}</strong>}
-            {passing && <span>It tries again at its next time.</span>}
-            {!fix && problemLine && <span>{problemLine.when} · {problemLine.text}</span>}
+            {problemLine && <span>{problemLine.when} · {problemLine.text}</span>}
             {!!automation.noStartStreak && <span>{`Its computer didn’t start the last ${automation.noStartStreak} times`}</span>}
             {error && <span role="alert" className="g99-auto-error">{error}</span>}
-            {fix?.error && <details className="g99-auto-full-error"><summary>See full error</summary><span>{fix.error}</span></details>}
           </span>
-          {fix ? (
-            <span className="g99-auto-fix" data-fix={fix.action}>
-              <AutomationFixButton automation={automation} fix={fix} actions={actions} />
-            </span>
-          ) : needsYou && status.fix && !passing && (
+          {needsYou && status.fix && (
             <span className="g99-auto-fix" data-fix={status.fix}>
               <FixButton automation={automation} status={status} actions={actions} onEdit={onEdit} />
             </span>

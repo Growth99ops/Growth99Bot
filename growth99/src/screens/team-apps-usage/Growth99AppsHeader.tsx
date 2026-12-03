@@ -1,4 +1,4 @@
-// Growth99 customization: the Published apps page as "My apps" (owner QA M-5, M-11): its title, subtitle and its "Ask a bot to build one" button, which opens the
+// Growth99 customization: the Published apps header's subtitle and its "Ask a bot to build one" button, which opens the
 // viewer's main bot (the Chief of Staff) to ask, and the same ask as "Ask a bot" under "Nothing published yet".
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -30,7 +30,6 @@ export function Growth99AppsHeader() {
   const ask = () => { if (helper) dispatch({ type: "select", id: helper.id }); };
   return (
     <>
-      <h1 className="g99-apps-title">My apps</h1>
       <p className="g99-apps-subtitle">Sites and apps your bots built</p>
       {helper && (
         <button type="button" className="g99-button g99-apps-ask" data-variant="primary" onClick={ask}>

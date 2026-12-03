@@ -1,15 +1,13 @@
 // Growth99 customization: the Version 1 automations calendar. The month and the bots on the left; the week (or day)
 // with 38px hours on the right; a schedule that runs more often than hourly as one strip above the grid; schedules due
 // at the same minute as one block. Built on upstream's schedules, runs, calls, reset markers and editors, so clicking,
-// creating, dragging a bot in and moving a schedule work as on upstream's calendar. Every move asks first, and "Add at a
-// time" does what dragging a bot in does, with no drag.
+// creating, dragging a bot in and moving a schedule work as on upstream's calendar.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
 import { EventDetails, EventEditor, QuickComposer, type CalendarEventItem, type EventKind, type EventSeed } from "@/components/RoutineCalendarPage";
 import { BOT_DRAG_TYPE, EVENT_DRAG_TYPE, LimitResetMarker, type ResetDrop } from "@/components/routines/LimitResetMarkers";
 import { automationStatus, clock, plainWhen, type Automation } from "@/lib/automations";
-import type { RoutineSchedule } from "@/lib/routines";
 import type { CalendarCall } from "@/lib/calendar-calls";
 import { t } from "@/lib/i18n";
 import { resetMarkers, useEngineLimits, type ResetMarker } from "@/lib/limit-resets";
@@ -21,10 +19,7 @@ import { useRoutineRunsFrom } from "@/state/older-routine-runs";
 import { api, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { schedulableBots, useTeamPeople } from "@/state/team-people";
-import { useServerZone } from "./automation-health";
 import { botPasses, useAutomationsFilter } from "./automations-filter";
-import { MoveConfirm, type PendingMove } from "./MoveConfirm";
-import { movedDaily, viewerZone, zoneLabel } from "./zone";
 import { Icon } from "./icons";
 import { dayBlocks, frequentRoutines, groupTitle, HOUR_PX, monthWeeks, occurrences, shortNames, type CalendarBlock, type Occurrence } from "./calendar-model";
 
@@ -56,8 +51,6 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
   const [editor, setEditor] = useState<EventSeed | null>(null);
   const [selectedCall, setSelectedCall] = useState<CalendarEventItem | null>(null);
   const [error, setError] = useState("");
-  const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
-  const serverZone = useServerZone();
   const liveBots = useStoreSelector((state) => selectedCall || quick || editor ? state.bots : NO_BOTS);
   const routineBots = schedulableBots(liveBots.filter((bot) => !bot.hidden), useTeamPeople(), editor?.botIds[0]);
   const rangeStart = days === 7 ? startOfWeek(anchor) : startOfDay(anchor);
@@ -77,11 +70,11 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
   const needsYou = useMemo(() => new Set(all.filter((automation) => automationStatus(automation).state === "needs-you").map((automation) => automation.id)), [all]);
   const visibleRoutines = useMemo(() => routines.filter((routine) => botPasses(botOf(routine.botId), filter)), [routines, botOf, filter]);
   const entries = useMemo<Occurrence[]>(() => [
-    ...occurrences(visibleRoutines, rangeStart, rangeEnd, serverZone),
+    ...occurrences(visibleRoutines, rangeStart, rangeEnd),
     ...projectCalls(calls, rangeStart, rangeEnd)
       .filter((item) => item.call.botIds.some((id) => botPasses(botOf(id), filter)))
       .map((item) => ({ at: item.at, call: item.call })),
-  ], [visibleRoutines, calls, rangeStart, rangeEnd, botOf, filter, serverZone]);
+  ], [visibleRoutines, calls, rangeStart, rangeEnd, botOf, filter]);
   const strips = frequentRoutines(visibleRoutines);
   const starts = Array.from({ length: days }, (_, index) => addDays(rangeStart, index));
   const today = startOfDay(Date.now());
@@ -94,36 +87,26 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
   const shiftMonth = (direction: number) => setMonth((current) => { const date = new Date(current); date.setDate(1); date.setMonth(date.getMonth() + direction); return date.getTime(); });
 
   const upsertCall = (call: CalendarCall) => setCalls((current) => current.some((candidate) => candidate.id === call.id) ? current.map((candidate) => candidate.id === call.id ? call : candidate) : [call, ...current]);
-  const moveEvent = (dragged: { kind: EventKind; id: string; at: number }, nextAt: number) => {
+  const moveEvent = async (dragged: { kind: EventKind; id: string; at: number }, nextAt: number) => {
     if (nextAt === dragged.at) return;
     try {
       if (dragged.kind === "routine") {
         const routine = routines.find((candidate) => candidate.id === dragged.id);
         if (!routine) return;
         if (routine.schedule.type === "cron") throw new Error(t("automations.calendar.cronMove"));
-        const schedule: RoutineSchedule = routine.schedule.type === "daily" ? movedDaily(routine.schedule, dragged.at, nextAt, serverZone ?? viewerZone()) : scheduleAt(routine.schedule, dragged.at, nextAt);
-        setPendingMove({ name: routine.name, schedule, at: nextAt, serverZone, save: async () => {
-          const response = await api(`/api/routines/${routine.id}`, { method: "PATCH", body: JSON.stringify({ schedule }) });
-          dispatch({ type: "routinePatched", routine: response.routine });
-        } });
+        if (routine.schedule.type !== "once" && !window.confirm(t("automations.calendar.moveSeries"))) return;
+        const response = await api(`/api/routines/${routine.id}`, { method: "PATCH", body: JSON.stringify({ schedule: scheduleAt(routine.schedule, dragged.at, nextAt) }) });
+        dispatch({ type: "routinePatched", routine: response.routine });
         return;
       }
       const call = calls.find((candidate) => candidate.id === dragged.id);
       if (!call) return;
-      const schedule = scheduleAt(call.schedule, dragged.at, nextAt);
-      setPendingMove({ name: call.name, schedule: schedule as RoutineSchedule, at: nextAt, serverZone: null, save: async () => {
-        const response = await api(`/api/calendar-calls/${call.id}`, { method: "PATCH", body: JSON.stringify({ schedule }) });
-        upsertCall(response.call);
-      } });
+      if (call.schedule.type === "daily" && !window.confirm(t("automations.calendar.moveSeries"))) return;
+      const response = await api(`/api/calendar-calls/${call.id}`, { method: "PATCH", body: JSON.stringify({ schedule: scheduleAt(call.schedule, dragged.at, nextAt) }) });
+      upsertCall(response.call);
     } catch (cause) {
       setError(errorText(cause));
     }
-  };
-  const addAtTime = () => {
-    const at = new Date();
-    at.setHours(at.getHours() + 1, 0, 0, 0);
-    setSelectedCall(null);
-    setQuick({ kind: "routine", at: at.getTime(), durationMinutes: 30, botIds: filter.botId !== "all" ? [filter.botId] : [], anchor: { x: window.innerWidth / 2, y: window.innerHeight / 3 } });
   };
   const dropOnReset = async (drop: ResetDrop, marker: ResetMarker) => {
     if ("botId" in drop) return setQuick({ kind: "routine", at: marker.at, durationMinutes: 30, botIds: [drop.botId], limitReset: { engine: marker.engine } });
@@ -175,8 +158,7 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
             </div>
           ))}
         </div>
-        <p className="g99-cal-hint">Drag a bot onto a time to give it an automation there, or:</p>
-        <button type="button" className="g99-cal-add" onClick={addAtTime}><Icon name="plus" size={15} />Add at a time</button>
+        <p className="g99-cal-hint">Drag a bot onto any time to schedule it.</p>
       </aside>
 
       <section className="g99-cal-week" aria-label={`${days === 7 ? "Week" : "Day"} of ${calendarRangeLabel(rangeStart, days)}`}>
@@ -185,7 +167,6 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
           <button type="button" className="g99-cal-icon" aria-label={days === 7 ? "Next week" : "Next day"} onClick={() => step(1)}><Icon name="chevronRight" size={19} /></button>
           <h2 aria-live="polite">{calendarRangeLabel(rangeStart, days)}</h2>
           <button type="button" className="g99-cal-today" onClick={() => moveTo(Date.now())}>Today</button>
-          <span className="g99-auto-zone" data-g99-zone="">All times {zoneLabel()}</span>
           <span className="g99-cal-grow" />
           <div role="group" aria-label="Calendar view" className="g99-auto-segment">
             <button type="button" aria-pressed={days === 1} onClick={() => setDays(1)}>Day</button>
@@ -228,7 +209,7 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
                   markers={markers.filter((marker) => startOfDay(marker.at) === day)} openId={openId} needsYou={needsYou} botOf={botOf}
                   onOpenEntry={openEntry}
                   onCreate={(seed) => { setSelectedCall(null); setQuick(seed); }}
-                  onMove={moveEvent}
+                  onMove={(item, at) => void moveEvent(item, at)}
                   onDropOnReset={(drop, marker) => void dropOnReset(drop, marker)} />
               ))}
             </div>
@@ -245,7 +226,6 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
       </section>
 
       {quick && <><div className="fixed inset-0 z-40 bg-black/25" onMouseDown={() => setQuick(null)} /><QuickComposer seed={quick} bots={routineBots} routinesOnly={routinesOnly} onClose={() => setQuick(null)} onMore={(seed) => { setQuick(null); setEditor(seed); }} onSavedRoutine={(routine) => dispatch({ type: "routinePatched", routine })} onSavedCall={upsertCall} /></>}
-      {pendingMove && <MoveConfirm move={pendingMove} onClose={() => setPendingMove(null)} onError={setError} />}
       {editor && <EventEditor seed={editor} bots={routineBots} routinesOnly={routinesOnly} onClose={() => setEditor(null)} onSavedCall={upsertCall} />}
     </div>
   );
@@ -347,10 +327,8 @@ function Block({ block, openId, needsYou, botOf, onOpenEntry }: {
         aria-label={`${title}, ${detail}`}
         draggable={Boolean(single)} onDragStart={drag || undefined}
         onClick={() => single ? onOpenEntry(single) : setMenu((open) => !open)}>
-        {single ? <span className="g99-cal-block-line"><time>{time}</time> {title}</span> : <>
-          <span className="g99-cal-block-title">{title}</span>
-          <span className="g99-cal-block-detail">{detail}</span>
-        </>}
+        <span className="g99-cal-block-title">{title}</span>
+        <span className="g99-cal-block-detail">{detail}</span>
       </button>
       {menu && (
         <div role="menu" className="g99-cal-block-menu" onKeyDown={(event) => { if (event.key === "Escape") setMenu(false); }}>

@@ -559,8 +559,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // answers with a token (routes/github-sign-in.ts)
   { methods: ["GET"], path: /^\/api\/github\/sign-in$/ },
   { methods: ["POST"], path: /^\/api\/github\/sign-in\/(?:start|cancel|token|sign-out)$/ },
-  // growth99: everyone reads the custom title, whether they are view-only, and what needs them (the handler serves what they may see); department admins manage their own departments (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/(?:branding|me|department-access|needs-you)$/ },
+  // growth99: everyone reads the custom title and whether they are view-only; department admins manage their own departments (growth99/README.md).
+  { methods: ["GET"], path: /^\/api\/growth99\/(?:branding|me|department-access)$/ },
   { methods: ["PUT"], path: /^\/api\/growth99\/department-access\/departments$/ },
   // growth99: members add AI accounts and sign in the ones added (never the built-in ones); removing, signing out and changing one stay admins' (growth99/README.md).
   { methods: ["POST"], path: /^\/api\/instances\/(?:(?:claude|chatgpt|antigravity)-accounts|(?:claude|chatgpt|antigravity)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/auth\/(?:start|complete|cancel))$/ },

@@ -3,24 +3,16 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useStoreSelector } from "@/state/store-select";
 
 let open = false;
-let focus: string | null = null;
 const listeners = new Set<() => void>();
 
-function set(nextOpen: boolean, nextFocus: string | null) {
-  if (open === nextOpen && focus === nextFocus) return;
-  open = nextOpen;
-  focus = nextFocus;
+function set(next: boolean) {
+  if (open === next) return;
+  open = next;
   for (const listener of listeners) listener();
 }
 
-/** Opens Home; `reading` is an inbox line to bring into view there, as upstream's inbox would have opened it. */
-export const openHome = (at: { reading?: string | null } = {}) => set(true, at.reading ?? null);
-export const closeHome = () => set(false, null);
-export const clearHomeFocus = () => set(open, null);
-
-export function useHomeFocus(): string | null {
-  return useSyncExternalStore(subscribe, () => focus, () => null);
-}
+export const openHome = () => set(true);
+export const closeHome = () => set(false);
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

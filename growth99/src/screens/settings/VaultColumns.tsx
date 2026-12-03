@@ -11,7 +11,6 @@ import { t } from "@/lib/i18n";
 import { relativeTime } from "@/lib/memory";
 import { listVault } from "@/lib/vault";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
-import { maskedUsername } from "./VaultRowActions";
 
 type Item = { kind: "login"; login: LoginSummary } | { kind: "secret"; secret: VaultSecret | LinkedSecret };
 type Row = { element: HTMLElement; item: Item };
@@ -107,7 +106,7 @@ function Columns({ row }: { row: Row }) {
   const bots = item.kind === "login" ? item.login.bots : item.secret.bots;
   const at = item.kind === "login" ? item.login.lastUsedAt : item.secret.lastUsedAt;
   return <>
-    {createPortal(item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
+    {createPortal(item.kind === "secret" ? t(sourceKey(item.secret)) : loginLine(item.login), hosts.line)}
     {createPortal(<>
       <Who bots={bots} />
       <span data-g99-vault-used="">{at ? t("settings.logins.used", { when: relativeTime(at) }) : t("settings.logins.neverUsed")}</span>
@@ -115,34 +114,11 @@ function Columns({ row }: { row: Row }) {
   </>;
 }
 
-const SAVED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-export function savedOn(at: number | undefined): string | null {
-  return at && Number.isFinite(at) ? `Saved ${SAVED.format(new Date(at))}` : null;
-}
-
-/** The site's login in one line: a hint of the username (never all of it), when it was saved and where from. */
-export function loginLine(login: LoginSummary): string {
+function loginLine(login: LoginSummary): string {
   const elsewhere = login.hosts.filter((host) => host !== login.site);
-  return [
-    login.username ? `Login · ${maskedUsername(login.username)}` : "Login",
-    elsewhere.length ? `also signs in on ${elsewhere.join(", ")}` : null,
-    savedOn(login.createdAt),
-    t(SOURCE[login.source]),
-  ].filter(Boolean).join(" · ");
+  if (elsewhere.length) return `Login · also signs in on ${elsewhere.join(", ")}`;
+  return login.username ? `Login · ${login.username}` : "Login";
 }
-
-function secretLine(secret: VaultSecret | LinkedSecret): string {
-  return ["Key", "createdAt" in secret ? savedOn(secret.createdAt) : null, t(sourceKey(secret))].filter(Boolean).join(" · ");
-}
-
-const SOURCE = {
-  card: "settings.logins.source.card",
-  settings: "settings.logins.source.settings",
-  "1password": "settings.logins.source.1password",
-  bitwarden: "settings.logins.source.bitwarden",
-  "bitwarden-secrets": "settings.logins.source.bitwardenSecrets",
-} as const;
 
 function sourceKey(secret: VaultSecret | LinkedSecret) {
   if (secret.source === "card") return "settings.logins.source.card";

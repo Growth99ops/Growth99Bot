@@ -88,10 +88,6 @@ posixOnly("Growth99 department access, end to end", () => {
     expect((await api("POST", `${BASE_PATH}/roles`, { name: "Sneaky", members: [ANA] }, ANA)).status).toBe(403);
   });
 
-  it("names the owner for the People page: the first admin when the profile has no address", async () => {
-    expect((await api("GET", BASE_PATH)).body.owner).toBe(BOSS);
-  });
-
   it("shows each member only their department's bots once roles are set", async () => {
     expect(await botNames(ANA)).toEqual(expect.arrayContaining(["Deployer", "Helper", "Netbot"]));
 

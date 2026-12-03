@@ -41,7 +41,7 @@ describe("automations calendar", () => {
     expect(nine.height).toBe(72);
     expect(groupTitle(checks)).toBe("3 daily checks");
     expect(shortNames(names)).toEqual(["Server", "SSH", "WordPress"]);
-    expect(blocks.find((block) => new Date(block.at).getHours() === 12)!.height).toBe(22);
+    expect(blocks.find((block) => new Date(block.at).getHours() === 12)!.height).toBe(40);
   });
 
   it("gives a month its whole weeks, Monday first", () => {
@@ -49,14 +49,5 @@ describe("automations calendar", () => {
     expect(weeks).toHaveLength(5);
     expect(new Date(weeks[0]![0]!).getDate()).toBe(30);
     expect(new Date(weeks[4]![6]!).getDate()).toBe(3);
-  });
-});
-
-describe("automations calendar on the server's clock", () => {
-  it("places a daily time kept in UTC where it happens for the viewer", () => {
-    const midnight = routine("m", "Release alert", { type: "daily", time: "00:00", weekdays: EVERY_DAY });
-    const from = Date.UTC(2026, 11, 3), to = Date.UTC(2026, 11, 4);
-    expect(occurrences([midnight], from, to, "UTC").map((item) => item.at)).toEqual([Date.UTC(2026, 11, 3)]);
-    expect(occurrences([midnight], from, to, "Asia/Kolkata").map((item) => item.at)).toEqual([Date.UTC(2026, 11, 3, 18, 30)]);
   });
 });

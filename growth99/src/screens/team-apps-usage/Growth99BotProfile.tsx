@@ -17,7 +17,7 @@ import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { listVault, type VaultList } from "@/lib/vault";
 import { openBotThread, type Bot } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { openBotMenu, useBotStatus } from "./bot-status";
+import { openBotMenu, statusOf } from "./bot-status";
 import { teamLinks } from "./Growth99TeamMap";
 
 const ICONS = {
@@ -252,7 +252,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
   const { config, instances } = useStoreSelector((state) => ({ config: state.config, instances: state.instances }), sameFields);
   const admin = useOwnerOrAdmin();
   const [menu, setMenu] = useState(false);
-  const status = useBotStatus(bot);
+  const status = statusOf(bot);
   const paused = isPausedHere(config, "bot", bot.id);
   const held = !paused && isBotHeld(config, bot.id);
   const instance = instances.find((candidate) => candidate.instanceId === bot.modelSelection.instanceId);
@@ -270,7 +270,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
           <h1 dir="auto">{bot.name}</h1>
           {about && <p>{about}</p>}
           <div className="g99-bp-chips">
-            <span className="g99-chip g99-bp-status" title={status.sentence}><span className="g99-dot" data-tone={status.kind} aria-hidden="true" />{status.label}</span>
+            <span className="g99-chip g99-bp-status"><span className="g99-dot" data-tone={paused || held ? "off" : status.tone} aria-hidden="true" />{paused || held ? "Paused" : status.text}</span>
             <span className="g99-chip"><Icon d={ICONS.spark} size={14} />{model}</span>
             <span className="g99-chip">{bot.section?.trim() || "No department"}</span>
           </div>
