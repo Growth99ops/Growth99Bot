@@ -105,7 +105,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
   class names.
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
-  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; Help, theme, Settings, account), each opening
+  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; theme, Settings, account; no Help link to upstream), each opening
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
   - the bot list header (workspace name, search, All / Unread / Needs you filters);
   - the chat card's header (avatar, name, status line, Context %, Profile), the Published apps header, the Version 1

@@ -1,9 +1,8 @@
-// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then Help, the
+// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then the
 // theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
 // Plain English on purpose (growth99/README.md).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { HELP_CENTER_URL, openExternalLink } from "@/lib/app-links";
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
 import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -38,7 +37,6 @@ const PATHS = {
   team: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
   apps: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   usage: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
-  help: "M12 21a9 9 0 100-18 9 9 0 000 18z M9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5 M12 17h.01",
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",
   moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
   settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
@@ -159,9 +157,6 @@ export function Growth99Rail() {
       <RailItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
       <RailItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
       <div className="g99-rail-spacer" />
-      <button type="button" className="g99-rail-button" aria-label="Help" title="Help" onClick={() => void openExternalLink(HELP_CENTER_URL)}>
-        <Icon d={PATHS.help} small />
-      </button>
       <ThemeToggle />
       <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
         <Icon d={PATHS.settings} small />
