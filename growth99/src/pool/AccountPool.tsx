@@ -8,10 +8,8 @@ import { useStoreSelector } from "@/state/store-select";
 import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { otherSignInOfSameSubscription } from "../../../shared/limit-backup";
 import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
-
-/** Providers whose subscription terms forbid moving between sign-ins of one plan at a limit; upstream enforces it. */
-const ONE_PLAN_DRIVERS = new Set(["claudeAgent", "codex", "grokAgent"]);
 
 export function accountLabel(instance: Pick<InstanceInfo, "instanceId" | "displayName" | "snapshot">): string {
   return instance.snapshot.account?.email?.trim() || engineDisplayName(instance);
@@ -48,7 +46,7 @@ export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceIn
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-medium text-ink">Pool accounts</span>
           <span className="block text-[12px] leading-relaxed text-ink-secondary">
-            {ONE_PLAN_DRIVERS.has(driverKind)
+            {otherSignInOfSameSubscription(accounts[0]!, accounts[1]!)
               ? "Bots use one account; another one stands in when it is signed out. This provider does not allow moving between sign-ins of the same plan at a usage limit, so at a limit bots wait or use their backup AIs."
               : `Bots use one account until it reaches a usage limit, then the next one that can run, and go back once the first resets. Every bot on these ${accounts.length} accounts uses the pool; no bot needs its own backups.`}
           </span>

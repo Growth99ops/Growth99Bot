@@ -4,13 +4,15 @@
 import { AccountsCard, accountGroupOf, type AccountGroup } from "@/components/EngineAccounts";
 import { useStoreSelector } from "@/state/store-select";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { memberAccountGroupOf } from "./member-account-group";
 
 const GROUPS: readonly AccountGroup[] = ["antigravity", "claude", "chatgpt"];
 
 export function MemberAiAccounts() {
   const instances = useStoreSelector((state) => state.instances);
   if (useOwnerOrAdmin() !== false) return null;
-  const groups = GROUPS.map((group) => ({ group, accounts: instances.filter((instance) => accountGroupOf(instance) === group) }))
+  const groupOf = (instance: (typeof instances)[number]) => accountGroupOf(instance) ?? (instance.readOnly ? memberAccountGroupOf(instance) : null);
+  const groups = GROUPS.map((group) => ({ group, accounts: instances.filter((instance) => groupOf(instance) === group) }))
     .filter(({ accounts }) => accounts.length > 0);
   return (
     <section data-growth99="member-ai-accounts" aria-labelledby="g99-member-ai" className="flex flex-col gap-3">

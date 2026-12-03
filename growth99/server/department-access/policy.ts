@@ -205,14 +205,16 @@ export function plan(policy: DepartmentAccessPolicy, bots: readonly PolicyBot[])
 /** Departments renamed since `previous`: one policy department that disappeared while exactly one new, unmanaged
  * department appeared is taken to be the same department under a new name, so a rename never lifts a restriction. */
 export function followRenames(policy: DepartmentAccessPolicy, previous: readonly string[], current: readonly string[]): DepartmentAccessPolicy {
-  const gone = previous.filter((name) => !current.includes(name) && (name in policy.departments || policy.hiddenGroupChats?.departments.includes(name)));
-  const added = current.filter((name) => !previous.includes(name) && !(name in policy.departments));
+  const named = (name: string) => name in policy.departments || name in (policy.admins ?? {}) || name in (policy.people ?? {}) || Boolean(policy.hiddenGroupChats?.departments.includes(name));
+  const gone = previous.filter((name) => !current.includes(name) && named(name));
+  const added = current.filter((name) => !previous.includes(name) && !named(name));
   if (gone.length !== 1 || added.length !== 1) return policy;
   const [from, to] = [gone[0]!, added[0]!];
   return {
     ...policy,
     departments: renameKey(policy.departments, from, to),
     ...(policy.people ? { people: renameKey(policy.people, from, to) } : {}),
+    ...(policy.admins ? { admins: renameKey(policy.admins, from, to) } : {}),
     ...(policy.hiddenGroupChats ? { hiddenGroupChats: { ...policy.hiddenGroupChats, departments: policy.hiddenGroupChats.departments.map((name) => (name === from ? to : name)) } } : {}),
   };
 }

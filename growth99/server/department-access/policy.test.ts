@@ -95,6 +95,13 @@ describe("renames", () => {
     expect(next.departments).toEqual({ Platform: ["devops"] });
   });
 
+  it("keeps a renamed department's admins", () => {
+    const next = followRenames(policy({ departments: { DevOps: [] }, admins: { DevOps: ["ankur@acme.com"] } }), ["DevOps"], ["Platform"]);
+    expect(next.admins).toEqual({ Platform: ["ankur@acme.com"] });
+    const onlyAdmins = followRenames(policy({ admins: { DevOps: ["ankur@acme.com"] } }), ["DevOps"], ["Platform"]);
+    expect(onlyAdmins.admins).toEqual({ Platform: ["ankur@acme.com"] });
+  });
+
   it("does not guess when more than one department changed", () => {
     const p = policy({ departments: { DevOps: ["devops"] } });
     expect(followRenames(p, ["DevOps"], ["A", "B"])).toBe(p);

@@ -4,8 +4,8 @@
 // account reaches its limit, then moves to the next one that can run. Upstream decides which may really take over
 // (createLimitTakeover's weighBackups): it skips accounts that are not ready, limited, signed out or missing the bot's
 // tools, moves the thread back once the first account's limit resets, and never rotates between sign-ins of the same
-// Claude, ChatGPT or Grok subscription (limitBackupAllowed: that breaks those providers' terms). Antigravity accounts and
-// pay-per-use keys may back each other up.
+// Claude, ChatGPT, Grok or Antigravity subscription (limitBackupAllowed: that breaks those providers' terms). Pay-per-use
+// keys may back each other up.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";

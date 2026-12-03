@@ -104,9 +104,10 @@ export function activePackComplete(): boolean {
   return activePack !== en && Object.keys(en).every((key) => Object.hasOwn(activePack, key));
 }
 
-/** `{app}` is the product's name as a person reads it (productName) unless `params` names it. */
+/** `{app}` is the product's name as a person reads it (productName) unless `params` names it. A key neither the
+ * active pack nor English carries shows itself: a dynamic call site must not unmount the view it renders. */
 export function t(key: LocaleKey, params?: Record<string, string | number>): string {
-  const template = growth99Branded(activePack[key] ?? en[key]); // growth99: product name
+  const template = growth99Branded(activePack[key] ?? en[key] ?? key); // growth99: product name
   if (!params && !template.includes("{app}")) return template;
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     params && name in params ? String(params[name]) : name === "app" ? productName() : match,

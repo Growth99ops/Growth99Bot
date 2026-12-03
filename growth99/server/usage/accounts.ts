@@ -2,6 +2,7 @@
 // insights group by engine type only; every ledger row also keeps the account it ran on.
 import { flushUsageLedger, readUsage, type UsageRow } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
+import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
 
 export const ACCOUNTS_USAGE_PATH = "/api/growth99/usage/accounts";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,15 +27,17 @@ export function usageByAccount(rows: readonly UsageRow[]): Record<string, Accoun
   return out;
 }
 
-/** Admin-only (not in CLIENT_ALLOW). `from`/`to`: days, inclusive, read as UTC. */
-export function createAccountsUsageRoutes(deps: { dataDir: string }): RouteHandler {
-  return async ({ path, method, res, json, url }) => {
+/** `from`/`to`: days, inclusive, read as UTC. Admins read every account's use; a department admin, their departments'. */
+export function createAccountsUsageRoutes(deps: { dataDir: string; access: UsageAccess }): RouteHandler {
+  return async ({ path, method, res, json, url, auth }) => {
     if (path !== ACCOUNTS_USAGE_PATH) return PASS;
     if (method !== "GET") return json(res, 405, { error: "use GET" });
+    const filter = deps.access.filterFor(auth);
+    if (!filter) return json(res, 403, { error: USAGE_REFUSAL });
     const from = url.searchParams.get("from") ?? "", to = url.searchParams.get("to") ?? "";
     if (!DAY.test(from) || !DAY.test(to) || from > to) return json(res, 400, { error: "send from and to as YYYY-MM-DD, from ≤ to" });
     await flushUsageLedger(deps.dataDir);
-    const rows = readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) });
+    const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) }));
     res.setHeader("cache-control", "no-store");
     return json(res, 200, { accounts: usageByAccount(rows) });
   };
