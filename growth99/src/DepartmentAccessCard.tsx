@@ -2,7 +2,7 @@
 // each department to roles; the server then shows that department's bots only to those people and to admins.
 // Text is plain English on purpose: it stays out of upstream's locale files, so upstream merges never conflict there.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Loader2, Plus, Trash2, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Users, X } from "lucide-react";
 
 import { api } from "@/state/api";
 import { Card } from "@/components/SettingsPrimitives";
@@ -95,6 +95,12 @@ export function DepartmentAccessCard() {
         {!deptAdmin && <>
           <h3 className="border-t border-hairline pt-3 text-[14px] font-semibold text-ink">Roles</h3>
           <p className="text-[12px] leading-4 text-ink-secondary">Optional: a named group of people you can give several departments at once.</p>
+          {state?.roles.length === 0 && !adding && (
+            <div data-g99-roles-empty="" className="flex flex-wrap items-center gap-3 rounded-[12px] border border-dashed border-hairline px-4 py-3">
+              <Users size={18} aria-hidden="true" className="text-ink-secondary" />
+              <p className="min-w-[200px] flex-1 text-[13px] text-ink-secondary">No roles yet. You do not need one: add people to each department above. A role helps when the same people need several departments.</p>
+            </div>
+          )}
           <ul aria-label="Roles" className="flex flex-col">
             {state?.roles.map((role) => (
               <RoleRow key={role.id} role={role} known={known} invited={invited} busy={busy}
