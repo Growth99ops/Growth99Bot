@@ -47,6 +47,7 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `server/chatgpt-plan-api.test.ts` | The product name in one expected message matches `.+?` instead of `\S+`. | That test's server runs as its own process, with the Growth99 name, which has a space. |
 | `src/components/ProfileSettings.tsx` | One `import { saveOwnName } …`; one line at the start of the non-Team-Cloud branch of the Name field's `save()`: `if (saveOwnName(…)) return;`. | For anyone but the owner, the Name field saves their own name (`growth99/src/own-name.ts`) instead of the owner's profile. |
 | `src/components/settings/pages/FeaturesPage.tsx` | One `import { GroupChatsFeatureRow } …`; one JSX line after the `promotions` row. | Settings → Features → Department group chats. |
+| `server/index.ts` (New bot defaults) | `withLiveDefaultModel` added to the `installGrowth99` import; in `GET /api/bot-defaults`, `structuredClone(cfg.newBotDefaults ?? …)` is wrapped in `withLiveDefaultModel(…, (id) => registry.get(id) ?? undefined)`. Same line. | A saved New bot model the engine no longer offers, or whose account is gone, no longer makes every new bot fail with 400. |
 
 No other upstream file is changed. The Dockerfile copies the whole repository (`COPY . .`), and the server bundle
 follows imports, so `growth99/` is in the image without any Docker change.
