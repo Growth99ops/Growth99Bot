@@ -26,6 +26,7 @@ export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
 export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
+export { personSenderName } from "./people/sender-name.ts";
 
 let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
 let promotionsSaved: SavedChoice = () => true;
