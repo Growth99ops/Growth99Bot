@@ -11,6 +11,14 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Growth99 Bot</title>
+    <!-- growth99: the admin's tab icon and title, cached in this browser, shown before the app loads (growth99/src/custom-title.ts) -->
+    <script>
+      try {
+        var g99Icon = localStorage.getItem("growth99.favicon"), g99Title = localStorage.getItem("growth99.title"), g99Link = document.querySelector('link[rel="icon"]');
+        if (g99Icon && g99Link) { g99Link.dataset.g99Default = g99Link.getAttribute("href"); g99Link.setAttribute("href", g99Icon); g99Link.removeAttribute("type"); }
+        if (g99Title) document.title = g99Title;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

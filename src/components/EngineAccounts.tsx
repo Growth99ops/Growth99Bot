@@ -16,6 +16,7 @@ import { AntigravitySwitchCli } from "./AntigravitySwitchCli";
 import { AntigravityFreeSpace } from "./AntigravityFreeSpace";
 import { MENU_SHEET } from "./menu-recipe";
 import { PoolAccountsSwitch } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
+import { botsBlockingRemoval } from "../../growth99/src/pool/account-removal"; // growth99: removing an account in use
 
 /** Providers whose accounts are listed together on one card, each signed in on its own. */
 export type AccountGroup = "claude" | "chatgpt" | "antigravity";
@@ -87,7 +88,7 @@ function AccountMenu({ group, instance, signingIn, onRename }: { group: AccountG
   const [error, setError] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const { signOut: canSignOut, remove: canRemove, hide: canHide } = accountActions(group, instance);
-  const usedBy = state.bots.filter((bot) => bot.modelSelection.instanceId === instance.instanceId || bot.fallback?.some((backup) => backup.instanceId === instance.instanceId)).length;
+  const usedBy = botsBlockingRemoval(state.bots.filter((bot) => bot.modelSelection.instanceId === instance.instanceId || bot.fallback?.some((backup) => backup.instanceId === instance.instanceId)).length, instance, state.instances); // growth99: another account takes its bots
 
   useEffect(() => {
     if (!open) return;

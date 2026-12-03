@@ -8,6 +8,7 @@ export const BRANDING_PATH = "/api/growth99/branding";
 const SHOWN_COUNT = /^\((\d+)\) /;
 
 const FAVICON_CACHE = "growth99.favicon";
+const TITLE_CACHE = "growth99.title";
 
 let custom: string | null = null;
 let customIcon: string | null = null;
@@ -27,6 +28,7 @@ export function subscribeCustomTitle(listener: () => void): () => void {
 export function applyCustomTitle(title: string | null): void {
   custom = title?.trim() || null;
   for (const listener of listeners) listener();
+  remember(TITLE_CACHE, custom);
   if (typeof document === "undefined") return;
   const count = Number(SHOWN_COUNT.exec(document.title)?.[1] ?? 0);
   document.title = titleWithUnread(custom ?? productName(), count);
@@ -41,25 +43,31 @@ export function customFavicon(): string | null {
 export function applyCustomFavicon(favicon: string | null): void {
   customIcon = favicon || null;
   for (const listener of listeners) listener();
-  try {
-    if (customIcon) localStorage.setItem(FAVICON_CACHE, customIcon);
-    else localStorage.removeItem(FAVICON_CACHE);
-  } catch {
-    // private window: the icon still applies to this page
-  }
+  remember(FAVICON_CACHE, customIcon);
   if (typeof document === "undefined") return;
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) return;
-  defaultIcon ??= { href: link.getAttribute("href") ?? "", type: link.getAttribute("type") ?? "" };
+  defaultIcon ??= link.dataset.g99Default
+    ? { href: link.dataset.g99Default, type: "image/svg+xml" }
+    : { href: link.getAttribute("href") ?? "", type: link.getAttribute("type") ?? "" };
   const next = customIcon ? { href: customIcon, type: iconType(customIcon) } : defaultIcon;
   link.setAttribute("href", next.href);
   if (next.type) link.setAttribute("type", next.type);
   else link.removeAttribute("type");
 }
 
-function cachedFavicon(): string | null {
+function remember(key: string, value: string | null): void {
   try {
-    return localStorage.getItem(FAVICON_CACHE);
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+  } catch {
+    // private window: it still applies to this page
+  }
+}
+
+function cached(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -69,16 +77,18 @@ function cachedFavicon(): string | null {
  * the page for long: without an answer the window keeps upstream's name. */
 export async function bootstrapCustomTitle(timeoutMs = 1500): Promise<void> {
   void bootstrapViewOnly();
-  const cached = cachedFavicon();
-  if (cached) applyCustomFavicon(cached);
+  const icon = cached(FAVICON_CACHE);
+  if (icon) applyCustomFavicon(icon);
+  const title = cached(TITLE_CACHE);
+  if (title) applyCustomTitle(title);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await serverFetch(BRANDING_PATH, { signal: controller.signal });
     if (!res.ok) return;
     const body: unknown = await res.json();
-    const title = body && typeof body === "object" ? Reflect.get(body, "title") : null;
-    if (typeof title === "string" && title.trim()) applyCustomTitle(title);
+    const saved = body && typeof body === "object" ? Reflect.get(body, "title") : null;
+    applyCustomTitle(typeof saved === "string" && saved.trim() ? saved : null);
     const favicon = body && typeof body === "object" ? Reflect.get(body, "favicon") : null;
     applyCustomFavicon(typeof favicon === "string" && favicon ? favicon : null);
   } catch {

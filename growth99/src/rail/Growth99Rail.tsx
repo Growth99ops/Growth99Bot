@@ -1,4 +1,4 @@
-// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage; then the
+// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect; then the
 // theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
 // Plain English on purpose (growth99/README.md).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -37,6 +37,7 @@ const PATHS = {
   team: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
   apps: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
   usage: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
+  connect: "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z",
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",
   moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
   settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
@@ -122,6 +123,7 @@ export function Growth99Rail() {
   const count = useInboxCount();
   const homeOpen = useHomeOpen();
   const usageOpen = useGrowth99UsageOpen();
+  const pluginsOpen = useStoreSelector((state) => state.pluginsOpen);
   const desktop = useMediaQuery(SIDEBAR_INLINE);
   const at: Place | null = usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : view === "chat" ? "bots" : null;
   const go = (place: Place) => {
@@ -156,6 +158,7 @@ export function Growth99Rail() {
       <RailItem label="Team" icon={PATHS.team} active={at === "team"} onClick={() => go("team")} />
       <RailItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
       <RailItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
+      <RailItem label="Connect" icon={PATHS.connect} active={pluginsOpen} onClick={() => dispatch({ type: "togglePlugins", open: true })} />
       <div className="g99-rail-spacer" />
       <ThemeToggle />
       <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
