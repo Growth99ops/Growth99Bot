@@ -27,6 +27,7 @@ import type { ServerErrorBody } from "../../shared/server-text.ts";
 import { botLimitRefusal } from "../bot-limit.ts";
 import { arrivalMark, personalTeam } from "../bot-moves.ts";
 import { PASS, type RouteHandler } from "./table.ts";
+import { departmentAdminBotBody } from "../../growth99/server/department-admins/hooks.ts"; // growth99: department admins add bots (growth99/README.md)
 
 export type ModelSelectionCheck = { ok: true; selection: ModelSelection } | ({ ok: false; status: number } & ServerErrorBody);
 
@@ -136,7 +137,7 @@ export function createBotCreateRoutes(deps: BotCreateRouteDeps): RouteHandler {
           return json(res, 403, { error: `forbidden: a paired device may say who a new bot is and how it looks, not "${field}"; set that on the host computer` });
         }
       }
-      if (auth.kind === "session" && !auth.scopes.includes("admin")) {
+      const departmentBot = departmentAdminBotBody(auth, body); if (departmentBot && !departmentBot.ok) return json(res, departmentBot.status, { error: departmentBot.error }); if (departmentBot) body = departmentBot.body; else if (auth.kind === "session" && !auth.scopes.includes("admin")) { // growth99: department admins add bots to their own departments (growth99/README.md)
         if (!deps.team || auth.session.membershipAuthority !== "team" || !auth.session.email) return json(res, 403, userError("serverError.auth.lacksScope", { scope: "admin" }));
         const field = memberBotCreateViolation(body);
         if (field) return json(res, 403, { error: `forbidden: "${field}" is an admin's to set` });

@@ -36,8 +36,8 @@ Admins open **Settings → People → Department access**. There they:
 - give each **department** (sidebar section; "General" is the bots with no department) to one or more roles.
 - give a department to **people directly** (an address or `@domain`), with or without roles;
 - add people to a department as **Member** (uses its bots) or **Department admin** (also manages its people: they
-  see Department access with only their departments, and add or remove its people and admins; roles and everything else
-  stay admins');
+  see Department access with only their departments, and add or remove its people and admins; they also see its usage,
+  add bots to it and see its Vault, see "What department admins can do" below; roles and everything else stay admins');
 - choose what **members see**: **Only their departments** (a department nobody was added to is admins only, so a member
   sees no bots until added somewhere) or **Every department not restricted** (upstream's behaviour, the default);
 - turn **department group chats** off, for every department (and "Everyone") or one department at a time. The
@@ -96,6 +96,46 @@ HTTP API (admin session, or the owner on the server's own machine):
 Code: `growth99/server/department-access/` (`policy.ts` is the pure logic, `service.ts` applies it, `routes.ts` is
 the HTTP API, `viewer-gate.ts` refuses viewers' writes) and `growth99/src/DepartmentAccessCard.tsx` with
 `growth99/src/AccessLevels.tsx` (the settings card).
+
+### What department admins can do
+
+A department admin stays a member on the server (their session never gets the admin scope). On top of managing their
+departments' people, they:
+
+- **see Usage** for their departments only: the headline numbers, the daily (or monthly) chart and spend by provider
+  count only turns of bots in their departments now, plus deleted bots' turns booked there. No Export CSV and no AI
+  account limits (those stay admins'). Plain members see "Usage is for admins and department admins.";
+- **add bots** with **New bot** at the top of the bot list (desktop): a blank bot (name, and the department when they
+  administer more than one), a one-bot template from the library, or a GitHub link to a template. The bot goes into
+  their department and gets the department's audience from the start. They cannot set its settings, its audience,
+  whom it reports to, a preset, or the server's New bot defaults; another department is refused;
+- **see their department's Vault** (Settings → Vault): the names of saved secrets and the sites of saved logins kept to
+  their departments' bots, narrowed to those bots. Never a value, username or 2FA key; never anything from 1Password or
+  Bitwarden; never an entry given to every bot.
+
+Limits, on purpose:
+
+- A template that makes group chats, has a team lead (Chief of Staff), connects shared apps or adds preset bots is
+  refused ("Ask an admin to add it"); the library list shows only its one-bot templates. A folder on the server cannot
+  be imported.
+- Bitwarden, 1Password, adding or changing Vault items, AI account limits (`/api/plan-usage`), Settings → Spending and
+  upstream's own New bot, Team library and Import stay admins'.
+- New bot sits in the desktop bot list header; phones do not show it.
+- Every check reads `department-access.json` on each request; while it is damaged nobody is a department admin.
+
+| Method and path | Who | Answer |
+| --- | --- | --- |
+| `GET /api/growth99/me` | everyone | adds `departmentAdmin: [names]` (`""` is General; empty for admins) |
+| `GET /api/growth99/usage/insights?from&to&tz` | admins (whole server), department admins (their departments) | upstream's insights shape |
+| `GET /api/growth99/usage/all-time`, `GET /api/growth99/usage/accounts` | same scoping | as before |
+| `POST /api/bots` | department admins too | `{ name, title?, description?, modelSelection?, requireAvailableModel?, look fields, section? }` |
+| `GET /api/growth99/department-bots/templates` | admins, department admins | the library catalog, one-bot templates only |
+| `POST /api/growth99/department-bots/import` | admins, department admins | `{ department, library \| url \| files, preview? }` → `201 { bots, routines, … }` |
+| `GET /api/growth99/department-vault` | department admins | `{ departments, secrets: [{ id, name, bots }], logins: [{ id, site, bots, hasTotp }] }` |
+
+Code: `growth99/server/department-admins/` (`scope.ts` who administers what, `hooks.ts` the call from upstream's create
+route, `bot-create.ts` the body it allows, `bot-routes.ts` templates and import, `vault.ts`), `growth99/server/usage/`
+(`access.ts`, `insights.ts`), `growth99/src/sidebar/DepartmentNewBot.tsx`, `growth99/src/DepartmentVault.tsx`.
 
 ### Look and feel (Growth99 design, Version 1)
 
@@ -215,7 +255,10 @@ Members open **Settings → AI** and add an account to a provider (Claude, ChatG
 can then use it, and it can be pooled. Only admins remove, sign out or rename an account: the server refuses members
 (`CLIENT_ALLOW` lets them create accounts and sign in only accounts added after setup, never the built-in ones), and a
 member cannot sign in over an account that is already signed in (`growth99/server/member-accounts.ts`). Upstream's own
-rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer.
+rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer. Members get a read-only copy
+of each account, without its address or sign-in method, so the cards group them by engine instead
+(`growth99/src/member-account-group.ts`): Claude, Antigravity, and Codex as ChatGPT; pay-per-use keys and custom
+endpoints are left out.
 
 ### Removing an account that bots use
 
@@ -249,8 +292,9 @@ connected account (signed in, or reporting limits; an installed AI nobody signed
 group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account's
 limit windows (where the provider shares them: Claude, ChatGPT, Grok, OpenCode; Antigravity shares none) and, for every account,
 what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit above the charts. **All time** shows the total and the monthly chart (upstream's insights
-stop at a year). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`,
-`AccountLimits.tsx`.
+stop at a year). That is the admins' page; a department admin sees the headline tiles, the daily chart and spend by
+provider for their departments only (see "What department admins can do"). Code:
+`growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`, `AccountLimits.tsx`.
 
 ### Usage since the beginning
 

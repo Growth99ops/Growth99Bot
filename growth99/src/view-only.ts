@@ -1,7 +1,7 @@
 // Growth99 customization: a view-only person's app hides the message box. The server refuses their writes either way
 // (growth99/server/department-access/viewer-gate.ts); this only spares them a box that cannot send.
 import { serverFetch } from "@/lib/relay-server";
-import { setOwnsProfile, setSignedInAdmin } from "./me";
+import { parseDepartmentAdmin, setDepartmentAdmin, setOwnsProfile, setSignedInAdmin } from "./me";
 import { setAccountPool } from "./pool/pool-settings";
 import { parseHiddenGroupChats, setHiddenGroupChats } from "./sidebar/hidden-group-chats";
 
@@ -37,6 +37,7 @@ async function readAppInfo(timeoutMs: number): Promise<boolean> {
     setAccountPool(Reflect.get(body, "accountPool"));
     setSignedInAdmin(Reflect.get(body, "admin") === true);
     setOwnsProfile(Reflect.get(body, "ownsProfile") !== false);
+    setDepartmentAdmin(parseDepartmentAdmin(Reflect.get(body, "departmentAdmin")));
     return true;
   } catch {
     return false;
