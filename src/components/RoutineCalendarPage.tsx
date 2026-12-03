@@ -74,7 +74,7 @@ import {
 } from "@/lib/routines"; import { ROUTINE_GOAL_RUN_LIMIT_MINUTES, ROUTINE_RUN_LIMIT_MAX_MINUTES, ROUTINE_RUN_LIMIT_MINUTES } from "@/lib/routines";
 import { api, openBotThread, openThread, type Bot, type Group } from "@/state/store"; import { useStoreRef } from "@/state/store-ref";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { RoutineScheduleNote } from "./RoutineScheduleNote";
+import { RoutineScheduleNote } from "./RoutineScheduleNote"; import { Growth99ZoneNote } from "../../growth99/src/screens/automations/ZoneNote"; // growth99: the fork's customizations (growth99/README.md)
 import { statusState } from "./routines/CalendarEventCard";
 export { CalendarGrid } from "./routines/CalendarGrid";
 
@@ -611,7 +611,7 @@ export function EventEditor({
                 </Select>
               </div>
   );
-  const scheduleNote = kind === "routine" && <RoutineScheduleNote />;
+  const scheduleNote = kind === "routine" && <><RoutineScheduleNote /><Growth99ZoneNote /></>; // growth99: names the time zone the times are in
   const repeatDetails = (
     <>
               {recurrence === "limit_reset" && kind === "routine" && <LimitResetFields value={limitReset} botEngine={bots.find((bot) => bot.id === (lockedBotId ?? botIds[0]))?.modelSelection?.instanceId} onChange={setLimitReset} />}
