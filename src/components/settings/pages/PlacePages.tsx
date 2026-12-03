@@ -17,6 +17,7 @@ import { CustomDomainSettings } from "../../CustomDomainSettings";
 import { preloadConnectedApps } from "@/lib/connected-apps";
 import { DecisionModelSettings } from "../../DecisionModelSettings";
 import { DisplayNameSetting } from "../../DisplayNameSetting";
+import { MemberAiAccounts } from "../../../../growth99/src/MemberAiAccounts"; // growth99: members add AI accounts
 import { DefaultBotSidebarRow } from "../../DefaultBotControls";
 import { EnginesSettings } from "../../EnginesSettings";
 import { ImageGenerationSettings } from "../../ImageGenerationSettings";
@@ -131,6 +132,7 @@ export function AiPage() {
   const shown = ctx.advanced || services;
   const count = KEY_SECTIONS.filter((section) => section.id !== "ai").length;
   return <>
+    {/* growth99: members add AI accounts */}<MemberAiAccounts />
     <AdminOnly>
       <div data-settings-block="providers" className="flex scroll-mt-4 flex-col gap-6">
         <EnginesSettings simple more={{ id: "ai-more", open: more, onToggle: () => setMore((open) => !open) }} />

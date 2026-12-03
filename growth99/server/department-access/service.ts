@@ -12,6 +12,8 @@ import {
   parseViewerEmail,
   plan,
   slugRoleId,
+  adminDepartments,
+  type DefaultAccess,
   type DepartmentAccessPolicy,
   type HiddenGroupChats,
   type Role,
@@ -54,6 +56,8 @@ export interface DepartmentView {
   roles: string[] | null;
   /** People given this department directly, on top of its roles. */
   people: string[];
+  /** Its department admins: they see its bots and manage who is in it. */
+  admins: string[];
   bots: number;
 }
 
@@ -62,6 +66,7 @@ export interface DepartmentAccessState {
   departments: DepartmentView[];
   viewers: Record<string, ViewerScope>;
   hiddenGroupChats: HiddenGroupChats;
+  defaultAccess: DefaultAccess;
 }
 
 export type Failure = { ok: false; error: string; status?: number };
@@ -108,7 +113,7 @@ export class DepartmentAccess {
     const policy = this.policy;
     const names = ["", ...this.deps.store.sections.map(departmentKey).filter(Boolean)];
     const departments = [...new Set(names)].map((name) => this.view(policy, name));
-    return { roles: policy?.roles ?? [], departments, viewers: { ...policy?.viewers }, hiddenGroupChats: policy?.hiddenGroupChats ?? { all: false, departments: [] } };
+    return { roles: policy?.roles ?? [], departments, viewers: { ...policy?.viewers }, hiddenGroupChats: policy?.hiddenGroupChats ?? { all: false, departments: [] }, defaultAccess: policy?.defaultAccess ?? "everyone" };
   }
 
   private view(policy: DepartmentAccessPolicy | null, name: string): DepartmentView {
@@ -116,8 +121,25 @@ export class DepartmentAccess {
       name,
       roles: policy?.departments[name] ?? null,
       people: policy?.people?.[name] ?? [],
+      admins: policy?.admins?.[name] ?? [],
       bots: this.deps.store.bots.filter((bot) => departmentKey(bot.section) === name).length,
     };
+  }
+
+  /** The departments this person is a department admin of. */
+  departmentsAdministeredBy(email: string | undefined): string[] {
+    return adminDepartments(this.policy, email);
+  }
+
+  /** "nobody": departments nobody was given become admins only, so members see only their own departments. */
+  setDefaultAccess(body: { defaultAccess?: unknown }): Mutation<DefaultAccess> {
+    return this.change((policy) => {
+      if (body.defaultAccess !== "everyone" && body.defaultAccess !== "nobody") return { ok: false, error: "defaultAccess is \"everyone\" or \"nobody\"" };
+      const value: DefaultAccess = body.defaultAccess;
+      const before = policy.defaultAccess ?? "everyone";
+      return { ok: true, value, policy: { ...policy, defaultAccess: value },
+        audit: { action: "department-access.default.update", target: { kind: "department-access" }, before: { defaultAccess: before }, after: { defaultAccess: value } } };
+    });
   }
 
   /** Whether the app hides this department's default group chat; `{ team: true }` asks about "Everyone". */
@@ -215,19 +237,28 @@ export class DepartmentAccess {
 
   /** `roles: null` lifts the department's restriction: its bots get back what they had before. Otherwise `roles` and/or
    * `people` (addresses or @domain entries given the department directly) replace what was set. */
-  setDepartment(body: { department?: unknown; roles?: unknown; people?: unknown }): Mutation<DepartmentView> {
+  setDepartment(body: { department?: unknown; roles?: unknown; people?: unknown; admins?: unknown }): Mutation<DepartmentView> {
     return this.change((policy) => {
       if (typeof body.department !== "string") return { ok: false, error: "department is required (\"\" for General)" };
       const name = departmentKey(body.department);
       if (name && !this.deps.store.sections.map(departmentKey).includes(name)) return { ok: false, error: "no such department", status: 404 };
-      const before = { roles: policy.departments[name] ?? null, people: policy.people?.[name] ?? [] };
+      const before = { roles: policy.departments[name] ?? null, people: policy.people?.[name] ?? [], admins: policy.admins?.[name] ?? [] };
       const { [name]: _departmentDropped, ...otherDepartments } = policy.departments;
       const { [name]: _peopleDropped, ...otherPeople } = policy.people ?? {};
+      const { [name]: _adminsDropped, ...otherAdmins } = policy.admins ?? {};
       let next: DepartmentAccessPolicy;
       if (body.roles === null) {
-        next = { ...policy, departments: otherDepartments, people: otherPeople };
+        next = { ...policy, departments: otherDepartments, people: otherPeople, admins: otherAdmins };
       } else {
-        if (body.roles === undefined && body.people === undefined) return { ok: false, error: "send roles, people, or roles: null for Everyone" };
+        if (body.roles === undefined && body.people === undefined && body.admins === undefined) return { ok: false, error: "send roles, people, admins, or roles: null for Everyone" };
+        let admins = before.admins;
+        if (body.admins !== undefined) {
+          const parsed = parseMembers(body.admins);
+          if (!parsed.ok) return parsed;
+          if (parsed.value.some((entry) => entry.startsWith("@"))) return { ok: false, error: "a department admin is one person's address, not @domain" };
+          admins = parsed.value;
+        }
+        const withAdmins = admins.length ? { ...otherAdmins, [name]: admins } : otherAdmins;
         let ids = policy.departments[name] ?? [];
         if (body.roles !== undefined) {
           const parsed = parseRoleIds(body.roles, policy);
@@ -240,11 +271,11 @@ export class DepartmentAccess {
           if (!parsed.ok) return parsed;
           people = parsed.value;
         }
-        next = { ...policy, departments: { ...otherDepartments, [name]: ids }, people: people.length ? { ...otherPeople, [name]: people } : otherPeople };
+        next = { ...policy, departments: { ...otherDepartments, [name]: ids }, people: people.length ? { ...otherPeople, [name]: people } : otherPeople, admins: withAdmins };
       }
       const value = this.view(next, name);
       return { ok: true, value, policy: next,
-        audit: { action: "department-access.department.update", target: { kind: "department", name: name || "General" }, before, after: { roles: value.roles, people: value.people } } };
+        audit: { action: "department-access.department.update", target: { kind: "department", name: name || "General" }, before, after: { roles: value.roles, people: value.people, admins: value.admins } } };
     });
   }
 

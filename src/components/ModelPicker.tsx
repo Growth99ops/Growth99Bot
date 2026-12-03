@@ -915,7 +915,7 @@ export function ModelPicker({
       className={cn("menu-surface z-[80] flex flex-col overflow-hidden", motion.className)}
     >
       <UsageMenuRows engine={selection.instanceId} />
-      {/* growth99: account pool */}<PoolMenuLine instanceId={selection.instanceId} />
+      {/* growth99: account pool */}<PoolMenuLine instanceId={selection.instanceId} botId={bot.id} />
       {bot.busy ? <BusyModelMenu bot={shown} threadId={threadId} variants={Boolean(active?.capabilities?.modelVariants)} /> : simpleMenu ? (
         <SimpleModelMenu
           menu={simpleMenu}

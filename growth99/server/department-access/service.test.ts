@@ -157,7 +157,7 @@ describe("people given a department directly", () => {
   it("shows the department's bots to those people, with or without a role", async () => {
     const { store, access } = setup([{ id: "b1", name: "Deploy", section: "DevOps" }]);
     const result = access.setDepartment({ department: "DevOps", people: ["Amy@Growth99.com"] });
-    expect(result.ok && result.value).toEqual({ name: "DevOps", roles: [], people: ["amy@growth99.com"], bots: 1 });
+    expect(result.ok && result.value).toEqual({ name: "DevOps", roles: [], people: ["amy@growth99.com"], admins: [], bots: 1 });
     expect(store.bots[0]!.visibility).toEqual({ people: ["amy@growth99.com"] });
 
     const role = access.createRole({ name: "Ops", members: ["ted@growth99.com"] });
@@ -198,5 +198,27 @@ describe("group chats", () => {
     expect(access.groupChatHidden({ team: true })).toBe(true);
     expect(access.setGroupChats({ department: "Nope", hidden: true }).ok).toBe(false);
     expect(access.state().hiddenGroupChats).toEqual({ all: true, departments: ["DevOps"] });
+  });
+});
+
+describe("department admins and default access", () => {
+  it("shows a department's bots to its department admins and lists what each admin runs", () => {
+    const { store, access } = setup([{ id: "b1", name: "Deploy", section: "DevOps" }]);
+    access.setDepartment({ department: "DevOps", admins: ["Lead@Growth99.com"], people: ["amy@growth99.com"] });
+    expect(store.bots[0]!.visibility).toEqual({ people: ["amy@growth99.com", "lead@growth99.com"] });
+    expect(access.departmentsAdministeredBy("lead@growth99.com")).toEqual(["DevOps"]);
+    expect(access.departmentsAdministeredBy("amy@growth99.com")).toEqual([]);
+    expect(access.setDepartment({ department: "DevOps", admins: ["@growth99.com"] }).ok).toBe(false);
+  });
+
+  it("with default access nobody, a department nobody was given is admins only, and back", () => {
+    const { store, access } = setup([{ id: "b1", name: "Deploy", section: "DevOps" }, { id: "b2", name: "Watch", section: "Infra" }]);
+    access.setDepartment({ department: "Infra", people: ["amy@growth99.com"] });
+    access.setDefaultAccess({ defaultAccess: "nobody" });
+    expect(store.bots[0]!.visibility).toBe("admins");
+    expect(store.bots[1]!.visibility).toEqual({ people: ["amy@growth99.com"] });
+    access.setDefaultAccess({ defaultAccess: "everyone" });
+    expect(store.bots[0]!.visibility).toBe("everyone");
+    expect(access.setDefaultAccess({ defaultAccess: "maybe" }).ok).toBe(false);
   });
 });

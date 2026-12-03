@@ -57,7 +57,7 @@ export function PeoplePage() {
   return <>
     {!ctx.desktop && !ctx.cloud && <SettingsGroup label={t("settings.people.members")} block="members"><PeopleSection /></SettingsGroup>}
     {/* growth99: department access roles */}
-    {!ctx.desktop && !ctx.cloud && !ctx.team && ctx.admin && <SettingsGroup label="Department access" block="department-access"><DepartmentAccessCard /></SettingsGroup>}
+    {!ctx.desktop && !ctx.cloud && !ctx.team && <SettingsGroup label="Department access" block="department-access"><DepartmentAccessCard /></SettingsGroup>}
     {ctx.team && <SettingsGroup label={t("settings.section.botAccess")} block="bot-access"
       footnote={!ctx.desktop ? t("settings.people.activityIn") : undefined}><AccessOverview /></SettingsGroup>}
   </>;

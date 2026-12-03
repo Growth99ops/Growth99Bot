@@ -9,6 +9,7 @@ import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
 import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
+import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 
 export { withAccountPool } from "./account-pool/pool.ts";
@@ -34,6 +35,8 @@ export interface Growth99Deps {
   log(line: string): void;
   ownerProfile(): OwnerProfile | undefined;
   personName(session: SessionRecord): string;
+  /** Whether this AI account is signed in now (members may not sign in over it). */
+  accountSignedIn(instanceId: string): boolean;
 }
 
 export interface Growth99 {
@@ -62,6 +65,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir }));
+  deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));
   return { departmentAccess, close: () => departmentAccess?.close() };

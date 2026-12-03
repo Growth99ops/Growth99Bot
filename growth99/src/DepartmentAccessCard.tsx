@@ -10,12 +10,15 @@ import { AccessLevels, type ViewerScope } from "./AccessLevels";
 import { setHiddenGroupChats } from "./sidebar/hidden-group-chats";
 
 export interface AccessRole { id: string; name: string; members: string[] }
-export interface AccessDepartment { name: string; roles: string[] | null; people?: string[]; bots: number }
+export interface AccessDepartment { name: string; roles: string[] | null; people?: string[]; admins?: string[]; bots: number }
 export interface AccessState {
   roles: AccessRole[];
   departments: AccessDepartment[];
   viewers?: Record<string, ViewerScope>;
   hiddenGroupChats?: { all: boolean; departments: string[] };
+  defaultAccess?: "everyone" | "nobody";
+  /** The signed-in person is a department admin (not a server admin): only their departments, people only. */
+  departmentAdmin?: true;
   people?: { admins: string[]; members: string[] };
   error?: string | null;
 }
@@ -65,50 +68,63 @@ export function DepartmentAccessCard() {
   const invited = useMemo(() => signInCheck([...(state?.people?.admins ?? []), ...(state?.people?.members ?? [])]), [state?.people]);
 
   if (!state && !error) return <Card title="Department access"><p className="text-[13px] text-ink-secondary"><Loader2 size={13} className="mr-1 inline animate-spin" />Loading…</p></Card>;
+  if (!state && error?.includes("Only admins and department admins")) return null;
+  const deptAdmin = state?.departmentAdmin === true;
+  const closedByDefault = state?.defaultAccess === "nobody";
 
   return (
-    <Card title="Department access" subtitle="Give each department to roles, to people directly, or both. Only those people, and admins, see that department's bots.">
-      <div data-growth99="department-access" className="flex flex-col">
+    <Card title="Department access" subtitle={deptAdmin
+      ? "The departments you are an admin of: add or remove their people, and choose who else administers them."
+      : "Who sees which department's bots. Add people to a department as members (they use its bots) or department admins (they also manage its people). Admins see everything."}>
+      <div data-growth99="department-access" className="flex flex-col gap-1">
         {(error || state?.error) && <p role="alert" className="mb-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-[12px] text-danger">{error ?? state?.error}</p>}
 
-        <ul aria-label="Roles" className="flex flex-col">
-          {state?.roles.map((role) => (
-            <RoleRow key={role.id} role={role} known={known} invited={invited} busy={busy}
-              onSave={(patch) => send(`/roles/${role.id}`, "PATCH", patch)}
-              onDelete={() => { if (window.confirm(`Delete the role "${role.name}"? Departments given only to it become visible to admins only.`)) void send(`/roles/${role.id}`, "DELETE"); }} />
-          ))}
-        </ul>
-        <div data-g99-add-role="" className="flex flex-wrap items-center gap-2">
-          {adding ? (
-            <form className="flex flex-1 flex-wrap items-center gap-2" onSubmit={(event) => {
-              event.preventDefault();
-              if (!newRole.trim()) return;
-              void send("/roles", "POST", { name: newRole, members: [] }).then((ok) => { if (ok) { setNewRole(""); setAdding(false); } });
-            }}>
-              <input value={newRole} onChange={(e) => setNewRole(e.target.value)} placeholder="Role name, e.g. DevOps" aria-label="New role name" disabled={busy} autoFocus
-                onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setAdding(false); } }}
-                className="h-[38px] min-w-[14rem] flex-1 rounded-[10px] border border-hairline bg-app px-3 text-[14px] text-ink placeholder:text-ink-tertiary focus:outline-none disabled:opacity-50" />
-              <button type="submit" disabled={busy || !newRole.trim()} className="ui-button ui-button-primary"><Plus size={16} />Add role</button>
-              <button type="button" className="settings-quiet cursor-pointer" onClick={() => setAdding(false)}>Cancel</button>
-            </form>
-          ) : (
-            <button type="button" className="ui-button" disabled={busy} onClick={() => setAdding(true)}><Plus size={16} />Add role</button>
-          )}
-        </div>
+        {!deptAdmin && <DefaultAccessSwitch value={state?.defaultAccess ?? "everyone"} busy={busy} onChange={(next) => void send("/default-access", "PUT", { defaultAccess: next })} />}
 
+        <h3 className="pt-2 text-[14px] font-semibold text-ink">Departments</h3>
         <ul aria-label="Departments" className="flex flex-col">
           {state?.departments.map((department) => (
             <DepartmentRow key={department.name || "(general)"} department={department} roles={state.roles} known={known} busy={busy}
+              deptAdmin={deptAdmin} closedByDefault={closedByDefault}
               groupChat={department.name && !state.hiddenGroupChats?.all ? !state.hiddenGroupChats?.departments.includes(department.name) : null}
               onChange={(patch) => send("/departments", "PUT", { department: department.name, ...patch })}
               onGroupChat={(shown) => void send("/group-chats", "PUT", { department: department.name, hidden: !shown })} />
           ))}
         </ul>
 
-        <GroupChatsSwitch hidden={state?.hiddenGroupChats} busy={busy} onChange={(all) => void send("/group-chats", "PUT", { all })} />
+        {!deptAdmin && <>
+          <h3 className="border-t border-hairline pt-3 text-[14px] font-semibold text-ink">Roles</h3>
+          <p className="text-[12px] leading-4 text-ink-secondary">Optional: a named group of people you can give several departments at once.</p>
+          <ul aria-label="Roles" className="flex flex-col">
+            {state?.roles.map((role) => (
+              <RoleRow key={role.id} role={role} known={known} invited={invited} busy={busy}
+                onSave={(patch) => send(`/roles/${role.id}`, "PATCH", patch)}
+                onDelete={() => { if (window.confirm(`Delete the role "${role.name}"? Departments given only to it become visible to admins only.`)) void send(`/roles/${role.id}`, "DELETE"); }} />
+            ))}
+          </ul>
+          <div data-g99-add-role="" className="flex flex-wrap items-center gap-2 pb-2">
+            {adding ? (
+              <form className="flex flex-1 flex-wrap items-center gap-2" onSubmit={(event) => {
+                event.preventDefault();
+                if (!newRole.trim()) return;
+                void send("/roles", "POST", { name: newRole, members: [] }).then((ok) => { if (ok) { setNewRole(""); setAdding(false); } });
+              }}>
+                <input value={newRole} onChange={(e) => setNewRole(e.target.value)} placeholder="Role name, e.g. DevOps" aria-label="New role name" disabled={busy} autoFocus
+                  onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setAdding(false); } }}
+                  className="h-[38px] min-w-[14rem] flex-1 rounded-[10px] border border-hairline bg-app px-3 text-[14px] text-ink placeholder:text-ink-tertiary focus:outline-none disabled:opacity-50" />
+                <button type="submit" disabled={busy || !newRole.trim()} className="ui-button ui-button-primary"><Plus size={16} />Add role</button>
+                <button type="button" className="settings-quiet cursor-pointer" onClick={() => setAdding(false)}>Cancel</button>
+              </form>
+            ) : (
+              <button type="button" className="ui-button" disabled={busy} onClick={() => setAdding(true)}><Plus size={16} />Add role</button>
+            )}
+          </div>
 
-        <AccessLevels members={state?.people?.members ?? []} admins={state?.people?.admins ?? []} viewers={state?.viewers ?? {}} busy={busy}
-          onChange={(email, scope) => send("/viewers", "PUT", { email, scope })} />
+          <GroupChatsSwitch hidden={state?.hiddenGroupChats} busy={busy} onChange={(all) => void send("/group-chats", "PUT", { all })} />
+
+          <AccessLevels members={state?.people?.members ?? []} admins={state?.people?.admins ?? []} viewers={state?.viewers ?? {}} busy={busy}
+            onChange={(email, scope) => send("/viewers", "PUT", { email, scope })} />
+        </>}
       </div>
     </Card>
   );
@@ -195,18 +211,25 @@ function RoleRow({ role, known, invited, busy, onSave, onDelete }: {
   );
 }
 
-const WHO_SEES = [["everyone", "Everyone"], ["chosen", "Only chosen roles and people"]] as const;
+const WHO_SEES = [["everyone", "Everyone"], ["chosen", "Only chosen people"]] as const;
 
 export interface DepartmentPatch {
   roles?: string[] | null;
   people?: string[];
+  admins?: string[];
 }
 
-function DepartmentRow({ department, roles, known, busy, groupChat, onChange, onGroupChat }: {
+type PersonRole = "member" | "admin";
+
+function DepartmentRow({ department, roles, known, busy, deptAdmin, closedByDefault, groupChat, onChange, onGroupChat }: {
   department: AccessDepartment;
   roles: AccessRole[];
   known: string[];
   busy: boolean;
+  /** The signed-in person is this department's admin, not a server admin: people only. */
+  deptAdmin: boolean;
+  /** Departments nobody was given are admins only (Members see: only their departments). */
+  closedByDefault: boolean;
   /** Whether this department's group chat shows, or null when the switch does not apply here. */
   groupChat: boolean | null;
   onChange(patch: DepartmentPatch): Promise<boolean>;
@@ -214,94 +237,125 @@ function DepartmentRow({ department, roles, known, busy, groupChat, onChange, on
 }) {
   const [picking, setPicking] = useState(false);
   const [draft, setDraft] = useState("");
+  const [role, setRole] = useState<PersonRole>("member");
   const [invalid, setInvalid] = useState(false);
   const restricted = department.roles !== null;
-  const open = restricted || picking;
+  const open = deptAdmin || restricted || picking || closedByDefault;
   const chosen = department.roles ?? [];
   const people = department.people ?? [];
+  const admins = department.admins ?? [];
   const label = departmentLabel(department.name);
   const listId = `g99-dept-people-${department.name || "general"}`;
-  const nobody = restricted && chosen.length === 0 && people.length === 0;
+  const nobody = (restricted || closedByDefault) && chosen.length === 0 && people.length === 0 && admins.length === 0;
+  const patch = (next: { people?: string[]; admins?: string[] }): DepartmentPatch => ({ ...(deptAdmin ? {} : { roles: chosen }), people, admins, ...next });
 
   useEffect(() => { if (restricted) setPicking(false); }, [restricted]);
 
-  const choose = async (patch: DepartmentPatch) => {
-    if (await onChange(patch)) setPicking(false);
-  };
-
   const addPerson = async () => {
     const entry = draft.trim().toLowerCase();
-    if (!ENTRY.test(entry)) { setInvalid(true); return; }
+    if (!ENTRY.test(entry) || (role === "admin" && entry.startsWith("@"))) { setInvalid(true); return; }
     setInvalid(false);
-    if (people.includes(entry)) { setDraft(""); return; }
-    if (await onChange({ roles: chosen, people: [...people, entry] })) { setDraft(""); setPicking(false); }
+    const next = role === "admin"
+      ? patch({ admins: admins.includes(entry) ? admins : [...admins, entry], people: people.filter((other) => other !== entry) })
+      : patch({ people: people.includes(entry) ? people : [...people, entry], admins: admins.filter((other) => other !== entry) });
+    if (await onChange(next)) { setDraft(""); setPicking(false); }
   };
+
+  const chip = (entry: string, kind: PersonRole) => (
+    <li key={`${kind}:${entry}`} data-g99-person={kind} className="flex h-[30px] items-center gap-1.5 rounded-[10px] border border-hairline bg-app pl-2.5 pr-1 text-[13px] text-ink">
+      {entry}
+      <span className="text-[11px] font-semibold text-ink-secondary">{kind === "admin" ? "Department admin" : "Member"}</span>
+      <button type="button" disabled={busy} aria-label={`Remove ${entry} from ${label}`}
+        onClick={() => void onChange(kind === "admin" ? patch({ admins: admins.filter((other) => other !== entry) }) : patch({ people: people.filter((other) => other !== entry) }))}
+        className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"><X size={13} /></button>
+    </li>
+  );
 
   return (
     <li data-department={department.name} className="flex flex-col">
       <div className="flex flex-wrap items-center gap-3" data-g99-row="">
         <div className="min-w-[220px] flex-1">
           <div className="text-[15px] font-semibold leading-[22.5px] text-ink">{label}</div>
-          <div className="text-[13px] leading-[19.5px] text-ink-secondary">{department.bots} {department.bots === 1 ? "bot" : "bots"}</div>
+          <div className="text-[13px] leading-[19.5px] text-ink-secondary">
+            {`${department.bots} ${department.bots === 1 ? "bot" : "bots"} · ${admins.length + people.length} ${admins.length + people.length === 1 ? "person" : "people"}`}
+          </div>
         </div>
-        {groupChat !== null && (
+        {groupChat !== null && !deptAdmin && (
           <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-secondary">
             <input type="checkbox" checked={groupChat} disabled={busy} onChange={(event) => onGroupChat(event.target.checked)} className="accent-accent" />
             Group chat
           </label>
         )}
-        <div role="radiogroup" aria-label={`Who sees ${label}`} data-g99-chips="" className="flex flex-wrap gap-1.5">
-          {WHO_SEES.map(([value, text]) => {
-            const checked = value === "chosen" ? open : !open;
-            return (
-              <button key={value} type="button" role="radio" aria-checked={checked} disabled={busy}
-                onClick={() => {
-                  if (value === "everyone") { setPicking(false); if (restricted) void onChange({ roles: null }); }
-                  else if (!open) setPicking(true);
-                }}>{text}</button>
-            );
-          })}
-        </div>
+        {!deptAdmin && !closedByDefault && (
+          <div role="radiogroup" aria-label={`Who sees ${label}`} data-g99-chips="" className="flex flex-wrap gap-1.5">
+            {WHO_SEES.map(([value, text]) => {
+              const checked = value === "chosen" ? open : !open;
+              return (
+                <button key={value} type="button" role="radio" aria-checked={checked} disabled={busy}
+                  onClick={() => {
+                    if (value === "everyone") { setPicking(false); if (restricted) void onChange({ roles: null }); }
+                    else if (!open) setPicking(true);
+                  }}>{text}</button>
+              );
+            })}
+          </div>
+        )}
       </div>
       {open && (
         <div data-g99-role-picks="" className="flex flex-col gap-2 pb-3">
-          {!restricted && <p className="text-[13px] text-ink-secondary">Pick roles or add people. Everyone keeps seeing this department until you do.</p>}
-          {roles.length > 0 && (
+          {!restricted && !closedByDefault && !deptAdmin && <p className="text-[13px] text-ink-secondary">Add people or pick roles. Everyone keeps seeing this department until you do.</p>}
+          {(admins.length > 0 || people.length > 0) && (
+            <ul aria-label={`People in ${label}`} className="flex flex-wrap gap-1.5">
+              {admins.map((entry) => chip(entry, "admin"))}
+              {people.map((entry) => chip(entry, "member"))}
+            </ul>
+          )}
+          <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void addPerson(); }}>
+            <input value={draft} onChange={(e) => { setDraft(e.target.value); setInvalid(false); }} list={listId} disabled={busy}
+              placeholder="name@company.com or @company.com" aria-label={`Add a person to ${label}`}
+              className="h-[34px] min-w-[14rem] flex-1 rounded-[10px] border border-hairline bg-app px-3 text-[13px] text-ink placeholder:text-ink-tertiary focus:outline-none disabled:opacity-50" />
+            <datalist id={listId}>{known.filter((entry) => !people.includes(entry) && !admins.includes(entry)).map((entry) => <option key={entry} value={entry} />)}</datalist>
+            <select value={role} onChange={(event) => setRole(event.target.value as PersonRole)} disabled={busy} aria-label="Their role in this department"
+              className="h-[34px] rounded-[10px] border border-hairline bg-app px-2 text-[13px] text-ink disabled:opacity-50">
+              <option value="member">Member: uses its bots</option>
+              <option value="admin">Department admin: also manages its people</option>
+            </select>
+            <button type="submit" disabled={busy || !draft.trim()} className="ui-button"><Plus size={16} />Add</button>
+          </form>
+          {invalid && <p role="alert" className="text-[13px] text-danger">Type an email address, or @domain for everyone there (a department admin is one address).</p>}
+          {!deptAdmin && roles.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[13px] text-ink-secondary">Roles</span>
-              {roles.map((role) => {
-                const on = chosen.includes(role.id);
+              <span className="text-[13px] text-ink-secondary">Also give it to roles</span>
+              {roles.map((one) => {
+                const on = chosen.includes(one.id);
                 return (
-                  <button key={role.id} type="button" aria-pressed={on} disabled={busy}
-                    onClick={() => void choose({ roles: on ? chosen.filter((id) => id !== role.id) : [...chosen, role.id], people })}>{role.name}</button>
+                  <button key={one.id} type="button" aria-pressed={on} disabled={busy}
+                    onClick={() => void onChange({ roles: on ? chosen.filter((id) => id !== one.id) : [...chosen, one.id], people, admins })}>{one.name}</button>
                 );
               })}
             </div>
           )}
-          <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void addPerson(); }}>
-            <input value={draft} onChange={(e) => { setDraft(e.target.value); setInvalid(false); }} list={listId} disabled={busy}
-              placeholder="Add a person: name@company.com or @company.com" aria-label={`Give ${label} to a person`}
-              className="h-[34px] min-w-[14rem] flex-1 rounded-[10px] border border-hairline bg-app px-3 text-[13px] text-ink placeholder:text-ink-tertiary focus:outline-none disabled:opacity-50" />
-            <datalist id={listId}>{known.filter((entry) => !people.includes(entry)).map((entry) => <option key={entry} value={entry} />)}</datalist>
-            <button type="submit" disabled={busy || !draft.trim()} className="ui-button"><Plus size={16} />Add person</button>
-          </form>
-          {invalid && <p role="alert" className="text-[13px] text-danger">Type an email address, or @domain for everyone there.</p>}
-          {people.length > 0 && (
-            <ul aria-label={`People given ${label}`} className="flex flex-wrap gap-1.5">
-              {people.map((entry) => (
-                <li key={entry} className="flex h-[30px] items-center gap-1 rounded-[10px] border border-hairline bg-app pl-2.5 pr-1 text-[13px] text-ink">
-                  {entry}
-                  <button type="button" disabled={busy} aria-label={`Remove ${entry} from ${label}`}
-                    onClick={() => void onChange({ roles: chosen, people: people.filter((other) => other !== entry) })}
-                    className="rounded-md p-1 text-ink-secondary hover:bg-raised hover:text-ink disabled:opacity-50"><X size={13} /></button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {nobody && <span className="text-[13px] font-semibold text-warning">Admins only: pick a role or add a person, or choose Everyone.</span>}
+          {nobody && <span className="text-[13px] font-semibold text-warning">Admins only: add a person{deptAdmin ? "" : ", pick a role, or choose Everyone"}.</span>}
         </div>
       )}
     </li>
+  );
+}
+
+function DefaultAccessSwitch({ value, busy, onChange }: { value: "everyone" | "nobody"; busy: boolean; onChange(next: "everyone" | "nobody"): void }) {
+  return (
+    <section data-growth99="default-access" aria-labelledby="g99-default-access" className="flex flex-col gap-2 border-b border-hairline pb-3">
+      <h3 id="g99-default-access" className="text-[14px] font-semibold text-ink">Members see</h3>
+      <div role="radiogroup" aria-labelledby="g99-default-access" data-g99-chips="" className="flex flex-wrap gap-1.5">
+        <button type="button" role="radio" aria-checked={value === "nobody"} disabled={busy} onClick={() => { if (value !== "nobody") onChange("nobody"); }}>Only their departments</button>
+        <button type="button" role="radio" aria-checked={value === "everyone"} disabled={busy} onClick={() => { if (value !== "everyone") onChange("everyone"); }}>Every department not restricted</button>
+      </div>
+      <p className="text-[12px] leading-4 text-ink-secondary">
+        {value === "nobody"
+          ? "A member sees only the departments they were added to. Admins see everything. Everyone can still open Usage, AI and the other pages."
+          : "A department nobody was added to is open to everyone; the ones with people added are only theirs."}
+      </p>
+    </section>
   );
 }
 

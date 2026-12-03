@@ -2268,3 +2268,8 @@
     }
   }
 }
+
+/* Settings → AI for members: only admins rename, sign out or remove an account (the server refuses members) */
+[data-growth99="member-ai-accounts"] [data-account] button[aria-haspopup="menu"] {
+  display: none;
+}
