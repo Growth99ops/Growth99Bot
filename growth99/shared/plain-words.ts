@@ -6,6 +6,8 @@ const WHOLE = new Map<string, string>([
   ["Skill Burgers your bots make show up here.", "Steps your bots save show up here."],
   ["Add one from the card after a bot finishes a job.", "Save them from the Steps card after a bot finishes its work."],
   ["Message {name}", "Ask {name}…"],
+  ["Working on a task. Its screen shows here soon; open full view to watch it live.", "It is working now. Press Watch to see its screen live."],
+  ["Pages, files, and apps this bot makes show up here", "Nothing here yet. Pages, files and apps this bot makes show up here: ask it in the chat to make one."],
   ["Stop this bot's turn before changing its model", "Stop the current reply before changing the model"],
   ["Stop this thread's turn before changing its model", "Stop the current reply before changing the model"],
 ]);

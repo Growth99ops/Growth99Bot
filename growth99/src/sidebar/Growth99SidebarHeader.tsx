@@ -67,13 +67,14 @@ export function Growth99SidebarHeader() {
         {FILTERS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={filter === item.id} className="g99-filter" onClick={() => setFilter(item.id)}>
             {item.label}
-            {item.id === "needs-you" && needs.total > 0 ? <span className="g99-filter-count">{needs.total}</span> : null}
+            {item.id === "needs-you" && needs.total > 0 ? <span className="g99-filter-count" aria-label={`${needs.total} need you`}>{needs.total}</span> : null}
           </button>
         ))}
       </div>
       {narrowed && (
         <p className="g99-filter-empty" role="status">
-          {found > 0 ? `${found} ${found === 1 ? "bot" : "bots"} shown` : query.trim() ? `No bot matches “${query.trim()}”. Try a word from its job or one of its automations.` : filter === "unread" ? "Nothing unread." : "Nothing needs you. All bots are working or ready."}
+          {filter === "needs-you" && !query.trim() && needs.total > 0 ? `${needs.total} ${needs.total === 1 ? "thing needs" : "things need"} you, from ${found} ${found === 1 ? "bot" : "bots"}`
+            : found > 0 ? `${found} ${found === 1 ? "bot" : "bots"} shown` : query.trim() ? `No bot matches “${query.trim()}”. Try a word from its job or one of its automations.` : filter === "unread" ? "Nothing unread." : "Nothing needs you. All bots are working or ready."}
         </p>
       )}
       {css && <style>{css}</style>}

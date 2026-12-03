@@ -28,11 +28,11 @@ describe("botFound", () => {
 });
 
 describe("botMatches", () => {
-  it("keeps unread bots for Unread and bots that need the person for Needs you", () => {
+  it("keeps unread bots for Unread, and for Needs you exactly the bots the Needs you list names", () => {
     const bots = [dns, site, waf];
     expect(bots.filter((bot) => botMatches(bot, "unread")).map((bot) => bot.id)).toEqual(["site"]);
-    expect(bots.filter((bot) => botMatches(bot, "needs-you")).map((bot) => bot.id)).toEqual(["waf"]);
-    expect(bots.filter((bot) => botMatches(bot, "needs-you", new Set(["dns"]))).map((bot) => bot.id)).toEqual(["dns", "waf"]);
+    expect(bots.filter((bot) => botMatches(bot, "needs-you")).map((bot) => bot.id)).toEqual([]);
+    expect(bots.filter((bot) => botMatches(bot, "needs-you", new Set(["dns", "waf"]))).map((bot) => bot.id)).toEqual(["dns", "waf"]);
   });
 });
 

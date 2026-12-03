@@ -1,6 +1,6 @@
 // Growth99 customization: the ONE status of a bot (owner QA B-4). The sidebar, the chat header, Home, the Bot map and
 // every aria label read it from here, so no two places can disagree, and none shows a bot that failed as ready.
-import { useEffect, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 
 import { isBotHeld, isPausedHere } from "@/lib/bot-pause";
 import { endedOnFailure } from "@/lib/mascot";
@@ -132,6 +132,13 @@ export function useBotStatus(bot: StatusBot & Pick<Bot, "id">): BotStatus {
     return () => clearInterval(timer);
   }, [working]);
   return statusOf(bot, { now, limits, paused });
+}
+
+/** statusOf with the same facts useBotStatus reads, for a list of bots (Home, the Bot map). */
+export function useStatusOf(): (bot: StatusBot & Pick<Bot, "id">) => BotStatus {
+  const limits = useEngineLimits();
+  const config = useStoreSelector((state) => state.config);
+  return useCallback((bot) => statusOf(bot, { limits, paused: botPaused(config, bot.id) }), [limits, config]);
 }
 
 export const SAFE_ID = /^[\w-]{1,128}$/;

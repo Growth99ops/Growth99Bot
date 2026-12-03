@@ -38,9 +38,10 @@ export function botFound(bot: FilterBot, query: string, automations: readonly Fi
   return asked.every((word) => all.some((candidate) => candidate.startsWith(word)));
 }
 
+/** Needs you keeps exactly the bots the one Needs you list (useNeedsYou) has an item for, so it matches Home. */
 export function botMatches(bot: FilterBot, filter: BotFilter, needsYou: ReadonlySet<string> = new Set()): boolean {
   if (filter === "unread") return Boolean(bot.unread);
-  if (filter === "needs-you") return needsYou.has(bot.id) || (bot.tasks ?? []).some((task) => task.activity === "waiting-on-you");
+  if (filter === "needs-you") return needsYou.has(bot.id);
   return true;
 }
 

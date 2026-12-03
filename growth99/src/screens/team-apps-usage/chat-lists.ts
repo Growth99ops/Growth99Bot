@@ -12,7 +12,7 @@ export interface ConversationRow {
   waiting: boolean;
 }
 
-export const plainTitle = (title: string | undefined, fallback = "New chat") => title
+export const plainTitle = (title: string | undefined, fallback = "New chat") => (/^\s*new thread\s*$/i.test(title ?? "") ? "" : title)
   ?.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|[*`~]|^\s*(?:#+|>)\s*/g, "").replace(/\s+/g, " ").trim() || fallback;
 
 /** One bot's conversations, newest first: automation runs are left to the Runs tab, archived ones only when asked. */

@@ -3364,3 +3364,44 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
     order: -1;
   }
 }
+
+/* Phones keep upstream's header (back, name, menu); under it, Simple mode adds the status line, Stop, Details and the
+   Chat / Conversations / Runs tabs. */
+@media (max-width: 767px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-chathead[data-simple] {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 16px 4px;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  .g99-chathead[data-simple] :is(.g99-chathead-avatar, .g99-chathead-name, .g99-chathead-profile:not(.g99-chathead-details), .g99-chathead-more) {
+    display: none;
+  }
+  .g99-chathead[data-simple] .g99-chathead-top {
+    gap: 8px;
+  }
+  .g99-chathead[data-simple] .g99-chathead-text {
+    flex-basis: 160px;
+  }
+  .g99-chathead[data-simple] .g99-chat-tab {
+    padding: 0 10px;
+  }
+  .g99-chathead[data-simple] .g99-list-panel {
+    max-height: calc(100dvh - 220px);
+  }
+  main[data-look="chat"]:has(.g99-chathead[data-simple]:not([data-g99-tab="chat"])) :is([role="log"], .chat-column-dock) {
+    visibility: hidden;
+  }
+}
+
+/* The bot panel's Computer tab: its Watch button is always visible, not only on hover (owner QA M-11). */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-panel-tabpanel="computer"] [data-panel-action="open-computer"] > span[aria-hidden]:last-child {
+  opacity: 1;
+}
+
+/* Advanced mode's Steps card: its count is its own box, so the space after it ("33 steps") would collapse in a row. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]):not(:lang(ja), :lang(zh)) [data-burger-pill] .burger-tick {
+  margin-inline-end: 0.28em;
+}
