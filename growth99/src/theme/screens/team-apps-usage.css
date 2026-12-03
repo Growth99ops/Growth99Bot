@@ -3270,3 +3270,97 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   min-height: 84px;
   resize: vertical;
 }
+.g99-row-meta .g99-dot[data-tone="working"] {
+  background: var(--color-accent);
+}
+.g99-row-meta .g99-dot:is([data-tone="waiting"], [data-tone="failed"], [data-tone="paused"]) {
+  width: 8px;
+  height: 8px;
+}
+
+/* The Bot map (Growth99TeamMap.tsx): our own title, whole names, each bot's status in words, the zoom pill clear of the
+   message bar. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main:has([data-g99-team-map]) > header h1:not(.g99-tm-heading h1) {
+    display: none;
+  }
+}
+.g99-tm-heading h1 {
+  margin: 0;
+  color: var(--color-ink);
+  font: 700 24px/1.25 var(--font-sans);
+}
+.g99-tm-name {
+  overflow: visible;
+  text-align: center;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.g99-tm-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-tm-status[data-status="failed"] {
+  color: var(--color-danger);
+}
+:root[data-skin="daylight"] .g99-tm-status[data-status="failed"] {
+  color: #b93226;
+}
+.g99-tm .g99-dot[data-tone="working"] {
+  background: var(--color-accent);
+}
+.g99-tm .g99-dot[data-tone="ready"] {
+  background: var(--color-success);
+}
+.g99-tm .g99-dot[data-tone="waiting"] {
+  background: var(--color-warning);
+}
+.g99-tm .g99-dot[data-tone="failed"] {
+  background: var(--color-danger);
+}
+.g99-tm-zoom {
+  top: 16px;
+  right: 20px;
+  bottom: auto;
+  left: auto;
+}
+.g99-tm-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  margin: 20px 0 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+
+/* My apps (Growth99AppsHeader.tsx): our title in place of upstream's, and "Nothing published yet" above the samples so
+   the empty state and its button are in the first screen. */
+.g99-apps-title {
+  display: none;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  main:has([data-published-apps]) > header h1:not(.g99-apps-title) {
+    display: none;
+  }
+  main:has([data-published-apps]) > header .g99-apps-title {
+    display: block;
+    margin: 0;
+    color: var(--color-ink);
+    font: 700 24px/1.25 var(--font-sans);
+  }
+  [data-published-apps] > div {
+    display: flex;
+    flex-direction: column;
+  }
+  [data-published-apps] > div > section[aria-labelledby="published-apps-title"]:has(> section[aria-label="Nothing published yet"]) {
+    order: -1;
+  }
+}

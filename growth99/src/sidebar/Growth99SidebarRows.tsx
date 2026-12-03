@@ -2,7 +2,7 @@
 // unread count or the status's dot), the row's second line (the status sentence while the bot is not Ready, else what
 // was last said), and the "Show all N bots" link under the list. Upstream's rows stay as they are; these pieces are
 // portalled into them, so every upstream row action keeps working.
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { botShowsUnread } from "@/lib/bot-unread";
@@ -12,7 +12,7 @@ import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { plainText } from "../chat/plain-text";
 import { formatDay } from "../format/when";
-import { statusOf, type BotStatusKind } from "../screens/team-apps-usage/bot-status";
+import { botPaused, statusOf, type BotStatusKind } from "../screens/team-apps-usage/bot-status";
 
 const MINUTE = 60_000;
 
@@ -99,23 +99,25 @@ interface ListFacts {
   shown: number;
 }
 
-const botFacts = new WeakMap<Bot, { limits: readonly EngineLimit[]; facts: RowFacts }>();
-const listFacts = new WeakMap<readonly Bot[], { limits: readonly EngineLimit[]; facts: ListFacts }>();
+const botFacts = new WeakMap<Bot, { limits: readonly EngineLimit[]; paused: boolean; facts: RowFacts }>();
+const listFacts = new WeakMap<readonly Bot[], { facts: ListFacts } & Facts>();
 
-function factsOf(bot: Bot, limits: readonly EngineLimit[]): RowFacts {
+type Facts = { limits: readonly EngineLimit[]; paused: ReadonlySet<string> };
+
+function factsOf(bot: Bot, { limits, paused }: Facts): RowFacts {
   const known = botFacts.get(bot);
-  if (known?.limits === limits) return known.facts;
-  const status = statusOf(bot, { limits });
+  if (known?.limits === limits && known.paused === paused.has(bot.id)) return known.facts;
+  const status = statusOf(bot, { limits, paused: paused.has(bot.id) });
   const facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot, status), status: status.kind, preview: previewLine(bot, status) };
-  botFacts.set(bot, { limits, facts });
+  botFacts.set(bot, { limits, paused: paused.has(bot.id), facts });
   return facts;
 }
 
-function factsOfList(bots: readonly Bot[], limits: readonly EngineLimit[]): ListFacts {
+function factsOfList(bots: readonly Bot[], seen: Facts): ListFacts {
   const known = listFacts.get(bots);
-  if (known?.limits === limits) return known.facts;
-  const facts = { rows: new Map(bots.map((bot) => [bot.id, factsOf(bot, limits)])), shown: bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length };
-  listFacts.set(bots, { limits, facts });
+  if (known?.limits === seen.limits && known.paused === seen.paused) return known.facts;
+  const facts = { rows: new Map(bots.map((bot) => [bot.id, factsOf(bot, seen)])), shown: bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length };
+  listFacts.set(bots, { ...seen, facts });
   return facts;
 }
 
@@ -142,7 +144,10 @@ function useNow(): number {
 export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) {
   const dispatch = useStoreDispatch();
   const limits = useEngineLimits();
-  const { rows: facts, shown } = useStoreSelector((state) => factsOfList(state.bots, limits), sameListFacts);
+  const pausedKey = useStoreSelector((state) => state.bots.filter((bot) => botPaused(state.config, bot.id)).map((bot) => bot.id).join(","));
+  const paused = useMemo(() => new Set(pausedKey ? pausedKey.split(",") : []), [pausedKey]);
+  const seen = useMemo(() => ({ limits, paused }), [limits, paused]);
+  const { rows: facts, shown } = useStoreSelector((state) => factsOfList(state.bots, seen), sameListFacts);
   const [rows, setRows] = useState<Map<string, Row>>(() => new Map());
   const [list, setList] = useState<Element | null>(null);
   const now = useNow();

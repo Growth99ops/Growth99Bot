@@ -1,4 +1,4 @@
-import { plainWords } from "./plain-words";
+import { plainWords } from "./plain-words.ts";
 
 export const GROWTH99_PRODUCT_NAME = "Growth99 Bot";
 

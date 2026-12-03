@@ -31,8 +31,9 @@ const DOTS = "M5 12h.01 M12 12h.01 M19 12h.01";
 type Tab = "chat" | "conversations" | "runs";
 
 /** The status as words after its coloured dot: the label first, so it never reads by colour alone. */
-export function StatusLine({ status, about }: { status: BotStatus; about?: string }) {
-  const rest = status.sentence.slice(status.label.length);
+export function StatusLine({ status, about, brief = false }: { status: BotStatus; about?: string; brief?: boolean }) {
+  const sentence = brief ? status.sentence.split(" — ")[0]! : status.sentence;
+  const rest = sentence.slice(status.label.length);
   return (
     <p className="g99-chathead-status" data-g99-bot-status={status.kind} title={status.sentence}>
       <span aria-hidden="true" className="g99-dot" data-tone={status.kind} />
@@ -83,7 +84,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
         </button>
         <div className="g99-chathead-text">
           <h2 className="g99-chathead-name" dir="auto" title={bot.name}>{bot.name}</h2>
-          <StatusLine status={status} about={about} />
+          <StatusLine status={status} about={about} brief={simple && working} />
         </div>
         {working && (
           <button type="button" className="g99-chathead-stop" onClick={() => dispatch({ type: "interrupt", botId: bot.id, threadId: busyThread })}>

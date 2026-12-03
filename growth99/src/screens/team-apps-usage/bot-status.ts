@@ -2,9 +2,11 @@
 // every aria label read it from here, so no two places can disagree, and none shows a bot that failed as ready.
 import { useEffect, useState, type MouseEvent } from "react";
 
+import { isBotHeld, isPausedHere } from "@/lib/bot-pause";
 import { endedOnFailure } from "@/lib/mascot";
 import { reportsUsage, useEngineLimits, type EngineLimit } from "@/lib/limit-resets";
-import type { Bot } from "@/state/store";
+import type { Bot, ConfigStatus } from "@/state/store";
+import { useStoreSelector } from "@/state/store-select";
 import { burgerLayers, type RunMessage } from "../../../../shared/skill-burger/layers";
 import { plainTitle } from "./chat-lists";
 
@@ -40,6 +42,12 @@ export interface StatusFacts {
   now?: number;
   /** The engines' usage limits; a bot whose engine is out of usage is Failed, never Ready. */
   limits?: readonly EngineLimit[];
+  /** Paused by a person, or held with its department or every bot. */
+  paused?: boolean;
+}
+
+export function botPaused(config: Pick<ConfigStatus, "pausedByPerson" | "heldBots"> | null | undefined, botId: string): boolean {
+  return isPausedHere(config, "bot", botId) || isBotHeld(config, botId);
 }
 
 type StatusBot = Pick<Bot, "activity" | "busy" | "waitingForTeammates" | "turnStartedAt" | "threadId" | "tasks" | "messages" | "modelSelection">;
@@ -101,6 +109,7 @@ export function statusOf(bot: StatusBot, facts: StatusFacts = {}): BotStatus {
     return make("working", tail ? `${head} — ${tail}` : head, { since, step: step || undefined });
   }
   if (bot.waitingForTeammates) return make("working", "Working — waiting for teammates to finish");
+  if (facts.paused) return make("paused", "Paused — it starts no new work until resumed", { reason: "Paused" });
   if (out) return make("failed", "Failed — usage limit reached", { reason: "Usage limit reached" });
   if (endedOnFailure(bot.messages)) {
     const reason = failureReason(bot.messages);
@@ -111,8 +120,9 @@ export function statusOf(bot: StatusBot, facts: StatusFacts = {}): BotStatus {
 }
 
 /** The bot's status, kept current: usage limits as the server reports them, the elapsed time each minute. */
-export function useBotStatus(bot: StatusBot): BotStatus {
+export function useBotStatus(bot: StatusBot & Pick<Bot, "id">): BotStatus {
   const limits = useEngineLimits();
+  const paused = useStoreSelector((state) => botPaused(state.config, bot.id));
   const [now, setNow] = useState(() => Date.now());
   const working = Boolean(bot.busy || bot.activity === "working");
   useEffect(() => {
@@ -121,7 +131,7 @@ export function useBotStatus(bot: StatusBot): BotStatus {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, [working]);
-  return statusOf(bot, { now, limits });
+  return statusOf(bot, { now, limits, paused });
 }
 
 export const SAFE_ID = /^[\w-]{1,128}$/;

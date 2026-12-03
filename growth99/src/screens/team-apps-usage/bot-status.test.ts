@@ -49,6 +49,11 @@ describe("statusOf", () => {
     expect(statusOf(bot({ activity: "parked.computer" })).kind).toBe("paused");
   });
 
+  it("is Paused when a person paused it", () => {
+    expect(statusOf(bot(), { paused: true })).toMatchObject({ kind: "paused", label: "Paused" });
+    expect(statusOf(bot({ busy: true }), { paused: true }).kind).toBe("working");
+  });
+
   it("always starts its sentence with its label", () => {
     for (const extra of [{}, { busy: true }, { activity: "dead" as const }, { activity: "parked.computer" as const }, { activity: "waiting-on-you" as const }]) {
       const status = statusOf(bot(extra));

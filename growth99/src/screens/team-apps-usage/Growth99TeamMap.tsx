@@ -1,6 +1,6 @@
-// Growth99 customization: the Team map as the design lays it out: you at the top, each department a card with its bots
-// in a grid, the bots without a department in a column where "asked N times" joins a bot to the bot it asks, a legend,
-// and a zoom pill beside upstream's message bar. Built from upstream's team map data; every action calls upstream's.
+// Growth99 customization: the Bot map (upstream's Team map) as the design lays it out: you at the top, each department
+// with bots a card with its bots in a grid, each bot's status in words, the bots without a department in a column where
+// "asked N times" joins a bot to the bot it asks, and a zoom pill. Built from upstream's team map data; every action calls upstream's.
 // Shown on desktop under the Growth99 skins while "Show screens" is off; upstream's canvas stays underneath otherwise.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -12,6 +12,7 @@ import { useShowThreads } from "@/lib/thread-preferences";
 import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { openBot, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { useBotStatus } from "./bot-status";
 import { robotColor, useGrowth99Skin } from "./Growth99Robot";
 
 export interface TeamMapLink {
@@ -66,11 +67,6 @@ export function columnOrder(bots: readonly Bot[], links: readonly TeamMapLink[])
   return out;
 }
 
-function needsYou(bot: Bot): boolean {
-  return bot.activity === "waiting-on-you" || bot.activity === "dead" || bot.activity === "no-signal"
-    || (bot.tasks ?? []).some((task) => task.activity === "waiting-on-you");
-}
-
 function linkLabel(link: TeamMapLink): string {
   if (link.asked > 0) return `asked ${link.asked} ${link.asked === 1 ? "time" : "times"}`;
   return link.live ? "working on it now" : "work together";
@@ -88,27 +84,18 @@ function Icon({ d, size = 19 }: { d: string; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-function Dot({ bot }: { bot: Bot }) {
-  const tone = needsYou(bot) ? "needs-you" : "working";
-  return <span className="g99-tm-dot"><span className="g99-dot" data-tone={tone} role="img" aria-label={tone === "working" ? "Working fine" : "Needs you"} /></span>;
-}
-
 function BotTile({ bot, onOpen }: { bot: Bot; onOpen(bot: Bot): void }) {
+  const status = useBotStatus(bot);
   return (
-    <button type="button" className="g99-tm-tile" onClick={() => onOpen(bot)} title={bot.title?.trim() ? `${bot.name} · ${bot.title.trim()}` : bot.name}>
-      <Dot bot={bot} />
+    <button type="button" className="g99-tm-tile" onClick={() => onOpen(bot)} title={`${bot.name} · ${status.sentence}`}
+      aria-label={`${bot.name}, ${status.sentence}`}>
       <BotAvatar bot={bot} size={44} animated={false} label="" />
       <span className="g99-tm-name" dir="auto">{bot.name}</span>
+      <span className="g99-tm-status" data-status={status.kind}>
+        <span className="g99-dot" data-tone={status.kind} aria-hidden="true" />
+        {status.label}
+      </span>
     </button>
-  );
-}
-
-function Legend() {
-  return (
-    <>
-      <span className="g99-tm-legend"><span className="g99-dot" data-tone="working" aria-hidden="true" />Working fine</span>
-      <span className="g99-tm-legend"><span className="g99-dot" data-tone="needs-you" aria-hidden="true" />Needs you</span>
-    </>
   );
 }
 
@@ -174,8 +161,6 @@ function Department({ section, props, onOpen, onShare }: { section: TeamMapSecti
       </div>
       <div className="g99-tm-foot">
         {props.canManage && <button type="button" className="g99-tm-link" onClick={() => props.onEditTeam(section.key)}>{`Add or remove bots in ${section.name}`}</button>}
-        <span className="g99-tm-grow" />
-        <Legend />
       </div>
     </section>
   );
@@ -218,9 +203,15 @@ function initials(name: string): string {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "Y";
 }
 
-function Subtitle({ count, anchor }: { count: number; anchor: Element | null }): ReactNode {
+function Heading({ count, anchor }: { count: number; anchor: Element | null }): ReactNode {
   if (!anchor) return null;
-  return createPortal(<p className="g99-tm-subtitle">{`${count} ${count === 1 ? "bot" : "bots"} · Your bots, their departments, and how they work together`}</p>, anchor);
+  return createPortal(
+    <div className="g99-tm-heading">
+      <h1>Bot map</h1>
+      <p className="g99-tm-subtitle">{`${count} ${count === 1 ? "bot" : "bots"} · Your bots, their departments, and how they work together`}</p>
+    </div>,
+    anchor,
+  );
 }
 
 export function Growth99TeamMap(props: Growth99TeamMapProps) {
@@ -235,7 +226,8 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
   const shown = desktop && !props.screens && growth99;
   const bots = useMemo(() => props.sections.flatMap((section) => [...section.chiefs, ...section.members]), [props.sections]);
   const links = useMemo(() => teamLinks(bots, props.edges), [bots, props.edges]);
-  const departments = props.sections.filter((section) => section.key !== "");
+  const departments = props.sections.filter((section) => section.key !== "" && section.chiefs.length + section.members.length > 0);
+  const empty = props.sections.filter((section) => section.key !== "" && section.chiefs.length + section.members.length === 0);
   const loose = props.sections.find((section) => section.key === "");
   const columns = departments.length + (loose && (loose.chiefs.length + loose.members.length) ? 1 : 0);
   const heading = host?.closest("main")?.querySelector(":scope > header > div:first-child") ?? null;
@@ -244,7 +236,7 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
   if (!shown) return <div ref={setHost} hidden />;
   return (
     <div ref={setHost} className="g99-tm" data-g99-team-map="">
-      <Subtitle count={bots.length} anchor={heading} />
+      <Heading count={bots.length} anchor={heading} />
       <div className="g99-tm-scroll">
         <div className="g99-tm-content" style={{ zoom: zoom / 100 }}>
           <div className="g99-tm-you">
@@ -267,6 +259,12 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
             {departments.map((section) => <Department key={section.key} section={section} props={props} onOpen={open} onShare={setSharing} />)}
             {loose && loose.chiefs.length + loose.members.length > 0 && <Loose section={loose} links={links} onOpen={open} />}
           </div>
+          {empty.length > 0 && (
+            <p className="g99-tm-empty">
+              {`No bots yet in ${empty.map((section) => section.name).join(", ")}.`}
+              {props.canManage && empty.length === 1 && <button type="button" className="g99-tm-link" onClick={() => props.onEditTeam(empty[0]!.key)}>{`Add bots to ${empty[0]!.name}`}</button>}
+            </p>
+          )}
         </div>
       </div>
       <Zoom zoom={zoom} setZoom={setZoom} />
