@@ -9,7 +9,7 @@ import { liveCardKind } from "../../shared/live-approval";
 import type { AutomationLine, RoutineRunCardData } from "../../shared/routine-run";
 import { formatTime, openThread, type Message } from "@/state/store";
 import { useStoreRef } from "@/state/store-ref";
-import { sameFields, useStoreSelector } from "@/state/store-select"; import { Growth99RunCard } from "../../growth99/src/screens/automations/ChatAutomationLine"; // growth99: the fork's customizations (growth99/README.md)
+import { sameFields, useStoreSelector } from "@/state/store-select";
 
 const DETAIL_LIMIT = 280;
 
@@ -134,7 +134,7 @@ export function RoutineRunRow({ message, botId }: { message: Message; botId: str
     candidate.threadId === executionThreadId || hasRoutineExecutionTask(candidate.tasks, executionThreadId)
   )));
   return (
-    <Growth99RunCard upstream={RoutineRunCard} /* growth99: a read-only "Automation ran — Done ✓ — View run" line in chat history */
+    <RoutineRunCard
       message={message}
       onOpen={canOpen && executionThreadId
         ? () => openThread(store.dispatch, { botId, threadId: executionThreadId }, store.state(), showThreads)

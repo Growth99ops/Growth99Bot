@@ -24,7 +24,7 @@ import { useMenuMotion } from "./MenuMotion";
 import { returnMenuFocus, useMenuPress } from "./menu-press";
 import { nextMenuIndex, SidebarPopoverMenu, type SidebarMenuItem } from "./SidebarPopoverMenu";
 import type { ApprovalChoice } from "./thread-approval";
-import { SIMPLE_CONTROL } from "./composer-simple"; import { attachLabel } from "../../growth99/src/chat/composer-words"; // growth99: the + reads "Attach"
+import { SIMPLE_CONTROL } from "./composer-simple";
 
 /** Finish together (Work until done for one bot), shown while it is on: its name and a × that turns it off. */
 export function GoalToggle({ onToggle, solo = false }: { on: boolean; onToggle: () => void; solo?: boolean }) {
@@ -284,7 +284,8 @@ function ComposerMenu({ items, renderTrigger }: { items: SidebarMenuItem[]; rend
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={attachLabel(t("common.add"))} title={attachLabel(t("common.add"))} /* growth99: the + reads "Attach" */
+        aria-label={t("common.add")}
+        title={t("common.add")}
         {...press.triggerProps}
         className="flex shrink-0 rounded-full"
       >

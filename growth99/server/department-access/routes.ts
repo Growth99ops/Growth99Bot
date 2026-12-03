@@ -13,8 +13,6 @@ export interface DepartmentAccessRouteDeps {
   /** Why it is off on this server (a Team Cloud has its own sharing), or null. */
   offReason: string | null;
   people(): { admins: readonly string[]; members: readonly string[] };
-  /** The server's owner (the profile's address, else the first admin), shown first and locked on the People page. */
-  owner?(): string | undefined;
   record(ctx: RouteContext, row: AuditRow): void;
 }
 
@@ -48,8 +46,7 @@ export function createDepartmentAccessRoutes(deps: DepartmentAccessRouteDeps): R
 
     if (path === BASE && method === "GET") {
       const people = deps.people();
-      const owner = deps.owner?.()?.trim().toLowerCase() || people.admins.find((entry) => !entry.startsWith("@"))?.toLowerCase();
-      return json(res, 200, { ...shown(), people: { admins: [...people.admins], members: [...people.members] }, ...(owner ? { owner } : {}), error: access.broken });
+      return json(res, 200, { ...shown(), people: { admins: [...people.admins], members: [...people.members] }, error: access.broken });
     }
     if (!admin) {
       if (path !== `${BASE}/departments` || method !== "PUT") return json(res, 403, { error: "Only an admin can change this." });

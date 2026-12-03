@@ -36,7 +36,7 @@
     letter-spacing: -0.01em;
   }
   & h1[data-tour="automations-page"]::after {
-    content: "What your bots do by themselves, at set times" / "";
+    content: "Jobs your bots run on a schedule" / "";
     display: block;
     margin-top: 4px;
     font-size: 14px;
@@ -119,9 +119,10 @@
     display: none;
   }
 }
-/* Phones show the same rows (their state, their one fix), stacked. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-g99-automation-rows] ~ ul {
-  display: none;
+@media (max-width: 767px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-g99-automation-rows] {
+    display: none;
+  }
 }
 
 /* growth99/src/screens/automations/AutomationRows.tsx */
@@ -478,7 +479,9 @@
   }
   & .g99-auto-alert-text > span {
     max-width: 100%;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--color-ink-secondary);
   }
   & .g99-auto-alert-text > .g99-auto-error {
@@ -837,26 +840,6 @@
   }
   & [data-automation-status] > button[data-automation-cancel-run] {
     border-color: var(--color-hairline);
-  }
-  & [data-automation-status] > button.g99-auto-fix-button {
-    height: auto;
-    min-height: 40px;
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-  }
-  & [data-automation-status] > button.g99-auto-fix-button[data-fix-action="resume"] {
-    border-color: var(--color-hairline);
-    background: var(--color-app);
-    color: var(--color-ink);
-  }
-  & [data-automation-status]:has(> .g99-fix-note) > :is(span, svg):not(.g99-fix-note) {
-    display: none;
-  }
-  & [data-automation-status] > .g99-fix-note {
-    flex-basis: 100%;
-    color: var(--color-warning);
-    font-weight: 600;
   }
   & [data-testid="automation-instructions"] {
     font-size: 14px;
@@ -1826,7 +1809,7 @@
     height: 102px;
     min-height: 0;
   }
-  & > label:has(.g99-new-bot) > :not(.g99-new-bot-pick) {
+  & > label:has(.g99-new-bot) > :not(.g99-new-bot) {
     display: none;
   }
   & > label:has(.g99-new-bot) {
@@ -1866,346 +1849,4 @@
   div:has(> :has(> aside > div > [data-automation-status])) > .g99-cal .g99-cal-side {
     display: none;
   }
-}
-
-/* growth99/src/screens/automations: the list's sort and time-zone line, the fix states and their one button. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) {
-  .g99-auto-listbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-  }
-  .g99-auto-zone {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--color-ink-secondary);
-  }
-  .g99-auto-listbar .g99-menu-select > button {
-    min-height: 40px;
-  }
-  .g99-auto-rows .g99-auto-row[data-state="needs-fix"] .g99-auto-toggle {
-    opacity: 0.85;
-  }
-  .g99-auto-rows .g99-auto-alert[data-tone="neutral"] {
-    --g99-alert: var(--color-accent-text, var(--color-accent));
-  }
-  .g99-auto-rows .g99-auto-alert-text > strong[data-g99-fix-state] {
-    white-space: nowrap;
-  }
-  .g99-auto-full-error {
-    flex-basis: 100%;
-    font-size: 12px;
-    color: var(--color-ink-secondary);
-  }
-  .g99-auto-full-error > summary {
-    width: fit-content;
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--color-ink);
-  }
-  .g99-auto-full-error > span {
-    display: block;
-    margin-top: 4px;
-    padding: 6px 8px;
-    border-radius: 8px;
-    background: var(--color-inset);
-    font-family: var(--font-mono, ui-monospace, monospace);
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-  .g99-auto-fix-button {
-    min-height: 40px;
-    padding: 0 14px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-    border: 1px solid var(--color-accent);
-  }
-  .g99-auto-fix-button[data-fix-action="resume"] {
-    background: var(--color-app);
-    color: var(--color-ink);
-    border-color: var(--color-hairline);
-  }
-  .g99-auto-fix-button:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
-  .g99-auto-fix-button:disabled {
-    opacity: 0.5;
-  }
-  .g99-auto-rows .g99-auto-fix > .g99-auto-fix-button {
-    height: auto;
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-    border-color: var(--color-accent);
-  }
-  .g99-auto-rows .g99-auto-fix > .g99-auto-fix-button[data-fix-action="resume"] {
-    background: var(--color-app);
-    color: var(--color-ink);
-    border-color: var(--color-hairline);
-  }
-
-  .g99-fix-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 14vh 16px 16px;
-    background: rgba(0, 0, 0, 0.5);
-  }
-  .g99-fix-dialog {
-    width: min(480px, 100%);
-    max-height: 76vh;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-    border: 1px solid var(--color-hairline);
-    border-radius: 16px;
-    background: var(--color-panel);
-    color: var(--color-ink);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
-  }
-  .g99-fix-dialog > h2 {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .g99-fix-dialog > p {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--color-ink-secondary);
-  }
-  .g99-fix-models {
-    min-height: 0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .g99-fix-model {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-  .g99-fix-model:hover,
-  .g99-fix-model:has(input:checked) {
-    background: var(--color-raised);
-  }
-  .g99-fix-model input {
-    accent-color: var(--color-accent);
-  }
-  .g99-fix-model > span {
-    display: flex;
-    flex-direction: column;
-    font-size: 14px;
-  }
-  .g99-fix-model > span > span {
-    font-size: 12px;
-    color: var(--color-ink-secondary);
-  }
-  .g99-fix-error {
-    color: var(--color-danger) !important;
-  }
-  .g99-fix-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-  .g99-fix-actions > button {
-    min-height: 40px;
-    padding: 0 16px;
-    border-radius: 10px;
-    border: 1px solid var(--color-hairline);
-    background: transparent;
-    color: var(--color-ink);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .g99-fix-actions > .g99-fix-primary {
-    border-color: var(--color-accent);
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
-  }
-  .g99-fix-actions > button:disabled {
-    opacity: 0.5;
-  }
-
-  .g99-chat-auto {
-    width: 100%;
-    max-width: 640px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 4px;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--color-ink-secondary);
-  }
-  .g99-chat-auto > svg {
-    flex-shrink: 0;
-    color: var(--color-accent-text, var(--color-accent));
-  }
-  .g99-chat-auto-text {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 6px;
-  }
-  .g99-chat-auto-text > strong {
-    font-weight: 600;
-    color: var(--color-ink);
-    overflow-wrap: anywhere;
-  }
-  .g99-chat-auto-text > span:not(:first-child)::before,
-  .g99-chat-auto-result::before {
-    content: "— ";
-  }
-  .g99-chat-auto[data-tone="success"] .g99-chat-auto-result {
-    color: var(--color-success);
-  }
-  .g99-chat-auto[data-tone="danger"] .g99-chat-auto-result {
-    color: var(--color-danger);
-  }
-  .g99-chat-auto[data-tone="warning"] .g99-chat-auto-result {
-    color: var(--color-warning);
-  }
-  .g99-chat-auto > button {
-    flex-shrink: 0;
-    min-height: 32px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--color-ink);
-    font-size: 13px;
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    cursor: pointer;
-  }
-  .g99-chat-auto > button:hover {
-    background: var(--color-raised);
-  }
-
-  .g99-cal .g99-cal-add {
-    min-height: 40px;
-    margin-top: 6px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border: 1px solid var(--color-hairline);
-    border-radius: 10px;
-    background: var(--color-app);
-    color: var(--color-ink);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .g99-cal .g99-cal-add:hover {
-    background: var(--color-raised);
-  }
-  .g99-cal .g99-cal-toolbar .g99-auto-zone {
-    margin-left: 4px;
-  }
-  .g99-cal .g99-cal-block-slot:is(:hover, :focus-within) {
-    z-index: 30;
-    min-width: 220px;
-  }
-  .g99-cal .g99-cal-block-slot:is(:hover, :focus-within) .g99-cal-block {
-    height: auto;
-    min-height: 100%;
-    background: color-mix(in srgb, var(--g99-cal-tone) 30%, var(--color-app));
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-  }
-  .g99-cal .g99-cal-block-slot:is(:hover, :focus-within) .g99-cal-block > span {
-    white-space: normal;
-    overflow: visible;
-  }
-
-  [role="dialog"] .g99-new-bot-pick {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-  }
-  [role="dialog"] .g99-new-last {
-    font-size: 13px;
-    color: var(--color-ink-secondary);
-  }
-}
-
-/* A phone, or a very narrow list: each row stacks its name, then when, next and last result, then its fix. */
-@container (max-width: 560px) {
-  :root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-auto-rows {
-    & .g99-auto-row {
-      grid-template-columns: 36px minmax(0, 1fr) 48px 34px;
-      row-gap: 8px;
-    }
-    & .g99-auto-main {
-      grid-area: 1 / 1 / 2 / 3;
-    }
-    & .g99-auto-toggle {
-      grid-area: 1 / 3;
-    }
-    & .g99-auto-more {
-      grid-area: 1 / 4;
-    }
-    & .g99-auto-when {
-      grid-area: 2 / 2 / 3 / -1;
-    }
-    & .g99-auto-next {
-      grid-area: 3 / 2 / 4 / -1;
-    }
-    & .g99-auto-last {
-      grid-area: 4 / 2 / 5 / -1;
-    }
-    & .g99-auto-alert {
-      grid-area: 5 / 1 / 6 / -1;
-    }
-    & .g99-auto-cell-label {
-      flex-basis: auto;
-      min-width: 76px;
-    }
-  }
-}
-:root:is([data-skin="midnight"], [data-skin="daylight"]) .g99-cal {
-  & .g99-cal-block:has(> .g99-cal-block-line) {
-    padding: 1px 6px;
-    justify-content: center;
-    line-height: 1.45;
-  }
-  & .g99-cal-block-line > time {
-    font-weight: 600;
-    color: var(--color-ink-secondary);
-  }
-}
-:root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"] div:has(> [data-g99-zone-note]) {
-  flex-wrap: wrap;
-  & > [data-g99-zone-note] {
-    flex-basis: 100%;
-    padding-left: 28px;
-  }
-}
-:root:is([data-skin="midnight"], [data-skin="daylight"]) [role="dialog"] [data-g99-last-used] {
-  padding-left: 28px;
 }

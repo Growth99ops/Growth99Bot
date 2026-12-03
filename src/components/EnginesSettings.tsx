@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"; import { mergeProviders, providerEntry } from "../../growth99/src/screens/settings/provider-groups"; // growth99: one entry per provider
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { api, type InstanceInfo } from "@/state/store";
@@ -512,7 +512,7 @@ function SimpleEngines({ rows, isReady, renderEngine, more, accountsOnly = false
   const gemini = offerGemini && !hidden.some((provider) => provider.driverKind === "openai-compat" && provider.displayName === GEMINI_PRESET.name);
   const main = sponsorRowRaised<InstanceInfo | "google-ai-studio">([...featured, ...(gemini ? ["google-ai-studio" as const] : []),
     ...(modelgo && !featured.includes(modelgo) ? [modelgo] : [])], modelgo, (entry) => entry !== "google-ai-studio" && entry.driverKind === "cursorAgent");
-  const merged = mergeProviders(main, others), folded = merged.others.length + hidden.length; // growth99: one entry per provider
+  const folded = others.length + hidden.length;
   const row = (instance: InstanceInfo, compact: boolean) => {
     const open = opened === instance.instanceId;
     return <ProviderRow key={instance.instanceId} instance={instance} ready={isReady(instance)} open={open} compact={compact}
@@ -521,11 +521,12 @@ function SimpleEngines({ rows, isReady, renderEngine, more, accountsOnly = false
   return (
     <SettingsGroup label={t("settings.ai.providers")} actions={<RefreshEngines />}>
       <SettingsRows icons>
-        {merged.main.map((entry) => providerEntry(entry, false, isReady, row, (key) => <GeminiProviderRow key={key} open={opened === key} onToggle={() => setOpened(opened === key ? null : key)} />))}
+        {main.map((entry) => entry !== "google-ai-studio" ? row(entry, false)
+          : <GeminiProviderRow key={entry} open={opened === entry} onToggle={() => setOpened(opened === entry ? null : entry)} />)}
         {folded > 0 && (
           <SettingsFoldRow id={more.id} title={t("settings.ai.moreProviders")} value={String(folded)} open={more.open} onToggle={more.onToggle}
             leading={<span aria-hidden="true" />}>
-            {merged.others.map((entry) => providerEntry(entry, true, isReady, row, (key) => <GeminiProviderRow key={key} open={opened === key} onToggle={() => setOpened(opened === key ? null : key)} />))}
+            {others.map((instance) => row(instance, true))}
             <HiddenProviderRows hidden={hidden} />
           </SettingsFoldRow>
         )}
