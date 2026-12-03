@@ -197,11 +197,12 @@ providers** (when every account of a pooled provider is limited, try other provi
   Claude gets Antigravity backups. It keeps the model and its thinking level when the next account offers it.
 - Upstream's limit takeover still decides which account may take over: it skips accounts that are not ready, limited,
   signed out or missing the bot's tools. Each change is an `account-pool.update` row in Settings → Activity.
-- What the pool will not do, on purpose: rotate between several sign-ins to the **same Claude, ChatGPT or Grok plan**
-  at a usage limit. Upstream refuses that (`limitBackupAllowed` in `server/limit-failover.ts`) because it breaks those
-  providers' terms and can get the accounts closed; the pool goes through the same check, so those accounts only stand
-  in while the one in use is signed out, or when they are pay-per-use API keys. The switch says this on those
-  providers. Antigravity accounts are not under that rule and pool fully. Do not loosen this.
+- What the pool will not do, on purpose: rotate between several sign-ins to the **same Claude, ChatGPT, Grok or
+  Antigravity plan** at a usage limit. Upstream refuses that (`limitBackupAllowed` in `server/limit-failover.ts`, the
+  provider list in `shared/limit-backup.ts`) because it breaks those providers' terms and can get the accounts closed;
+  the pool goes through the same check, so those accounts only stand in while the one in use is signed out, or when
+  they are pay-per-use API keys (never for Antigravity, which has no keys). The switch says this on those providers,
+  reading upstream's list. Do not loosen this.
 - Saved in `<data dir>/growth99/account-pool.json` (`providers` per driver kind, e.g. `"antigravityAgent": true`;
   `enabled` is the older pool-everything switch and still counts for providers with no entry). `GET`/`PUT
   /api/growth99/account-pool` with `{ "providers": { "<driver>": bool } }` or `{ "otherProviders": bool }` (admins).
@@ -239,7 +240,7 @@ turn time, when work happened, tokens by type, spend by person), then **AI accou
 limit. The breakdown table and the runs list stay in Settings → Spending. AI accounts has one row per provider with a
 connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out). Plan sign-ins
 group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account's
-limit windows (where the provider shares them: Claude, ChatGPT, Grok, OpenCode, Antigravity) and, for every account,
+limit windows (where the provider shares them: Claude, ChatGPT, Grok, OpenCode; Antigravity shares none) and, for every account,
 what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit above the charts. **All time** shows the total and the monthly chart (upstream's insights
 stop at a year). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`,
 `AccountLimits.tsx`.
@@ -281,7 +282,7 @@ upstream's full Bot settings in the same panel; the panel then keeps opening on 
 ### Switching between sign-ins of the same plan: not built, on purpose
 
 See Account pool above. Upstream moves a conversation to another AI, a pay-per-use key, or (with the pool) another
-account the providers allow. It refuses to rotate sign-ins of one Claude, ChatGPT or Grok subscription to get past a
+account the providers allow. It refuses to rotate sign-ins of one Claude, ChatGPT, Grok or Antigravity subscription to get past a
 limit. Do not add it.
 
 ### Using bots from your own application (Bot API)

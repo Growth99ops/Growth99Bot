@@ -105,7 +105,7 @@ export function TeamLeftPage({ team }: { team: string | null }) {
   </main>;
 }
 
-export function PairPage({ initialCode, initialEmail = null, reason }: { initialCode: string | null; initialEmail?: string | null; reason?: string }) {
+export function PairPage({ initialCode, initialEmail = null, reason, reasonKey }: { initialCode: string | null; initialEmail?: string | null; reason?: string; reasonKey?: string }) {
   const [code, setCode] = useState(initialCode ?? "");
   const [label, setLabel] = useState(defaultDeviceLabel());
   const [environment, setEnvironment] = useState<EnvironmentDescriptor | null>(null);
@@ -187,7 +187,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
     setError(null);
   }
 
-  if (useGrowth99SignIn()) return <Growth99SignIn page={{ environment, connected, opening, initialCode, reason: reasonWorthShowing(reason) || null, mode, sent, busy, error, email, otp, code, label, problem, hint, setEmail, setOtp, setSent, setCode, setLabel, newAttempt: () => setAttemptId(newAttemptId()), submitEmail, submitCode, switchMode }} />; // growth99: the design's sign-in card, drawing this page's own state and actions
+  if (useGrowth99SignIn()) return <Growth99SignIn page={{ environment, connected, opening, initialCode, reason: reasonWorthShowing(reason, reasonKey) || null, mode, sent, busy, error, email, otp, code, label, problem, hint, setEmail, setOtp, setSent, setCode, setLabel, newAttempt: () => setAttemptId(newAttemptId()), submitEmail, submitCode, switchMode }} />; // growth99: the design's sign-in card, drawing this page's own state and actions
   return (
     <main className="flex min-h-screen items-center justify-center bg-app px-6 text-ink">
       <div className="absolute left-3 top-12 max-w-[280px]"><DesktopWorkspaceSwitcher /></div>
@@ -201,7 +201,7 @@ export function PairPage({ initialCode, initialEmail = null, reason }: { initial
           {environment && !cloudHome ? `${t("pair.version", { version: environment.version, platform: environment.platform })} ` : ""}
           {pairIntro({ mode, sent, email, cloudHome })}
         </p>
-        {reasonWorthShowing(reason) && !connected ? <p className="mt-3 text-[13px] text-ink-secondary">{reasonWorthShowing(reason)}</p> : null}
+        {reasonWorthShowing(reason, reasonKey) && !connected ? <p className="mt-3 text-[13px] text-ink-secondary">{reasonWorthShowing(reason, reasonKey)}</p> : null}
         {error && cloudHome && initialCode ? <p className="mt-3 text-[13px] text-ink-secondary">{t("pair.expired", { app: productName(), open: t("cloudHome.connect"), section: t("settings.section.cloudAccount") })}</p> : null}
         {!connected && teamPage(environment) ? <div data-team-sign-in className="mt-4 flex flex-col items-start gap-1.5">
           <a href={teamPage(environment)!} className="rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-accent-ink">{t("pair.team.open", { team: environment!.label })}</a>
