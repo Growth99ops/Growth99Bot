@@ -213,6 +213,32 @@ and every minute; an item answered on Home leaves every count at once. Another G
 Code: `growth99/server/needs-you/`, `growth99/shared/needs-you.ts`, `growth99/src/needs-you/`,
 `growth99/src/screens/inbox-home/` (`Growth99Home.tsx`, `NeedsYouList.tsx`, `Updates.tsx`).
 
+### Bots and the chat (Simple mode)
+
+- **One status per bot** (`growth99/src/screens/team-apps-usage/bot-status.ts`, `statusOf` / `useBotStatus` /
+  `useStatusOf`): Ready, Working, Waiting for you, Failed or Paused, always with its word and one sentence ("Working on
+  TED scan — step 19, started 7 min ago", "Failed — usage limit reached"). A bot whose AI account is out of usage, whose
+  last step failed or that stopped responding is Failed, never green. The bot list, the chat header, Home, the Bot map
+  and the bot profile all read it.
+- **The chat header**: the bot's name, its status sentence, Stop while it works, and **Details** (the model, with the
+  reason when it cannot be changed, how much of its memory the chat uses, the steps, its computer and files, its
+  folder). **Conversations** is one searchable list of the bot's chats (archived ones under a filter) with New chat;
+  **Runs** lists its automations' runs. While it works, one line says "Working… step 19, started 7 min ago" with Show
+  steps. Upstream's thread tabs, model pill, Context % and Steps card stay in Advanced mode.
+- **The transcript in Simple mode** shows no internals: attached-file tags, server paths, long hashes, `SOUL.md` and
+  `<details>` become plain words; a bot message repeated right after itself shows once; an old greeting uses the
+  bot's current name. Advanced mode shows the raw text.
+- **The bot list**: **New bot** and **Share** (invite people) buttons; search finds a bot by its name, job, department
+  or the names of its automations ("zoho" finds the bot that runs the Zoho tickets automation); **Needs you** keeps
+  exactly the bots the one Needs you list names, with its count. Departments left empty by a search are hidden.
+- **New bot asks first**: every New bot opens a form (what it should do, a name suggested from that, a department).
+  Nothing is made until Create bot.
+- **Bot map** (upstream's Team map) shows each bot's status in words, whole names, no empty departments ("No bots yet
+  in …"), and its zoom at the top right. **My apps** is upstream's Published apps, with "Nothing published yet" first.
+- Dates read "Today, 6:10 PM", "Yesterday, 2:11 AM", "Dec 1, 2:10 AM" (`growth99/src/format/when.ts`).
+- Words: Skill Burger is "Steps", the composer's + is "Attach" and Live call is labelled, the composer asks "Ask
+  <bot>…" (`growth99/shared/plain-words.ts`, applied in `t()` with the product name).
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

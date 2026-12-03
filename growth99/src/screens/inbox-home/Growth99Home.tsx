@@ -12,7 +12,7 @@ import { sameJson } from "@/state/same-json";
 import { openBot, type Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useNeedsYou } from "../../needs-you/use-needs-you";
-import { statusOf } from "../team-apps-usage/bot-status";
+import { useStatusOf } from "../team-apps-usage/bot-status";
 import { clearHomeFocus, closeHome, openHome, useHomeFocus, useLeaveOnNavigation } from "./home-state";
 import { firstNameOf, greetingLine, thingsNeedYou } from "./home-words";
 import { NeedsYouSection } from "./NeedsYouList";
@@ -48,13 +48,14 @@ export function useInboxOpensHome() {
   }, [open, reading, desktop]);
 }
 
-const STATUS_RANK: Record<string, number> = { "needs-you": 0, working: 1 };
+const STATUS_RANK: Record<string, number> = { waiting: 0, failed: 1, working: 2, paused: 3 };
 const lastActive = (bot: Bot): number => Math.max(0, ...(bot.tasks ?? []).map((task) => threadRecency(task)));
 
 function YourBots({ bots, onOpen, onAll }: { bots: readonly Bot[]; onOpen(bot: Bot): void; onAll(): void }) {
   const faces = useMemo(() => botFaces(bots), [bots]);
+  const statusOf = useStatusOf();
   const ordered = useMemo(() => bots.map((bot) => ({ bot, status: statusOf(bot), at: lastActive(bot) }))
-    .sort((a, b) => (STATUS_RANK[a.status.tone] ?? 2) - (STATUS_RANK[b.status.tone] ?? 2) || b.at - a.at || a.bot.name.localeCompare(b.bot.name)), [bots]);
+    .sort((a, b) => (STATUS_RANK[a.status.kind] ?? 4) - (STATUS_RANK[b.status.kind] ?? 4) || b.at - a.at || a.bot.name.localeCompare(b.bot.name)), [bots, statusOf]);
   return (
     <section className="g99-home-card" aria-labelledby="g99-bots-head">
       <div className="g99-home-card-head">
@@ -73,7 +74,7 @@ function YourBots({ bots, onOpen, onAll }: { bots: readonly Bot[]; onOpen(bot: B
               <button type="button" className="g99-home-member" onClick={() => onOpen(bot)}>
                 <RobotFace bot={faces.find((face) => face.id === bot.id)!} size={44} />
                 <span className="g99-home-member-name">{bot.name}</span>
-                <span className="g99-home-member-line"><span className="g99-dot" data-tone={status.tone} aria-hidden="true" />{status.text}</span>
+                <span className="g99-home-member-line" title={status.sentence}><span className="g99-dot" data-tone={status.kind} aria-hidden="true" />{status.sentence}</span>
               </button>
             </li>
           ))}

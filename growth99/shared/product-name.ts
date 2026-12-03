@@ -1,3 +1,5 @@
+import { plainWords } from "./plain-words.ts";
+
 export const GROWTH99_PRODUCT_NAME = "Growth99 Bot";
 
 const UPSTREAM_NAME = /(?<![\w/.@-])(?:Open)?MausBot(?![\w/-]|\.\w)/g;
@@ -23,5 +25,5 @@ export function rebrand(text: string): string {
 }
 
 export function growth99Branded(text: string): string {
-  return upstreamNames() ? text : rebrand(text);
+  return upstreamNames() ? text : rebrand(plainWords(text));
 }
