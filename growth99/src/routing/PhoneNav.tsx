@@ -1,11 +1,11 @@
-import { useNeedsYou } from "../needs-you/use-needs-you";
+import { useNeedsYouTotal } from "../needs-you/use-needs-you";
 import { PlaceIcon } from "../rail/icons";
 import { goToPlace } from "./go";
 import { PLACES, type Place } from "./routes";
 
 /** The five places as a bar along the bottom of a phone's screen (the rail shows from 768px up). */
 export function PhoneNav({ at }: { at: Place | null }) {
-  const needsYou = useNeedsYou().total;
+  const needsYou = useNeedsYouTotal();
   return (
     <nav aria-label="Main" data-growth99-phone-nav="" className="g99-phone-nav">
       {PLACES.map(({ place, label }) => (

@@ -12,6 +12,9 @@ import { parseRoute, refines, routeOf, routePath, sameRoute, type Route } from "
 /** Upstream's phone Back (src/hooks/use-phone-back.ts) marks the history entries it adds with this key. */
 const PHONE_BACK_KEY = "ombPhoneBack";
 
+/** One move can take a few renders (a page closes, then the next opens); the address is written once they settle. */
+const SETTLE_MS = 40;
+
 const isPhoneEntry = (state: unknown): boolean => typeof state === "object" && state !== null && PHONE_BACK_KEY in state;
 const onPhone = (): boolean => typeof window.matchMedia === "function" && window.matchMedia(PHONE_LAYOUT).matches;
 
@@ -75,13 +78,20 @@ export function useUrlSync(): Route | null {
     applyRoute(route, state, store.dispatch);
   }, [hydrated, store]);
 
+  const writing = useRef(0);
   useEffect(() => {
-    if (!hydrated || pending.current || !current) return;
-    const path = routePath(current, homeAtRoot());
-    const replace = fromUrl.current || onPhone() || refines(parseRoute(window.location.pathname), current);
-    fromUrl.current = false;
-    if (path !== window.location.pathname) writeUrl(path, replace);
+    if (!hydrated || pending.current || writing.current) return;
+    writing.current = window.setTimeout(() => {
+      writing.current = 0;
+      const route = latest.current;
+      if (!route) return;
+      const path = routePath(route, homeAtRoot());
+      const replace = fromUrl.current || onPhone() || refines(parseRoute(window.location.pathname), route);
+      fromUrl.current = false;
+      if (path !== window.location.pathname) writeUrl(path, replace);
+    }, SETTLE_MS);
   });
+  useEffect(() => () => window.clearTimeout(writing.current), []);
 
   useEffect(() => {
     const keepAddress = () => {

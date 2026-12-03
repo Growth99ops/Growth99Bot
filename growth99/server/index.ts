@@ -19,6 +19,7 @@ import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
 import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
+import { createNeedsYouRoutes, type NeedsYouDeps } from "./needs-you/routes.ts";
 
 export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
@@ -52,6 +53,8 @@ export interface Growth99Deps {
   departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
   /** The saved secrets and logins, read by name only for department admins. */
   vault: DepartmentVaultDeps["vault"];
+  /** Upstream's automations and who may see what, for the one Needs you list. */
+  needsYou: Omit<NeedsYouDeps, "botName">;
 }
 
 export interface Growth99 {
@@ -88,6 +91,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
+  deps.routes.push(createNeedsYouRoutes(deps.routes, { ...deps.needsYou, botName: (id) => deps.store.bots.find((bot) => bot.id === id)?.name }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);

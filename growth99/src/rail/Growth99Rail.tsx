@@ -8,7 +8,7 @@ import { useStoreSelector } from "@/state/store-select";
 import { shortcutLabel } from "@/components/ShortcutHint";
 import { profileInitials, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { InitialsAvatar } from "@/components/Avatar";
-import { useNeedsYou } from "../needs-you/use-needs-you";
+import { useNeedsYouTotal } from "../needs-you/use-needs-you";
 import { goToPlace } from "../routing/go";
 import { placeOf, PLACES, type Place } from "../routing/routes";
 import { useShellRoute } from "../routing/use-url-sync";
@@ -84,7 +84,7 @@ export function Growth99Rail() {
   const route = useShellRoute();
   const at = route ? placeOf(route) : null;
   const onGo = goToPlace;
-  const needsYou = useNeedsYou().total;
+  const needsYou = useNeedsYouTotal();
   return (
     <nav aria-label="Main" data-growth99-rail="" className="g99-rail">
       <button type="button" className="g99-rail-logo" aria-label="OpenBot, go to Home" onClick={() => onGo("home")}><Growth99Logo decorative /></button>

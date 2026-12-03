@@ -297,3 +297,8 @@
   font-size: 14px;
   text-align: center;
 }
+
+/* Skill Burgers is an Advanced mode place (owner QA §6.7). */
+:root:not([data-g99-advanced]) [data-menu-key="skill-burgers"] {
+  display: none;
+}

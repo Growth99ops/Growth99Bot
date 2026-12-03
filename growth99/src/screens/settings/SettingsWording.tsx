@@ -5,7 +5,6 @@
 import { useEffect } from "react";
 
 import { activeLocale, t } from "@/lib/i18n";
-import { readAdvancedMode } from "@/lib/interface-mode";
 
 type Rule = { select: string; when: (text: string) => boolean; to: (text: string, element: Element) => string };
 
@@ -16,7 +15,8 @@ const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", 
 
 /** "OpenBot 0.1.193": the version shows in About and in Advanced mode only (owner QA m-8). */
 const VERSION = /\s*\bv?\d+\.\d+\.\d+\S*$/;
-const versioned = (text: string): boolean => !readAdvancedMode() && /(^|· )[^\d·]+ v?\d+\.\d+\.\d+\S*$/.test(text);
+let advanced = false;
+const versioned = (text: string): boolean => !advanced && /(^|· )[^\d·]+ v?\d+\.\d+\.\d+\S*$/.test(text);
 const withoutVersion = (text: string): string => text.replace(VERSION, "");
 
 const RULES: Rule[] = [
@@ -54,6 +54,7 @@ const RULES: Rule[] = [
 ];
 
 function apply(root: HTMLElement): void {
+  advanced = root.hasAttribute("data-settings-advanced");
   const english = activeLocale().toLowerCase().startsWith("en");
   const wanted = new Map<HTMLElement, string>();
   for (const rule of RULES) {
