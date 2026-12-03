@@ -19,6 +19,7 @@ import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
 import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
+import { savedPromotions, withPromotionsDefault, type SavedChoice } from "./settings/promotions-default.ts";
 
 export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
@@ -26,10 +27,12 @@ export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
 
 let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
+let promotionsSaved: SavedChoice = () => true;
 
-/** The app's config as the signed-in person should see it: their own name and address, not the owner's. */
+/** The app's config as the signed-in person should see it: their own name and address, not the owner's, and promotional
+ * messages off unless an admin turned them on. */
 export function withOwnProfile<T extends { profile?: unknown }>(config: T, session?: SessionRecord | null): T {
-  return ownProfile(config, session);
+  return withPromotionsDefault(ownProfile(config, session), promotionsSaved);
 }
 
 export interface Growth99Deps {
@@ -65,6 +68,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   const scope = createDepartmentScope({ dataDir: deps.dataDir, teamCloud: deps.teamCloud, bots: () => deps.store.bots, sections: () => deps.store.sections });
   setDepartmentScope(scope);
   const usageAccess = createUsageAccess(scope, () => deps.store.bots);
+  promotionsSaved = savedPromotions(deps.dataDir);
   if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, admins: () => deps.people().admins, nameOf: deps.personName });
   // First in the table, so a view-only person's writes stop before any upstream route runs.
   deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
@@ -79,6 +83,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
     access: departmentAccess,
     offReason: deps.teamCloud ? "A Team Cloud shares bots per person (Share); department roles are for self-hosted servers." : null,
     people: deps.people,
+    owner: () => deps.ownerProfile()?.email,
     record: deps.record,
   }));
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));

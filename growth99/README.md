@@ -348,6 +348,33 @@ curl -X POST "https://<your server>/hooks/api/bots/<botId>/messages" \
   -d '{"message": "Hello"}'
 ```
 
+### People page
+
+**People** (`growth99/src/screens/people/PeoplePage.tsx`, its own place in the app) is one table: Person | Departments |
+Can do. The owner comes first and is locked ("All departments · Manage"), then admins, then everyone else, each with
+one control per department: View, Use bots, Manage, or Remove from department. It only shows what is already stored
+(the sign-in lists and `department-access.json`): a department admin of a department reads as Manage there, a person
+added to it as Use bots, a view-only person as View. Nothing is saved by opening the page or picking what a cell
+already says; an edit sends the same calls the raw controls send (`people-model.ts` plans them, and its test proves an
+edit and its undo give back the stored policy). "View" is per person on the server, so choosing it (or leaving it)
+asks first when it changes the person's other departments. Add person takes an email, Can do and departments; Remove
+asks first. "Members see only bots in their own departments." is stated at the top, with the switch beside it. Roles,
+access levels and group chats stay under Advanced mode (the page shows the raw card there, and so does Settings →
+People). `GET /api/growth99/department-access` also answers `owner` (the profile's address, else the first admin).
+
+### Settings in Simple mode
+
+With Advanced mode off, Settings has four sections and the Advanced switch: **Account** (name, the time zone times
+are shown in, sign out), **Connected tools** (each tool's state, and Connect a tool, which opens upstream's catalog; a
+disabled button says why beside it), **Usage** (the one usage screen: spend, replies and cost per reply, the daily
+chart and spend by provider; tokens and cache stay Advanced's; loading always ends in numbers or Try again) and
+**Saved logins & keys** (upstream's Vault; each row shows the site, a hint of the username, when it was saved and
+where from, and Delete is in More behind a confirmation). Every other page is not rendered until Advanced is on; a
+link to one shows "This setting is part of Advanced mode" with a button. Other skins keep upstream's Settings.
+`chooseSimpleSection("tools")` (`growth99/src/screens/settings/simple-sections.ts`) opens a section before Settings
+opens, for links. Promotional messages are off unless an admin turns them on: a choice saved in `config.json` is sent
+as saved (`growth99/server/settings/promotions-default.ts`).
+
 ## Testing
 
 ```sh

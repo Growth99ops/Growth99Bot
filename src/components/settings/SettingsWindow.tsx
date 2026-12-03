@@ -24,7 +24,7 @@ import { SettingsNav, hitLabel, pageLabel } from "./SettingsNav";
 import { SettingsPageHeader } from "./SettingsPageHeader";
 import { SettingsSkeletonCard, SettingsUnreachable } from "./SettingsStates";
 // growth99: the fork's customizations (growth99/README.md).
-import { SettingsBesideRail } from "../../../growth99/src/screens/settings/SettingsBesideRail";
+import { SettingsBesideRail } from "../../../growth99/src/screens/settings/SettingsBesideRail"; import { Growth99SimpleSettings, useGrowth99SimpleSettings } from "../../../growth99/src/screens/settings/SimpleSettings";
 
 const NARROW = "(max-width: 767.98px)";
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
@@ -162,6 +162,7 @@ export function SettingsWindow() {
     </button>
   );
 
+  const growth99Simple = useGrowth99SimpleSettings(ctx.advanced); if (growth99Simple) return <Growth99SimpleSettings section={section} narrow={narrow} shell={shell} onClose={close} onAdvanced={setAdvanced} />; // growth99: Simple mode's four sections
   return (
     <SettingsLook.Provider value={true}>
       <SettingsShellContext.Provider value={shell}>

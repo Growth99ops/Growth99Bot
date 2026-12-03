@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown, KeyRound, Loader2, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronDown, KeyRound, Loader2, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react"; import { VaultRowActions } from "../../growth99/src/screens/settings/VaultRowActions"; // growth99: row actions, Delete confirmed
 
 import { loginHeldBackFor, normalizeLoginHost, type BitwardenSecretsStatus, type BitwardenStatus, type LoginBots, type LoginSummary, type OnePasswordItemRef, type OnePasswordStatus, type OnePasswordVault } from "../../shared/logins";
 import type { LinkedSecret, VaultSecret } from "../../shared/vault";
@@ -115,8 +115,8 @@ export function VaultSettings() {
     setDeleting(null);
     setAdding(kind);
   };
-  const remove = async (id: string, kind: "login" | "secret") => {
-    if (deleting !== id) { setDeleting(id); return; }
+  const remove = async (id: string, kind: "login" | "secret", confirmed = false) => {
+    if (deleting !== id && !confirmed) { setDeleting(id); return; }
     setBusy(true);
     setKeysOff([]);
     try {
@@ -128,7 +128,7 @@ export function VaultSettings() {
     catch (cause) { setError(cause instanceof Error && cause.message ? cause.message : t("settings.logins.deleteError")); }
     finally { setBusy(false); }
   };
-  const rowButtons = (id: string, kind: "login" | "secret", name: string, onChange: () => void) => (
+  const rowButtons = (id: string, kind: "login" | "secret", name: string, onChange: () => void) => <VaultRowActions kind={kind} name={name} member={member} busy={busy} onChange={onChange} onDelete={() => remove(id, kind, true)} upstream={/* growth99: row actions */
     <div className="flex shrink-0 gap-1">
       {!member && <button type="button" className={ROW_BUTTON} disabled={busy} onClick={onChange}
         aria-label={kind === "login" ? t("settings.logins.changeFor", { site: name }) : t("settings.vault.secret.changeFor", { name })}>{t("settings.logins.change")}</button>}
@@ -136,8 +136,7 @@ export function VaultSettings() {
         aria-label={deleting === id ? t("settings.logins.deleteConfirm") : kind === "login" ? t("settings.logins.deleteFor", { site: name }) : t("settings.vault.secret.deleteFor", { name })}>
         <Trash2 size={13} />{deleting === id ? t("settings.logins.deleteConfirm") : t("settings.logins.delete")}
       </button>
-    </div>
-  );
+    </div>} />;
   /** A 1Password item without bots of its own follows its vault: say so, since changing the vault changes it. */
   const whoLine = (value: LoginBots, item?: OnePasswordItemRef) =>
     item && !item.ownBots ? t("settings.logins.onePassword.vaultChoice", { who: botNames(value) }) : botNames(value);
