@@ -51,6 +51,8 @@ permissions:
 jobs:
   prepare:
     name: Pin the release commit
+    # growth99: the desktop apps ship from upstream's repository only; this fork publishes the Docker image (growth99/CUSTOMIZATIONS.md)
+    if: github.repository == 'milind-soni/OpenMausBot'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
