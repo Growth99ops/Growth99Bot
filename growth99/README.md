@@ -237,8 +237,10 @@ until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; 
 **Usage** shows, in this order: upstream's Settings → Spending charts (overview, turns, cost per turn, cache hit rate,
 turn time, when work happened, tokens by type, spend by person), then **AI accounts and limits**, then bots that hit a
 limit. The breakdown table and the runs list stay in Settings → Spending. AI accounts has one row per provider with a
-connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out); opening a row shows
-each of its accounts with every limit window. **All time** shows the total and the monthly chart (upstream's insights
+connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out). Plan sign-ins
+group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account's
+limit windows (where the provider shares them: Claude, ChatGPT, Grok, OpenCode, Antigravity) and, for every account,
+what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit above the charts. **All time** shows the total and the monthly chart (upstream's insights
 stop at a year). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`,
 `AccountLimits.tsx`.
 

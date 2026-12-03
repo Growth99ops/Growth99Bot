@@ -12,8 +12,8 @@ import { shortcutLabel } from "@/components/ShortcutHint";
 import { profileInitials, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { InitialsAvatar } from "@/components/Avatar";
 import { useAppTriggers } from "@/lib/app-triggers";
-import { automationsFrom, hasUnseenProblemRun } from "@/lib/automations";
 import { inboxFixes } from "@/components/inbox/inbox-view";
+import { automationNeedsYou } from "./automations-need-you";
 import { Growth99Logo } from "./Growth99Logo";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
@@ -87,9 +87,9 @@ function useNewBotKeys() {
 function useAutomationsNeedYouNarrow(): boolean {
   const appTriggers = useAppTriggers();
   const routinesOnly = typeof window !== "undefined" && window.ogb?.remoteClient?.active === true;
-  const unseenProblem = useStoreSelector((state) => hasUnseenProblemRun(automationsFrom({
+  const unseenProblem = useStoreSelector((state) => automationNeedsYou({
     routines: state.routines, webhooks: routinesOnly ? [] : state.webhooks, appTriggers: appTriggers.triggers, runs: state.routineRuns, bots: state.bots,
-  })));
+  }));
   return unseenProblem || appTriggers.triggers.some((trigger) => trigger.enabled && trigger.problem);
 }
 

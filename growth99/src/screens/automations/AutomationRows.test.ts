@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Automation } from "@/lib/automations";
 import type { RoutineRun } from "@/lib/routines";
-import { statusHeadline, whenText } from "./AutomationRows";
+import { whenText } from "./automation-row-model";
+import { statusHeadline } from "./AutomationRows";
 
 const failed = (id: string) => ({ id, status: "failed", error: "Model is not available." }) as unknown as RoutineRun;
 const automation = (runs: RoutineRun[], schedule: Automation["schedule"] = { type: "daily", time: "09:00", weekdays: [0, 1, 2, 3, 4, 5, 6] }) =>

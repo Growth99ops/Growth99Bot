@@ -11,6 +11,7 @@ import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
+import { createAccountsUsageRoutes } from "./usage/accounts.ts";
 
 export { withAccountPool } from "./account-pool/pool.ts";
 export { trustPickedEngine } from "./models/trust-picked-engine.ts";
@@ -65,6 +66,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir }));
+  deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));

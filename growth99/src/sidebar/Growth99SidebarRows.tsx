@@ -1,7 +1,7 @@
 // Growth99 customization: the right-hand column of each bot row in the design (when it last spoke or "Pinned", then an
 // unread count or a status dot) and the "Show all N bots" link under the list. Upstream's rows stay as they are; these
 // pieces are portalled into them, so every upstream row action keeps working.
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { botShowsUnread } from "@/lib/bot-unread";
@@ -40,11 +40,11 @@ function lastSpoke(bot: Bot): number | null {
 }
 
 const RECENT = 24 * 60 * MINUTE;
+const FINE: RowMark = { kind: "dot", tone: "fine" };
 
-function RowMeta({ bot, now }: { bot: Bot; now: number }) {
-  const at = lastSpoke(bot);
-  const label = bot.pinned ? "Pinned" : at !== null && now - at < RECENT ? shortAgo(at, now) : null;
-  const mark = rowMark(bot, label !== null);
+const RowMeta = memo(function RowMeta({ pinned, at, alert, now }: { pinned: boolean; at: number | null; alert: RowMark; now: number }) {
+  const label = pinned ? "Pinned" : at !== null && now - at < RECENT ? shortAgo(at, now) : null;
+  const mark = alert ?? (label === null ? FINE : null);
   if (!label && !mark) return null;
   return (
     <span className="g99-row-meta" data-g99-row-meta="">
@@ -53,7 +53,11 @@ function RowMeta({ bot, now }: { bot: Bot; now: number }) {
       {mark?.kind === "dot" && <span className="g99-dot" data-tone={mark.tone === "fine" ? "working" : "needs-you"} aria-label={mark.tone === "fine" ? "Working fine" : "Needs you"} role="img" />}
     </span>
   );
-}
+});
+
+const RowPreview = memo(function RowPreview({ text }: { text: string }) {
+  return <span className="g99-row-preview" dir="auto">{text}</span>;
+});
 
 interface Row {
   row: Element;
@@ -81,9 +85,60 @@ const MARKS = /[*_`#>~[\]]/g;
 /** The design's second line: what the bot is doing, else the last thing said, as plain text. */
 export function previewLine(bot: Pick<Bot, "busy" | "messages">): string {
   if (bot.busy) return "Working";
-  const last = [...(bot.messages ?? [])].reverse().find((message) => typeof message.text === "string" && message.text.trim());
-  return last?.text?.replace(MARKS, "").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
+  const messages = bot.messages ?? [];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const text = messages[i]!.text;
+    if (typeof text !== "string" || !text.trim()) continue;
+    return text.replace(MARKS, "").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
+  }
+  return "";
 }
+
+interface RowFacts {
+  pinned: boolean;
+  at: number | null;
+  /** The unread count or needs-you dot, which shows whatever the time column says. */
+  alert: RowMark;
+  preview: string;
+}
+
+interface ListFacts {
+  rows: ReadonlyMap<string, RowFacts>;
+  shown: number;
+}
+
+const botFacts = new WeakMap<Bot, RowFacts>();
+const listFacts = new WeakMap<readonly Bot[], ListFacts>();
+
+function factsOf(bot: Bot): RowFacts {
+  let facts = botFacts.get(bot);
+  if (!facts) {
+    facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot, true), preview: previewLine(bot) };
+    botFacts.set(bot, facts);
+  }
+  return facts;
+}
+
+function factsOfList(bots: readonly Bot[]): ListFacts {
+  let facts = listFacts.get(bots);
+  if (!facts) {
+    facts = { rows: new Map(bots.map((bot) => [bot.id, factsOf(bot)])), shown: bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length };
+    listFacts.set(bots, facts);
+  }
+  return facts;
+}
+
+const markKey = (mark: RowMark) => (mark ? (mark.kind === "count" ? `count:${mark.count}` : `dot:${mark.tone}`) : "");
+
+const sameFacts = (a: RowFacts, b: RowFacts | undefined) =>
+  a === b || (b !== undefined && a.pinned === b.pinned && a.at === b.at && a.preview === b.preview && markKey(a.alert) === markKey(b.alert));
+
+/** Equal when every row would draw the same, so another bot's streamed reply does not redraw the list. */
+export function sameListFacts(a: ListFacts, b: ListFacts): boolean {
+  return a === b || (a.shown === b.shown && a.rows.size === b.rows.size && [...a.rows].every(([id, facts]) => sameFacts(facts, b.rows.get(id))));
+}
+
+const selectListFacts = (state: { bots: readonly Bot[] }) => factsOfList(state.bots);
 
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -96,7 +151,7 @@ function useNow(): number {
 
 export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) {
   const dispatch = useStoreDispatch();
-  const bots = useStoreSelector((state) => state.bots);
+  const { rows: facts, shown } = useStoreSelector(selectListFacts, sameListFacts);
   const [rows, setRows] = useState<Map<string, Row>>(() => new Map());
   const [list, setList] = useState<Element | null>(null);
   const now = useNow();
@@ -115,18 +170,15 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
     return () => observer.disconnect();
   }, [root]);
 
-  const byId = useMemo(() => new Map(bots.map((bot) => [bot.id, bot])), [bots]);
-  const shown = bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length;
-
   return (
     <>
       {[...rows].map(([id, { row }]) => {
-        const bot = byId.get(id);
-        return bot ? createPortal(<RowMeta bot={bot} now={now} />, row, `g99-meta-${id}`) : null;
+        const bot = facts.get(id);
+        return bot ? createPortal(<RowMeta pinned={bot.pinned} at={bot.at} alert={bot.alert} now={now} />, row, `g99-meta-${id}`) : null;
       })}
       {[...rows].map(([id, { bare }]) => {
-        const bot = byId.get(id);
-        return bot && bare ? createPortal(<span className="g99-row-preview" dir="auto">{previewLine(bot)}</span>, bare, `g99-preview-${id}`) : null;
+        const bot = facts.get(id);
+        return bot && bare ? createPortal(<RowPreview text={bot.preview} />, bare, `g99-preview-${id}`) : null;
       })}
       {list && shown > 0 && createPortal(
         <button type="button" className="g99-show-all" onClick={() => dispatch({ type: "showTeamMap" })}>{`Show all ${shown} bots`}</button>,

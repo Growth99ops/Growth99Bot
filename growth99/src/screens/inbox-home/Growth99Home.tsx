@@ -36,12 +36,14 @@ const TEAM_SHOWN = 6;
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+let lastSession: SessionState | null = null;
+
 function useSessionProfileName(): string | null {
   const profile = useStoreSelector((state) => state.config?.profile, sameJson);
-  const [session, setSession] = useState<SessionState | null>(null);
+  const [session, setSession] = useState<SessionState | null>(() => lastSession);
   useEffect(() => {
     let live = true;
-    void readSessionState().then((next) => { if (live) setSession(next); });
+    void readSessionState().then((next) => { lastSession = next; if (live) setSession(next); });
     return () => { live = false; };
   }, []);
   const known = profileForSession(profile, session);
@@ -51,19 +53,22 @@ function useSessionProfileName(): string | null {
 
 interface Spend { usd: number; turns: number }
 
+/** The last answer, so Home opens with it at once instead of the tile appearing when the server replies. */
+let lastSpend: Spend | null = null;
+
 function useMonthSpend(): Spend | null {
-  const [spend, setSpend] = useState<Spend | null>(null);
+  const [spend, setSpend] = useState<Spend | null>(() => lastSpend);
   useEffect(() => {
     let live = true;
     const range = localPeriodRange("days30");
     void api(`/api/usage?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&groupBy=bot`)
       .then((summary: { groups?: Array<{ costUsd: number | null; turns: number }>; total?: { turns: number } }) => {
-        if (!live) return;
         const groups = summary.groups ?? [];
         const usd = groups.reduce((sum, group) => sum + (Number.isFinite(group.costUsd) ? group.costUsd ?? 0 : 0), 0);
-        setSpend({ usd, turns: summary.total?.turns ?? groups.reduce((sum, group) => sum + group.turns, 0) });
+        lastSpend = { usd, turns: summary.total?.turns ?? groups.reduce((sum, group) => sum + group.turns, 0) };
+        if (live) setSpend(lastSpend);
       })
-      .catch(() => { if (live) setSpend(null); });
+      .catch(() => { lastSpend = null; if (live) setSpend(null); });
     return () => { live = false; };
   }, []);
   return spend;
@@ -131,6 +136,7 @@ export function Growth99Home() {
     .filter((task) => !task.archivedAt && !task.routineRunId && (task.updatedAt ?? 0) > task.createdAt)
     .map((task): AttentionThread => ({ kind: "bot", botId: bot.id, botName: bot.name, task: { ...task, queued: false } })))
     .sort((a, b) => threadRecency(b.task) - threadRecency(a.task)).slice(0, RECENT_SHOWN), [bots]);
+  const busiest = useMemo(() => bots.map((bot) => ({ bot, at: lastActive(bot) })).sort((a, b) => b.at - a.at).slice(0, TEAM_SHOWN).map(({ bot }) => bot), [bots]);
   const chief = bots.find((bot) => bot.chiefOfStaff) ?? bots[0];
   const faceOf = (id: string): BotFace | undefined => faces.find((face) => face.id === id);
 
@@ -193,7 +199,7 @@ export function Growth99Home() {
             </div>
             <Section title="Your team" link="Open team map" onLink={() => go(() => dispatch({ type: "showTeamMap" }))} wide>
               <div className="g99-home-team">
-                {[...bots].sort((a, b) => lastActive(b) - lastActive(a)).slice(0, TEAM_SHOWN).map((bot) => {
+                {busiest.map((bot) => {
                   const line = teamLine(bot, instances);
                   return (
                     <button key={bot.id} type="button" className="g99-home-member" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
