@@ -1171,8 +1171,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
             <BotIcon size={16} className="text-ink-secondary" />
             <span className="flex-1">{newBotHere ?? (advanced ? t("sidebar.newBot") : t("sidebar.newBotSimple"))}</span>
             {advanced && <ShortcutHint id="new-bot" />}
-          </button>}{(teamSettingsAllowed !== false || state.config?.team) && newBotHere && <NewBotOtherPlaceItem itemClass={plusItem} onClose={() => setPlusOpen(false)} />}
-          {/* growth99: department admins' New bot, into their own department */}<DepartmentNewBotMenuItem className={plusItem} onPicked={() => setPlusOpen(false)} />
+          </button>}{(teamSettingsAllowed !== false || state.config?.team) && newBotHere && <NewBotOtherPlaceItem itemClass={plusItem} onClose={() => setPlusOpen(false)} />}{/* growth99: department admins' New bot, into their own department */}<DepartmentNewBotMenuItem className={plusItem} onPicked={() => setPlusOpen(false)} />
           <button
             onClick={() => {
               setPlusOpen(false);

@@ -590,6 +590,10 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/connectors(?:\/(?:catalog|connected|suggestions))?$/ },
+  // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
+  { methods: ["GET"], path: /^\/api\/growth99\/my-vault$/ },
+  { methods: ["POST"], path: /^\/api\/growth99\/my-vault\/secrets$/ },
+  { methods: ["PATCH", "DELETE"], path: /^\/api\/growth99\/my-vault\/secrets\/[\w-]{1,128}$/ },
 ];
 
 export function requiredScope(method: string, path: string, features: { sharedComputers?: boolean } = {}): Scope {
