@@ -329,11 +329,6 @@
   border-bottom-color: var(--color-ink);
   color: var(--color-ink);
 }
-.g99-department-new-bot {
-  align-self: flex-start;
-  margin-left: 6px;
-}
-
 /* New bot for department admins (growth99/src/sidebar/DepartmentNewBot.tsx). */
 .g99-new-bot {
   position: relative;

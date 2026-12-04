@@ -105,7 +105,7 @@ departments' people, they:
 - **see Usage** for their departments only: the headline numbers, the daily (or monthly) chart and spend by provider
   count only turns of bots in their departments now, plus deleted bots' turns booked there. No Export CSV and no AI
   account limits (those stay admins'). Plain members see "Usage is for admins and department admins.";
-- **add bots** with **New bot** at the top of the bot list (desktop): a blank bot (name, and the department when they
+- **add bots** with **New bot** in the bot list's **+** menu (desktop), where admins find upstream's own New bot: a blank bot (name, and the department when they
   administer more than one), a one-bot template from the library, or a GitHub link to a template. The bot goes into
   their department and gets the department's audience from the start. They cannot set its settings, its audience,
   whom it reports to, a preset, or the server's New bot defaults; another department is refused;
@@ -120,7 +120,7 @@ Limits, on purpose:
   be imported.
 - Bitwarden, 1Password, adding or changing Vault items, AI account limits (`/api/plan-usage`), Settings → Spending and
   upstream's own New bot, Team library and Import stay admins'.
-- New bot sits in the desktop bot list header; phones do not show it.
+- New bot sits in the desktop bot list's + menu; phones do not show it.
 - Every check reads `department-access.json` on each request; while it is damaged nobody is a department admin.
 
 | Method and path | Who | Answer |

@@ -1,8 +1,8 @@
 // Growth99 customization: New bot for department admins. Upstream shows New bot, the template library and Import to
 // admins only; a department admin adds bots here, into one of their own departments. The server checks the department
 // and sets who sees the bot (growth99/server/department-admins/). Plain English on purpose (growth99/README.md).
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Plus, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Bot as BotIcon, X } from "lucide-react";
 
 import { Select } from "@/components/Select";
 import { useModalDialog } from "@/hooks/use-modal-dialog";
@@ -20,19 +20,36 @@ const WAYS: ReadonlyArray<{ id: Way; label: string }> = [
 
 interface Template { slug: string; name: string; summary: string; members: number }
 
-export function DepartmentNewBot() {
+let dialogOpen = false;
+const dialogWatchers = new Set<() => void>();
+function setDialogOpen(value: boolean): void {
+  dialogOpen = value;
+  for (const watch of dialogWatchers) watch();
+}
+
+function useDepartmentAdminOnly(): readonly string[] | null {
   const departments = useDepartmentAdmin();
   const ownerOrAdmin = useOwnerOrAdmin();
-  const [open, setOpen] = useState(false);
-  if (ownerOrAdmin !== false || !departments?.length) return null;
+  return ownerOrAdmin !== false || !departments?.length ? null : departments;
+}
+
+/** New bot in the bot list's + menu, where admins find upstream's own New bot. */
+export function DepartmentNewBotMenuItem({ className, onPicked }: { className: string; onPicked: () => void }) {
+  if (!useDepartmentAdminOnly()) return null;
   return (
-    <>
-      <button type="button" className="ui-button ui-button-sm g99-department-new-bot" onClick={() => setOpen(true)}>
-        <Plus size={15} aria-hidden="true" />New bot
-      </button>
-      {open && <NewBotDialog departments={departments} onClose={() => setOpen(false)} />}
-    </>
+    <button type="button" role="menuitem" className={className} onClick={() => { onPicked(); setDialogOpen(true); }}>
+      <BotIcon size={16} className="text-ink-secondary" aria-hidden="true" />
+      <span className="flex-1">New bot</span>
+    </button>
   );
+}
+
+/** Stays mounted with the bot list, so the dialog outlives the menu that opened it. */
+export function DepartmentNewBot() {
+  const departments = useDepartmentAdminOnly();
+  const open = useSyncExternalStore((watch) => { dialogWatchers.add(watch); return () => dialogWatchers.delete(watch); }, () => dialogOpen, () => false);
+  if (!departments || !open) return null;
+  return <NewBotDialog departments={departments} onClose={() => setDialogOpen(false)} />;
 }
 
 function NewBotDialog({ departments, onClose }: { departments: readonly string[]; onClose: () => void }) {
