@@ -71,7 +71,7 @@ import { botListItemPointerIntent } from "@/lib/sidebar-selection";
 import { SidebarFooter } from "./SidebarFooter";
 import { SidebarPhoneBar } from "./SidebarPhoneBar";
 import { PhoneHero } from "./SidebarPhoneHero";
-import { SidebarProfileMenu } from "./SidebarProfileMenu"; import { Growth99SidebarHeader } from "../../growth99/src/sidebar/Growth99SidebarHeader"; // growth99: the fork's customizations (growth99/README.md)
+import { SidebarProfileMenu } from "./SidebarProfileMenu"; import { Growth99SidebarHeader } from "../../growth99/src/sidebar/Growth99SidebarHeader"; import { DepartmentNewBotMenuItem } from "../../growth99/src/sidebar/DepartmentNewBot"; // growth99: the fork's customizations (growth99/README.md)
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
 import { GlassBar, GlassScrollFrame, GlassScroller } from "./GlassScrollFrame";
 import { DesktopWorkspaceSwitcher, endCloudHowTo } from "./DesktopWorkspaceSwitcher"; import { PlaceTint } from "./PlaceTint"; import { ChromeRailToggle } from "./ChromeRailToggle";
@@ -1171,7 +1171,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
             <BotIcon size={16} className="text-ink-secondary" />
             <span className="flex-1">{newBotHere ?? (advanced ? t("sidebar.newBot") : t("sidebar.newBotSimple"))}</span>
             {advanced && <ShortcutHint id="new-bot" />}
-          </button>}{(teamSettingsAllowed !== false || state.config?.team) && newBotHere && <NewBotOtherPlaceItem itemClass={plusItem} onClose={() => setPlusOpen(false)} />}
+          </button>}{(teamSettingsAllowed !== false || state.config?.team) && newBotHere && <NewBotOtherPlaceItem itemClass={plusItem} onClose={() => setPlusOpen(false)} />}{/* growth99: department admins' New bot, into their own department */}<DepartmentNewBotMenuItem className={plusItem} onPicked={() => setPlusOpen(false)} />
           <button
             onClick={() => {
               setPlusOpen(false);

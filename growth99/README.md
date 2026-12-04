@@ -105,13 +105,13 @@ departments' people, they:
 - **see Usage** for their departments only: the headline numbers, the daily (or monthly) chart and spend by provider
   count only turns of bots in their departments now, plus deleted bots' turns booked there. No Export CSV and no AI
   account limits (those stay admins'). Plain members see "Usage is for admins and department admins.";
-- **add bots** with **New bot** at the top of the bot list (desktop): a blank bot (name, and the department when they
+- **add bots** with **New bot** in the bot list's **+** menu (desktop), where admins find upstream's own New bot: a blank bot (name, and the department when they
   administer more than one), a one-bot template from the library, or a GitHub link to a template. The bot goes into
   their department and gets the department's audience from the start. They cannot set its settings, its audience,
   whom it reports to, a preset, or the server's New bot defaults; another department is refused;
 - **see their department's Vault** (Settings → Vault): the names of saved secrets and the sites of saved logins kept to
   their departments' bots, narrowed to those bots. Never a value, username or 2FA key; never anything from 1Password or
-  Bitwarden; never an entry given to every bot.
+  Bitwarden; never an entry given to every bot; never a member's own entry (see "Members' own Vault entries").
 
 Limits, on purpose:
 
@@ -120,7 +120,7 @@ Limits, on purpose:
   be imported.
 - Bitwarden, 1Password, adding or changing Vault items, AI account limits (`/api/plan-usage`), Settings → Spending and
   upstream's own New bot, Team library and Import stay admins'.
-- New bot sits in the desktop bot list header; phones do not show it.
+- New bot sits in the desktop bot list's + menu; phones do not show it.
 - Every check reads `department-access.json` on each request; while it is damaged nobody is a department admin.
 
 | Method and path | Who | Answer |
@@ -205,6 +205,51 @@ Members open **Connect** and see which apps are connected and which can be, with
 account names and ids are replaced). Connecting or removing an app stays an admin's, as upstream has it, because
 connected apps are shared by every bot; a member who presses Connect reads "An admin connects apps for everyone here.
 Ask an admin to connect this one." Code: `growth99/server/connected-tools/member-view.ts`.
+
+### Members' own Vault entries
+
+On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.
+This is upstream's per-person Vault, which a Team Cloud already has, turned on for self-hosted members.
+
+- **Settings → Vault** shows a member **Your Vault**: their own secrets, with Add secret, Change and Delete, and which
+  bots may use each (every bot they use, or some of the bots they see). A saved value is never shown again.
+- **In chat**, when a bot asks a member for a secret (the "Save securely" card), the member types it in and it is kept
+  as their own secret, given to that bot, with upstream's delivery (a private file for 24 hours, or a reference for the
+  bot's own tools). A member answers only a card the bot showed for that member's own message; a card asked for someone
+  else's message still says only that person can enter it. Before, every member read "Only a workspace admin can enter
+  this secret."
+- **Who uses them**: a bot uses a member's own secret only in a turn that answers that member's own message (upstream's
+  run owner). The next time the bot asks for the same name in that member's turn, it gets it without a card. Another
+  person's turns, routines, webhooks and API calls never get it.
+- **Who sees them**: only that member. Other members, department admins, admins and the super admin never see their
+  names or values, and the member never sees theirs: Settings → Vault and `GET /api/vault` list a member's own alone,
+  and an admin's Vault lists the server's secrets alone (upstream's Team Cloud rule: names of members' own entries are
+  not shown to admins either). Members never see the server's secrets, saved logins, Bitwarden or 1Password.
+- People who signed in with a pairing code have no address to keep entries under: Your Vault says so, and the server
+  refuses them. Viewers cannot add or change anything (the view-only gate). Admins keep upstream's Vault unchanged; an
+  admin who answers a secret card still saves a secret for the whole server.
+- Saved logins stay admins' (upstream keeps logins for the whole server only).
+
+Limits, on purpose or open:
+
+- Conversations on a self-hosted server are shared by everyone who sees the bot. The value never goes into chat, but a
+  bot that misbehaves could repeat it, and the 24-hour file sits in the bot's own folder, which the bot's later turns for
+  other people can also read until it is deleted. Keep restricted secrets to bots in a department only the right people
+  see.
+- A member removed from the sign-in list keeps their entries on disk (encrypted, unreadable to anyone else); nothing
+  deletes them yet. Their secrets were saved under their address, so signing in again with it gets them back.
+- Saved in upstream's members' secrets file beside the Vault (`person` is a hash of the address, as on a Team Cloud).
+
+| Method and path | Who | Answer |
+| --- | --- | --- |
+| `GET /api/growth99/my-vault` | everyone | `{ available, reason?, secrets: [{ id, name, bots, source, … }] }` (names only) |
+| `POST /api/growth99/my-vault/secrets` | members with an email | `{ name, value, bots? }` → `201 { secret }` |
+| `PATCH /api/growth99/my-vault/secrets/<id>` | the entry's own member | `{ name?, value?, bots? }` → `200 { secret }`; anyone else's id is `404` |
+| `DELETE /api/growth99/my-vault/secrets/<id>` | the entry's own member | `200`; anyone else's id is `404` |
+
+Code: `growth99/server/member-vault/` (`person.ts` whose entries a session keeps, `readers.ts` upstream's Vault readers
+for members, `secret-cards.ts` members answering their own cards, `routes.ts`), `growth99/src/MemberVault.tsx`. Test:
+`member-vault.e2e.test.ts` (a real server with the fake engine; set `G99_E2E_FORCE=1` on Windows).
 
 ### Custom title
 
@@ -305,6 +350,30 @@ until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; 
   often run long, and upstream then moved the thread back to the bot's model for good ("This thread's model … isn't
   available"). If the pick really cannot run, the turn now shows the engine's own error.
 - Code: `growth99/src/model-pick.ts`, `growth99/server/models/trust-picked-engine.ts`.
+
+### Automations follow the bot's model
+
+Upstream lets an automation (routine) keep a model of its own, and a run's conversation keeps the model it started on,
+whatever the bot later moves to. Automations made while a bot was on one model (for example Antigravity
+`gemini-3.8-flash`) then kept running there after the bot moved, and failed every run once that model or account was
+gone ("Unknown model ID: gemini-3.8-flash"). Now:
+
+- **When a bot's model changes** (chat's model menu, Bot settings, anything that changes the bot's model), its
+  automations whose own model was the bot's old model follow the bot: their own model is cleared, which upstream reads
+  as "uses the bot's model", so they follow every later change too. Their run conversations still on the old model follow
+  as well. An automation set to a different model than the bot keeps it.
+- **An automation whose model can no longer run** runs on the bot's model and follows it from then on: its account was
+  removed, or its engine no longer offers the model. This is checked on server start, every 10 minutes, when the bot's
+  model changes, and right before each run's turn (scheduled, manual and webhook runs; a run's conversation pinned to a
+  gone model moves to the bot's model with a notice in it).
+- **A model that is only limited stays.** A usage limit or no credit is not "gone": upstream's limit takeover and the
+  account pool handle that.
+- "No longer offered" is judged only for Antigravity, which refuses any id outside the list it gave, and only once that
+  list was read from Antigravity. Claude, Codex and most other engines run ids their list does not show, so there only a
+  removed account counts.
+- Each move is a log line (`[growth99] automation … now follows its bot's model …`) and an `automation.model.follow` row
+  in Settings → Activity (actor: the server). Nothing new is saved: the routine's own `modelSelection` is cleared.
+- Code: `growth99/server/automations/follow-bot-model.ts`, `growth99/server/models/offered.ts`.
 
 ### Usage page
 
