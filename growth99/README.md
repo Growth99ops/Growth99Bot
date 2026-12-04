@@ -183,6 +183,29 @@ attribute, update the stylesheet: the page only falls back to upstream's look, n
   bots saves that own name and shows it at once. Code: `growth99/shared/product-name.ts`,
   `growth99/server/people/own-profile.ts`.
 
+### Upstream's branding: the super admin only
+
+The **super admin** is the person who runs the server: the owner on its own machine, or an admin session paired with
+the owner's token, which has no email address. Admins invited by email and members are not. Only the super admin sees
+upstream's own branding; everyone else uses the app without it. Nothing is removed for the super admin.
+
+- Account menu: Help Center, What's new, Send feedback, Check for updates, About and Announcements (Keyboard shortcuts
+  stay for everyone).
+- Upstream's notices and pop-ups: What's new slides, the Cloud offer, Star on GitHub, Product Hunt, release cards.
+- Settings: the server's version, updates and Bots' sandbox (with upstream's install command), and This app's Updates and
+  Help blocks (Help Center, feedback, About). Language and notifications stay for everyone.
+- `GET /api/growth99/me` answers `superAdmin`; the app marks `<html data-g99-super-admin>` for the stylesheet.
+- Bots' own messages and file paths (`/data/.openmausbot/…`) are the bots' data and are not changed.
+- Code: `growth99/server/people/super-admin.ts`, `growth99/src/branding/super-admin-only.tsx`,
+  `growth99/src/theme/screens/settings.css`.
+
+### Connected tools for members
+
+Members open **Connect** and see which apps are connected and which can be, without whose account each one is (the
+account names and ids are replaced). Connecting or removing an app stays an admin's, as upstream has it, because
+connected apps are shared by every bot; a member who presses Connect reads "An admin connects apps for everyone here.
+Ask an admin to connect this one." Code: `growth99/server/connected-tools/member-view.ts`.
+
 ### Custom title
 
 Admins set the browser tab's title in **Settings → Appearance → Look → Title** (for example "Growth99 Bots"). Everyone

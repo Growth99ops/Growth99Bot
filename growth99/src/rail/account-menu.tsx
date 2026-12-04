@@ -1,6 +1,8 @@
 import type { SidebarMenuItem } from "@/components/SidebarPopoverMenu";
 import { t } from "@/lib/i18n";
 
+export { withoutBrandingNow } from "../branding/super-admin-only";
+
 const BURGER = "M4 11h16 M5 11a7 4 0 0114 0 M4 15h16 M5 15v1a3 3 0 003 3h8a3 3 0 003-3v-1";
 
 /** The rail's account menu keeps Skill Burgers, which upstream lists only among Simple mode's places, right after

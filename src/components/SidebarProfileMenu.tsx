@@ -67,7 +67,7 @@ import { pageIsThisComputer } from "@/lib/companion-bridge";
 import { cloudPlanLabel } from "@/lib/cloud-plan";
 import { shortcutLabel } from "./ShortcutHint";
 import { useAnnouncements } from "./announcements/use-announcements";
-import { useOtherServerName } from "@/lib/other-server"; import { useFeature } from "@/lib/use-feature"; import { withSkillBurgers } from "../../growth99/src/rail/account-menu"; // growth99: Skill Burgers in the rail's account menu
+import { useOtherServerName } from "@/lib/other-server"; import { useFeature } from "@/lib/use-feature"; import { withSkillBurgers, withoutBrandingNow } from "../../growth99/src/rail/account-menu"; // growth99: Skill Burgers in the rail; upstream branding for the super admin only's account menu
 import { isOwnerOrAdmin, profileForSession, readSessionState, type SessionState } from "@/lib/session";
 import {
   cloudPhoneDestination,
@@ -751,7 +751,7 @@ export function SidebarProfileMenu({ iconOnly = false, rail = false, circle = fa
     <>
       <SidebarPopoverMenu
         width={272}
-        items={withSkillBurgers(items, { show: rail && skillBurger, active: activeView === "skill-burgers", open: () => dispatch({ type: "showSkillBurgers" }) })} /* growth99: Skill Burgers after Announcements in the rail's menu */
+        items={withSkillBurgers(withoutBrandingNow(items), { show: rail && skillBurger, active: activeView === "skill-burgers", open: () => dispatch({ type: "showSkillBurgers" }) })} /* growth99: Skill Burgers after Announcements in the rail's menu; upstream branding only for the super admin */
         ariaLabel={name}
         onOpenChange={setMenuOpen}
         triggerClassName={iconOnly || simple ? cn("shrink-0", circle || simple ? "rounded-full" : "rounded-xl") : "w-full"}

@@ -99,6 +99,7 @@ import { replaceUrl } from "@/lib/replace-url";
 import { api } from "@/state/api";
 // growth99: the fork's customizations (growth99/README.md).
 import { Growth99Rail } from "../growth99/src/rail/Growth99Rail";
+import { SuperAdminOnly } from "../growth99/src/branding/super-admin-only";
 
 function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
   const { state, dispatch } = useStore();
@@ -414,7 +415,7 @@ function Shell({ viewer }: { viewer: WelcomeViewer | null }) {
     <LiveConnectionStrip connected={state.connected} hydrated={state.hydrated === true} />
     <CloudSendStrip cloudHome={state.config?.cloudHome === true} />
     <HomeLine />
-    <LazyAppNotices quiet={paletteOpen || drawerOpen || Boolean(localVmWorkspaceBotId)} viewer={viewer} />
+    {/* growth99: upstream's notices and pop-ups for the super admin only */}<SuperAdminOnly><LazyAppNotices quiet={paletteOpen || drawerOpen || Boolean(localVmWorkspaceBotId)} viewer={viewer} /></SuperAdminOnly>
     <CliLoginCard />
   </>;
   return (

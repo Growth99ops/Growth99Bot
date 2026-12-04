@@ -22,6 +22,11 @@ export function rebrand(text: string): string {
   return result;
 }
 
+/** Upstream sentences that read as a dead end on this server, in Growth99's words (English only). */
+const GROWTH99_WORDING = new Map([
+  ["Only an admin of this installation can connect apps here.", "An admin connects apps for everyone here. Ask an admin to connect this one."],
+]);
+
 export function growth99Branded(text: string): string {
-  return upstreamNames() ? text : rebrand(text);
+  return upstreamNames() ? text : GROWTH99_WORDING.get(text) ?? rebrand(text);
 }

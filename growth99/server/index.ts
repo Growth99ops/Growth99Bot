@@ -1,5 +1,7 @@
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
+import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
+import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
 import type { SessionRecord } from "../../server/sessions.ts";
 import { createAccountPoolRoutes, currentPool, startAccountPool } from "./account-pool/pool.ts";
@@ -73,6 +75,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
       accountPool: currentPool(),
       departmentAdmin: scope.departmentsOf(ctx.auth),
       ownsProfile: deps.teamCloud || ctx.auth.kind !== "session" || isOwner(ctx.auth.session, deps.ownerProfile(), deps.people().admins),
+      superAdmin: isSuperAdmin(ctx.auth),
     }),
   }));
   deps.routes.push(createDepartmentAccessRoutes({
@@ -89,6 +92,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
+  deps.routes.unshift(createConnectedToolsMemberView());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));

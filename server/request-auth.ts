@@ -588,6 +588,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
+  // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
+  { methods: ["GET"], path: /^\/api\/connectors(?:\/(?:catalog|connected|suggestions))?$/ },
 ];
 
 export function requiredScope(method: string, path: string, features: { sharedComputers?: boolean } = {}): Scope {

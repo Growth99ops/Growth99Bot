@@ -18,6 +18,7 @@ import { Growth99Logo } from "./Growth99Logo";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
 import { AnnouncementsHead } from "../screens/inbox-home/AnnouncementsHead";
+import { SuperAdminOnly } from "../branding/super-admin-only";
 import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
 import { Growth99UsageHost } from "../screens/team-apps-usage/Growth99UsagePage";
 import { closeGrowth99Usage, openGrowth99Usage, useGrowth99UsageOpen } from "../screens/team-apps-usage/usage-page-state";
@@ -168,7 +169,7 @@ export function Growth99Rail() {
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
       <Growth99UsageHost />
-      {desktop && <AnnouncementsHead />}
+      {desktop && <SuperAdminOnly><AnnouncementsHead /></SuperAdminOnly>}
     </nav>
   );
 }

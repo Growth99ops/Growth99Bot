@@ -5,7 +5,28 @@ let admin = false;
 let ownsProfile = true;
 const NONE: readonly string[] = Object.freeze([]);
 let departmentAdmin: readonly string[] | null = null;
+let superAdmin = false;
 const watchers = new Set<() => void>();
+const superWatchers = new Set<() => void>();
+
+/** The person who runs this server (see growth99/server/people/super-admin.ts); false until the server says so. */
+export function setSuperAdmin(value: boolean): void {
+  if (value === superAdmin) return;
+  superAdmin = value;
+  if (typeof document !== "undefined") {
+    if (value) document.documentElement.dataset.g99SuperAdmin = "";
+    else delete document.documentElement.dataset.g99SuperAdmin;
+  }
+  for (const watch of superWatchers) watch();
+}
+
+export function superAdminNow(): boolean {
+  return superAdmin;
+}
+
+export function useSuperAdmin(): boolean {
+  return useSyncExternalStore((watch) => { superWatchers.add(watch); return () => superWatchers.delete(watch); }, () => superAdmin, () => false);
+}
 
 export function setSignedInAdmin(value: boolean): void {
   admin = value;

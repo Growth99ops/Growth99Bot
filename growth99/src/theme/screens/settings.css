@@ -2323,3 +2323,12 @@
   color: var(--color-ink-secondary);
   font: 400 12px/1.4 var(--font-sans);
 }
+
+/* Upstream's version, updates and help (release notes, feedback, About) show only to the super admin
+   (growth99/src/branding/super-admin-only.tsx). */
+:root:not([data-g99-super-admin]) [data-settings-block="version"],
+:root:not([data-g99-super-admin]) [data-settings-block="updates"],
+:root:not([data-g99-super-admin]) [data-settings-block="help"],
+:root:not([data-g99-super-admin]) [data-settings-block="about"] {
+  display: none !important;
+}

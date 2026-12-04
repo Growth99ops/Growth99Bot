@@ -59,7 +59,7 @@ async function start(): Promise<void> {
   }
 }
 
-const posixOnly = describe.skipIf(process.platform === "win32");
+const posixOnly = describe.skipIf(process.platform === "win32" && !process.env.G99_E2E_FORCE);
 
 posixOnly("Growth99 department access, end to end", () => {
   beforeAll(async () => {
@@ -86,6 +86,18 @@ posixOnly("Growth99 department access, end to end", () => {
   it("refuses members", async () => {
     expect((await api("GET", BASE_PATH, undefined, ANA)).status).toBe(403);
     expect((await api("POST", `${BASE_PATH}/roles`, { name: "Sneaky", members: [ANA] }, ANA)).status).toBe(403);
+  });
+
+  it("keeps upstream's branding for the super admin, never an admin invited by email or a member", async () => {
+    expect((await api("GET", "/api/growth99/me", undefined, BOSS)).body).toMatchObject({ superAdmin: false });
+    expect((await api("GET", "/api/growth99/me", undefined, ANA)).body).toMatchObject({ superAdmin: false });
+  });
+
+  it("lets members see Connected tools while connecting stays an admin's", async () => {
+    const listed = await api("GET", "/api/connectors/connected", undefined, ANA);
+    expect(listed.status).toBe(200);
+    expect((await api("GET", "/api/connectors/catalog", undefined, ANA)).status).not.toBe(403);
+    expect((await api("POST", "/api/connectors/gmail/authorize", {}, ANA)).status).toBe(403);
   });
 
   it("shows each member only their department's bots once roles are set", async () => {
