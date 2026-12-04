@@ -306,6 +306,30 @@ until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; 
   available"). If the pick really cannot run, the turn now shows the engine's own error.
 - Code: `growth99/src/model-pick.ts`, `growth99/server/models/trust-picked-engine.ts`.
 
+### Automations follow the bot's model
+
+Upstream lets an automation (routine) keep a model of its own, and a run's conversation keeps the model it started on,
+whatever the bot later moves to. Automations made while a bot was on one model (for example Antigravity
+`gemini-3.8-flash`) then kept running there after the bot moved, and failed every run once that model or account was
+gone ("Unknown model ID: gemini-3.8-flash"). Now:
+
+- **When a bot's model changes** (chat's model menu, Bot settings, anything that changes the bot's model), its
+  automations whose own model was the bot's old model follow the bot: their own model is cleared, which upstream reads
+  as "uses the bot's model", so they follow every later change too. Their run conversations still on the old model follow
+  as well. An automation set to a different model than the bot keeps it.
+- **An automation whose model can no longer run** runs on the bot's model and follows it from then on: its account was
+  removed, or its engine no longer offers the model. This is checked on server start, every 10 minutes, when the bot's
+  model changes, and right before each run's turn (scheduled, manual and webhook runs; a run's conversation pinned to a
+  gone model moves to the bot's model with a notice in it).
+- **A model that is only limited stays.** A usage limit or no credit is not "gone": upstream's limit takeover and the
+  account pool handle that.
+- "No longer offered" is judged only for Antigravity, which refuses any id outside the list it gave, and only once that
+  list was read from Antigravity. Claude, Codex and most other engines run ids their list does not show, so there only a
+  removed account counts.
+- Each move is a log line (`[growth99] automation … now follows its bot's model …`) and an `automation.model.follow` row
+  in Settings → Activity (actor: the server). Nothing new is saved: the routine's own `modelSelection` is cleared.
+- Code: `growth99/server/automations/follow-bot-model.ts`, `growth99/server/models/offered.ts`.
+
 ### Usage page
 
 **Usage** shows, in this order: upstream's Settings → Spending charts (overview, turns, cost per turn, cache hit rate,
