@@ -2274,9 +2274,49 @@
   display: none;
 }
 
-/* Settings → Vault for a department admin: their own list stands in for upstream's "admins only" card */
-[data-settings-block="saved"]:has(> [data-growth99="department-vault"]) > :not([data-growth99="department-vault"]) {
+/* Settings → Vault for a member or a department admin: their own lists stand in for upstream's "admins only" card */
+[data-settings-block="saved"]:has(> [data-growth99$="-vault"]) > :not([data-growth99]) {
   display: none;
+}
+.g99-my-vault-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.g99-vault-list > ul > li.g99-my-vault-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+}
+.g99-my-vault-row > .g99-vault-bots {
+  grid-column: 1;
+}
+.g99-my-vault-row > .g99-my-vault-actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.g99-my-vault-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.g99-my-vault-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-ink-secondary);
+  font: 500 12px/1.4 var(--font-sans);
+}
+.g99-my-vault-field > input {
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 8px;
+  background: var(--color-inset, var(--color-card));
+  color: var(--color-ink);
+  font: 400 13px/1.4 var(--font-sans);
 }
 .g99-department-vault,
 .g99-vault-lists {

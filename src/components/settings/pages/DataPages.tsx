@@ -17,10 +17,10 @@ import { useSettingsShell } from "../settings-shell";
 import { MoveSection } from "./PlacePages";
 // growth99: the fork's customizations (growth99/README.md).
 import { DepartmentAccessCard } from "../../../../growth99/src/DepartmentAccessCard";
-import { DepartmentVault } from "../../../../growth99/src/DepartmentVault";
+import { DepartmentVault } from "../../../../growth99/src/DepartmentVault"; import { MemberVault } from "../../../../growth99/src/MemberVault";
 
 export function VaultPage() {
-  return <div data-settings-block="saved" className="flex flex-col gap-6">{/* growth99: a department admin's Vault */}<DepartmentVault /><VaultSettings /></div>;
+  return <div data-settings-block="saved" className="flex flex-col gap-6">{/* growth99: a member's own Vault and a department admin's */}<MemberVault /><DepartmentVault /><VaultSettings /></div>;
 }
 
 export function SpendingPage() {

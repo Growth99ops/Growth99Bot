@@ -21,11 +21,14 @@ import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
 import { createDepartmentVaultRoutes, type DepartmentVaultDeps } from "./department-admins/vault.ts";
+import { createMemberVaultRoutes, type MemberVaultDeps } from "./member-vault/routes.ts";
 
 export { departmentAdminOf } from "./department-admins/hooks.ts";
 export { withAccountPool } from "./account-pool/pool.ts";
 export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
+export { withMemberVault } from "./member-vault/readers.ts";
+export { withMemberSecretCards } from "./member-vault/secret-cards.ts";
 
 let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
 
@@ -52,8 +55,11 @@ export interface Growth99Deps {
   accountMove: Omit<AccountMoveDeps, "signedIn" | "log">;
   /** What department admins' template and import routes write through. */
   departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
-  /** The saved secrets and logins, read by name only for department admins. */
-  vault: DepartmentVaultDeps["vault"];
+  /** The saved secrets and logins: read by name only for department admins; a member's own secrets for that member. */
+  vault: DepartmentVaultDeps["vault"] & MemberVaultDeps["vault"];
+  /** A My Cloud or Team Cloud, which keep upstream's own Vault rules. */
+  cloudHome: boolean;
+  botVisible: MemberVaultDeps["botVisible"];
 }
 
 export interface Growth99 {
@@ -91,6 +97,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
+  if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createConnectedToolsMemberView());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));

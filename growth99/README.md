@@ -111,7 +111,7 @@ departments' people, they:
   whom it reports to, a preset, or the server's New bot defaults; another department is refused;
 - **see their department's Vault** (Settings → Vault): the names of saved secrets and the sites of saved logins kept to
   their departments' bots, narrowed to those bots. Never a value, username or 2FA key; never anything from 1Password or
-  Bitwarden; never an entry given to every bot.
+  Bitwarden; never an entry given to every bot; never a member's own entry (see "Members' own Vault entries").
 
 Limits, on purpose:
 
@@ -205,6 +205,51 @@ Members open **Connect** and see which apps are connected and which can be, with
 account names and ids are replaced). Connecting or removing an app stays an admin's, as upstream has it, because
 connected apps are shared by every bot; a member who presses Connect reads "An admin connects apps for everyone here.
 Ask an admin to connect this one." Code: `growth99/server/connected-tools/member-view.ts`.
+
+### Members' own Vault entries
+
+On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.
+This is upstream's per-person Vault, which a Team Cloud already has, turned on for self-hosted members.
+
+- **Settings → Vault** shows a member **Your Vault**: their own secrets, with Add secret, Change and Delete, and which
+  bots may use each (every bot they use, or some of the bots they see). A saved value is never shown again.
+- **In chat**, when a bot asks a member for a secret (the "Save securely" card), the member types it in and it is kept
+  as their own secret, given to that bot, with upstream's delivery (a private file for 24 hours, or a reference for the
+  bot's own tools). A member answers only a card the bot showed for that member's own message; a card asked for someone
+  else's message still says only that person can enter it. Before, every member read "Only a workspace admin can enter
+  this secret."
+- **Who uses them**: a bot uses a member's own secret only in a turn that answers that member's own message (upstream's
+  run owner). The next time the bot asks for the same name in that member's turn, it gets it without a card. Another
+  person's turns, routines, webhooks and API calls never get it.
+- **Who sees them**: only that member. Other members, department admins, admins and the super admin never see their
+  names or values, and the member never sees theirs: Settings → Vault and `GET /api/vault` list a member's own alone,
+  and an admin's Vault lists the server's secrets alone (upstream's Team Cloud rule: names of members' own entries are
+  not shown to admins either). Members never see the server's secrets, saved logins, Bitwarden or 1Password.
+- People who signed in with a pairing code have no address to keep entries under: Your Vault says so, and the server
+  refuses them. Viewers cannot add or change anything (the view-only gate). Admins keep upstream's Vault unchanged; an
+  admin who answers a secret card still saves a secret for the whole server.
+- Saved logins stay admins' (upstream keeps logins for the whole server only).
+
+Limits, on purpose or open:
+
+- Conversations on a self-hosted server are shared by everyone who sees the bot. The value never goes into chat, but a
+  bot that misbehaves could repeat it, and the 24-hour file sits in the bot's own folder, which the bot's later turns for
+  other people can also read until it is deleted. Keep restricted secrets to bots in a department only the right people
+  see.
+- A member removed from the sign-in list keeps their entries on disk (encrypted, unreadable to anyone else); nothing
+  deletes them yet. Their secrets were saved under their address, so signing in again with it gets them back.
+- Saved in upstream's members' secrets file beside the Vault (`person` is a hash of the address, as on a Team Cloud).
+
+| Method and path | Who | Answer |
+| --- | --- | --- |
+| `GET /api/growth99/my-vault` | everyone | `{ available, reason?, secrets: [{ id, name, bots, source, … }] }` (names only) |
+| `POST /api/growth99/my-vault/secrets` | members with an email | `{ name, value, bots? }` → `201 { secret }` |
+| `PATCH /api/growth99/my-vault/secrets/<id>` | the entry's own member | `{ name?, value?, bots? }` → `200 { secret }`; anyone else's id is `404` |
+| `DELETE /api/growth99/my-vault/secrets/<id>` | the entry's own member | `200`; anyone else's id is `404` |
+
+Code: `growth99/server/member-vault/` (`person.ts` whose entries a session keeps, `readers.ts` upstream's Vault readers
+for members, `secret-cards.ts` members answering their own cards, `routes.ts`), `growth99/src/MemberVault.tsx`. Test:
+`member-vault.e2e.test.ts` (a real server with the fake engine; set `G99_E2E_FORCE=1` on Windows).
 
 ### Custom title
 
