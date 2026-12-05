@@ -9,6 +9,7 @@
 @import "./screens/team-apps-usage.css";
 @import "./screens/settings.css";
 @import "./screens/bot-panel.css";
+@import "./screens/chat.css";
 
 
 :root[data-skin="midnight"] {

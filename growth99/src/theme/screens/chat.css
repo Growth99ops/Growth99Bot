@@ -1,0 +1,1125 @@
+/* Growth99 customization: the chat screen and the bot's screens (design canvas "Growth99 OpenBot revamp"): the chat
+   card and its header, the conversation and composer, the bot's screen beside the chat, the model menu, the bot's
+   profile page, new chat and deleting a bot. */
+
+/* The top of the chat card (growth99/src/screens/team-apps-usage/Growth99ChatHead.tsx). Phones keep upstream's header. */
+.g99-chathead {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-chathead {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border: 1px solid var(--color-hairline);
+    border-bottom-color: var(--color-hairline);
+    border-radius: 16px 16px 0 0;
+    background: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+}
+.g99-chathead-avatar {
+  display: flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.g99-chathead-text {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.g99-chathead-name {
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g99-chathead-status {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.g99-chathead-status > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.g99-chathead-profile {
+  display: inline-flex;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-chathead-profile:hover,
+.g99-chathead-profile[aria-expanded="true"] {
+  background: var(--color-raised);
+}
+.g99-chathead-more {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+}
+.g99-chathead-more:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+button.g99-chip {
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+button.g99-chip:hover {
+  color: var(--color-ink);
+}
+
+/* The chat in Simple mode, from tablet width up: a 48px band on the frame holds the open chats (thread tabs) and the
+   chat's controls, and the chat is a card under it that starts with the bot's header (Growth99ChatHead). */
+:root[data-skin="midnight"][data-chat-tabs-frame] {
+  --color-frame: #111113;
+}
+:root[data-skin="midnight"][data-chat-tabs-frame] :is([data-sidebar], [data-places-rail], [data-chathead-tabs]) {
+  --color-panel: #111113;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    &[data-chat-tabs-frame] [data-sidebar] {
+      border-image: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) {
+      margin: 0 8px 8px 0;
+      height: calc(100% - 8px);
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    main[data-look="chat"]:has(.g99-chathead)::before {
+      content: "";
+      position: absolute;
+      inset: 48px 0 0;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+      pointer-events: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"] {
+      display: flex;
+      height: 48px;
+      box-sizing: border-box;
+      align-items: center;
+      padding: 0 0 0 0;
+      border: 0;
+      background: var(--color-frame);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"]::before,
+    main[data-look="chat"]:has(.g99-chathead) [data-look="chat-header"]::after {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-row] {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      align-items: center;
+      gap: 8px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-identity] {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      align-self: stretch;
+      margin: 0;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-identity] > :not([data-thread-tabs], [data-chathead-status]) {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] {
+      margin-left: auto;
+      gap: 4px;
+      padding-right: 8px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] > button,
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] > * > button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--color-ink-secondary);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button[data-tour="computer"].text-accent {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] [data-model-pill],
+    main[data-look="chat"]:has(.g99-chathead) [data-chathead-controls] button[aria-haspopup]:has(> span + svg) {
+      width: auto;
+      height: 38px;
+      gap: 8px;
+      padding: 0 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-card);
+      box-shadow: none;
+      color: var(--color-ink);
+      font-size: 14px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-glass-bar="top"] {
+      background: transparent;
+    }
+
+    /* The open chats, as the design's tabs. */
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] {
+      align-items: center;
+      gap: 4px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] > [role="tablist"] {
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab-indicator,
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab + .thread-tab::before {
+      display: none;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] :is([data-thread-tabs-bot], .thread-tab) {
+      height: 36px;
+      margin: 0;
+      box-sizing: border-box;
+      padding: 0 8px 0 12px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] [data-thread-tabs-bot] {
+      padding: 0 12px 0 8px;
+      gap: 8px;
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] :is([data-thread-tabs-bot], .thread-tab):hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] .thread-tab[aria-selected="true"] {
+      border-color: var(--color-hairline);
+      background: var(--color-app);
+      color: var(--color-ink);
+      font-weight: 600;
+    }
+    main[data-look="chat"]:has(.g99-chathead) [data-thread-tabs] [data-thread-tabs-new] {
+      width: 36px;
+      height: 36px;
+      margin: 0;
+      border-radius: 10px;
+    }
+
+    /* The conversation. */
+    main[data-look="chat"]:has(.g99-chathead) [role="log"] > .text-center:not([data-message-row]) {
+      align-self: center;
+      margin: 16px 0 4px;
+      padding: 3px 12px;
+      border-radius: 12px;
+      background: var(--color-card);
+      color: var(--color-ink-tertiary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 18px;
+    }
+  }
+
+  [data-look="user-bubble"][data-chat-bubble="simple"] {
+    padding: 11px 16px;
+  }
+  [data-look="bot-bubble"][data-chat-bubble="simple"] {
+    padding: 12px 16px;
+    background: var(--color-card);
+  }
+  [data-look="composer"] {
+    border: 1px solid var(--color-hairline);
+    background: var(--color-card);
+    box-shadow: none;
+    --tw-ring-shadow: 0 0 #0000;
+  }
+  @media (min-width: 768px) {
+    [data-look="composer"] {
+      padding: 6px 6px 6px 8px;
+    }
+    [data-look="composer"] [data-composer-row] {
+      align-items: center;
+      gap: 6px;
+    }
+    [data-look="composer"] [data-composer-row] button[aria-haspopup="menu"][aria-label],
+    [data-look="composer"] [data-composer-actions] button {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+    }
+    [data-look="composer"] [data-composer-row] > div:first-of-type button > svg {
+      width: 19px;
+      height: 19px;
+    }
+    [data-look="composer"] textarea,
+    [data-look="composer"] .mention-editor-mirror {
+      font-size: 15px;
+      line-height: 24px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+    }
+    [data-look="composer"] [data-call-button="composer"],
+    [data-look="composer"] button[type="submit"],
+    [data-look="composer"] [data-composer-actions] button[aria-label^="Send"] {
+      border-radius: 50%;
+      background: var(--color-accent);
+      color: var(--color-accent-ink);
+    }
+  }
+}
+
+/* The bot's profile (upstream's bot panel in Simple mode) is a page of its own in the design, from tablet width up: it
+   takes the place of the bot list and the chat, as a card on the frame, until it is closed. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    [data-look="app"]:has(aside#bot-panel[role="dialog"]) :is([data-look="sidebar"], main[data-look="chat"]) {
+      display: none;
+    }
+    [data-look="app"] aside#bot-panel[role="dialog"] {
+      position: relative;
+      width: auto;
+      min-width: 0;
+      flex: 1 1 auto;
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+      box-shadow: none;
+    }
+    aside#bot-panel > div {
+      position: relative;
+    }
+    aside#bot-panel > div > div:first-child {
+      position: absolute;
+      top: 0;
+      right: 0;
+      z-index: 2;
+      height: auto;
+      padding: 16px 20px 0;
+    }
+    aside#bot-panel > div > div:first-child > :is(button, div) > :is(span, button),
+    aside#bot-panel > div > div:first-child > button {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+    aside#bot-panel > div > div:first-child button:hover,
+    aside#bot-panel > div > div:first-child button:hover > span {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside#bot-panel > div > div:last-child {
+      padding: 28px 28px 28px;
+    }
+    aside#bot-panel > div > div:last-child > div:first-child:has([data-panel-avatar]) {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-right: 150px;
+    }
+    aside#bot-panel div:has(> [data-panel-avatar]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 20px;
+      align-items: center;
+      justify-items: start;
+      text-align: left;
+    }
+    aside#bot-panel [data-panel-avatar] {
+      grid-row: 1 / span 2;
+      border-radius: 24px;
+    }
+    aside#bot-panel [data-panel-avatar] > [data-avatar],
+    aside#bot-panel [data-panel-avatar] > [data-avatar] > :is(svg, img) {
+      width: 96px !important;
+      height: 96px !important;
+    }
+    aside#bot-panel [data-panel-name-row] {
+      align-self: end;
+      margin: 0;
+      justify-content: flex-start;
+    }
+    aside#bot-panel [data-panel-rename] {
+      padding: 0;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    aside#bot-panel [data-panel-label] {
+      align-self: start;
+      margin-top: 6px;
+      padding: 0;
+      color: var(--color-ink-secondary);
+      font-size: 15px;
+    }
+    aside#bot-panel [role="tablist"] {
+      max-width: 1100px;
+      margin: 20px auto 0;
+      justify-content: flex-start;
+      padding: 0 0 14px;
+      background: var(--color-app);
+    }
+    aside#bot-panel [role="tablist"] > div {
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-frame);
+    }
+    aside#bot-panel [role="tablist"] [data-panel-tab] {
+      height: auto;
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    aside#bot-panel [role="tablist"] [data-panel-tab][aria-selected="true"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside#bot-panel [role="tabpanel"],
+    aside#bot-panel [data-panel-page-view] {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    aside#bot-panel [data-panel-page-view] {
+      max-width: 760px;
+      padding-top: 8px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-child > h3 {
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    aside#bot-panel [data-panel-page-view] > div:first-child > p {
+      font-size: 14px;
+    }
+    aside#bot-panel [data-panel-page-view] > div:last-child > :is(section, div) {
+      border-radius: 18px;
+    }
+    aside#bot-panel [data-panel-tabpanel="details"] {
+      columns: 3 320px;
+      column-gap: 14px;
+    }
+  }
+}
+
+/* The bot's screen beside the chat (upstream ComputerPanel): its views as a segmented control on the frame, over a card. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  @media (min-width: 768px) {
+    aside[data-computer-panel] {
+      border-left: 0;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) {
+      display: flex;
+      height: 48px;
+      box-sizing: border-box;
+      align-items: center;
+      margin: 0;
+      padding: 0 8px 0 0;
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div > button:has(~ [role="tablist"]) {
+      display: none;
+    }
+    aside[data-computer-panel] [role="tablist"] {
+      margin: 0;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 10px;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"] {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"]:hover {
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] [role="tablist"] > [role="tab"][aria-selected="true"] {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] [data-computer-panel-close] {
+      display: inline-flex;
+      width: 38px;
+      height: 38px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--color-ink-secondary);
+    }
+    aside[data-computer-panel] [data-computer-panel-close]:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] {
+      margin: 0 8px 8px 0;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+      background: var(--color-app);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] {
+      margin: 0;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--color-hairline);
+      border-radius: 0;
+      background: transparent;
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] .text-ink {
+      font-size: 14px;
+      font-weight: 400;
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] + div {
+      margin: 0;
+      border-radius: 0;
+      background: var(--color-frame);
+    }
+    aside[data-computer-panel] > [role="tabpanel"] > :only-child,
+    aside[data-computer-panel] > [role="tabpanel"] > :not([data-testid="browser-switch-row"]):first-child {
+      margin: 12px;
+    }
+  }
+  [data-look="switch"][aria-checked="true"] {
+    background: var(--color-accent);
+  }
+}
+
+/* Cards in the conversation that wait for the person (an approval, a question) are the design's "Needs you" cards. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  :is([data-look="approval-card"], [data-look="ask-card"][data-ask-card="pending"]) {
+    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+    border-radius: 16px;
+    background: var(--color-card);
+    box-shadow: none;
+  }
+  [data-look="ask-card"][data-ask-card="settled"],
+  [data-setup-card] {
+    border-radius: 18px;
+    background: var(--color-card);
+  }
+  :is([data-look="approval-card"], [data-look="ask-card"]) [data-ask-header] {
+    font-size: 14px;
+  }
+  :is([data-look="approval-card"], [data-look="ask-card"]) [data-ask-kicker] {
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+  [data-ask-choice]:not(:disabled):hover {
+    background: var(--color-raised);
+  }
+}
+
+/* The conversation exactly as the design draws it (V1Main): your bubbles in the design's blue whatever upstream's
+   "Color user bubbles" says, the time under each bubble, the bot's face beside its bubbles (its colour comes from
+   Growth99ChatHead), a date pill, tabs that keep their names, and the composer's round send button. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  --g99-user-bubble: #2b4fbf;
+  &[data-skin="daylight"] {
+    --g99-user-bubble: #2f5bd8;
+  }
+  [data-look="user-bubble"][data-chat-bubble] {
+    background: var(--g99-user-bubble) !important;
+    color: #ffffff !important;
+    box-shadow: none;
+  }
+  [data-look="user-bubble"][data-chat-bubble] .chat-text {
+    color: inherit;
+  }
+  @media (min-width: 768px) {
+    main[data-look="chat"]:has(.g99-chathead) {
+      --chat-column-max: none;
+      .glass-scroller:has(> [role="log"]) {
+        padding-inline: 0;
+      }
+      [role="log"] {
+        max-width: none;
+        padding-inline: 24px;
+        gap: 12px;
+      }
+      [data-thread-tabs] [role="tab"][data-tab-id] {
+        flex-shrink: 0;
+      }
+      [data-chathead-controls] [data-model-pill] [data-model-pill-rest] {
+        display: grid;
+      }
+      [role="log"] [data-mid] > div:not([data-message-row]):has(+ [data-message-row]) {
+        align-self: center;
+        width: fit-content;
+        margin: 6px auto 0;
+        padding: 3px 12px;
+        border-radius: 12px;
+        background: var(--color-card);
+        color: var(--color-ink-tertiary);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+      }
+      [data-message-row] > div:first-child:has(> [data-chat-bubble]) {
+        display: grid;
+        align-items: end;
+        column-gap: 10px;
+        row-gap: 4px;
+      }
+      [data-look="message-user"] > div:first-child:has(> [data-chat-bubble]) {
+        grid-template-columns: minmax(0, 1fr) fit-content(72%);
+        justify-items: end;
+      }
+      [data-look="message-user"] > div:first-child > [data-testid="message-actions"] {
+        grid-area: 1 / 1;
+      }
+      [data-look="message-user"] > div:first-child > [data-chat-bubble] {
+        grid-area: 1 / 2;
+        max-width: none;
+      }
+      [data-look="message-user"] > div:first-child > span:last-child {
+        grid-area: 2 / 2;
+        justify-self: end;
+      }
+      [data-look="message-bot"] > div:first-child:has(> [data-chat-bubble]) {
+        grid-template-columns: 32px fit-content(78%) auto minmax(0, 1fr);
+        justify-items: start;
+      }
+      [data-look="message-bot"] > div:first-child:has(> [data-chat-bubble])::before {
+        content: "";
+        grid-area: 1 / 1 / 3 / 2;
+        align-self: end;
+        width: 32px;
+        height: 32px;
+        margin-bottom: 4px;
+        background: var(--g99-bot-face, none) center / 32px 32px no-repeat;
+      }
+      [data-look="message-bot"] > div:first-child > [data-chat-bubble] {
+        grid-area: 1 / 2;
+        max-width: none;
+      }
+      [data-look="message-bot"] > div:first-child > [data-testid="message-actions"] {
+        grid-area: 1 / 3;
+      }
+      [data-look="message-bot"] > div:first-child > span:last-child {
+        grid-area: 2 / 2;
+      }
+      [data-message-row] > div:first-child > span:last-child {
+        padding: 0;
+        color: var(--color-ink-tertiary);
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 16px;
+        opacity: 1;
+      }
+      [data-chat-bubble] {
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      [data-look="bot-text"] ul {
+        color: var(--color-ink-secondary);
+      }
+      [data-look="bot-text"] ul strong {
+        color: var(--color-ink);
+      }
+
+      [data-thread-tabs] [role="tab"][data-tab-id] {
+        min-width: 0;
+        max-width: 240px;
+        gap: 8px;
+        padding: 0 12px;
+      }
+      [data-thread-tabs] [role="tab"][data-tab-id] > span:first-child::before {
+        content: "";
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        background: currentColor;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h11M4 18h7'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+      }
+      [data-thread-tabs] [role="tab"][data-tab-id] > span:first-child {
+        gap: 8px;
+      }
+      [data-thread-tabs] [role="tab"][data-tab-id] > :is(button, span[aria-hidden]) {
+        position: absolute;
+        right: 4px;
+        margin: 0;
+        background: var(--color-raised);
+        opacity: 0;
+      }
+      [data-thread-tabs] [role="tab"][data-tab-id]:is(:hover, :focus-visible) > button {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      [data-look="composer"] [data-composer-row] button:has(> [data-composer-plus]) {
+        border: 0;
+        box-shadow: none;
+      }
+      [data-look="composer"] [data-composer-plus] {
+        border: 0;
+        box-shadow: none;
+        width: 40px;
+        height: 40px;
+        background: transparent;
+        color: var(--color-ink-secondary);
+      }
+      [data-look="composer"] [data-composer-plus] svg {
+        width: 19px;
+        height: 19px;
+      }
+      [data-look="composer"] [data-composer-context] {
+        display: none;
+      }
+      [data-look="composer"] [data-call-button="composer"] {
+        background: var(--color-accent) !important;
+        color: var(--color-accent-ink) !important;
+        border-radius: 50%;
+      }
+      [data-look="composer"] textarea::placeholder {
+        color: var(--color-ink-tertiary);
+      }
+    }
+  }
+}
+
+/* The bot's profile page (growth99/src/screens/team-apps-usage/Growth99BotProfile.tsx), over upstream's bot panel. */
+aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
+  visibility: hidden;
+}
+.g99-bp {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+  overflow: auto;
+  border-radius: inherit;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font: 400 15px/1.5 var(--font-sans);
+}
+.g99-bp-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.g99-bp-title {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 300px;
+  flex-direction: column;
+  gap: 6px;
+}
+.g99-bp-title h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.g99-bp-title p {
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+.g99-bp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.g99-bp-chips .g99-chip {
+  gap: 6px;
+}
+.g99-bp-chips .g99-bp-status {
+  gap: 8px;
+  color: var(--color-ink);
+}
+.g99-bp .g99-button {
+  gap: 8px;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.g99-bp .g99-bp-message {
+  height: 40px;
+  padding: 0 16px;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.g99-bp .g99-chathead-more {
+  width: 40px;
+  height: 40px;
+}
+.g99-bp .g99-tm-menu {
+  width: 230px;
+}
+.g99-bp-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px;
+}
+.g99-bp-left,
+.g99-bp-right {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+}
+.g99-bp-left {
+  flex: 3 1 480px;
+}
+.g99-bp-right {
+  flex: 2 1 320px;
+}
+.g99-bp-card {
+  display: flex;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--color-card);
+}
+.g99-bp-card.g99-bp-chats {
+  gap: 4px;
+}
+.g99-bp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.g99-bp-card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.g99-bp-muted {
+  margin: 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-bp-inset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-app);
+  font-size: 14px;
+}
+.g99-bp-inset p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.g99-bp-soul-edit textarea {
+  min-height: 160px;
+}
+.g99-bp-chat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink);
+  font: 400 15px var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.g99-bp-chat:hover {
+  background: var(--color-raised);
+}
+.g99-bp-chat > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-tertiary);
+}
+.g99-bp-chat > span {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g99-bp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.g99-bp-row > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-secondary);
+}
+.g99-bp-grow {
+  min-width: 0;
+  flex: 1 1 0;
+}
+.g99-bp-strong {
+  font-weight: 600;
+}
+.g99-bp-sub {
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-bp-block {
+  display: block;
+}
+.g99-bp-skill-icon {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-accent-text);
+}
+.g99-bp-link {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent-text);
+  font: 600 13px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.g99-bp-link:hover {
+  text-decoration: underline;
+}
+.g99-switch {
+  display: flex;
+  width: 42px;
+  height: 26px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 3px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--color-raised);
+  cursor: pointer;
+}
+.g99-switch > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-ink-secondary);
+  transition: transform 0.18s ease;
+}
+.g99-switch[aria-checked="true"] {
+  background: var(--color-accent);
+}
+.g99-switch[aria-checked="true"] > span {
+  background: #ffffff;
+  transform: translateX(16px);
+}
+.g99-bp :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-switch > span {
+    transition: none;
+  }
+}
+
+/* Advanced mode's chat in the design's shape: every reply a bubble, the composer on one line with the AI picker as its
+   chip, and Chat activity as an icon in the tabs bar. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) main[data-look="chat"]:has(.g99-chathead) {
+    [data-chat-bubble] {
+      padding: 12px 16px;
+    }
+    [data-look="user-bubble"][data-chat-bubble] {
+      padding: 11px 16px;
+    }
+    [data-look="bot-bubble"][data-chat-bubble] {
+      width: fit-content;
+      background: var(--color-card);
+      border-radius: 18px 18px 18px 6px;
+    }
+    [data-chathead-tabs="advanced"] {
+      padding: 0;
+    }
+    [data-chathead-row] > section {
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    [data-chathead-row] > section > button {
+      width: 38px;
+      height: 38px;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      box-shadow: none;
+      color: var(--color-ink-secondary);
+      font-size: 0;
+    }
+    [data-chathead-row] > section > button:hover {
+      background: var(--color-raised);
+      color: var(--color-ink);
+    }
+    [data-chathead-row] > section > button > svg {
+      width: 19px;
+      height: 19px;
+    }
+    [data-look="composer"]:has([data-composer-tools]) {
+      padding: 6px 6px 6px 8px;
+      border-radius: 22px;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+    }
+    [data-composer-row] > [data-composer-tools] {
+      display: contents;
+    }
+    [data-composer-tools] > div:has([data-composer-plus]) {
+      order: 0;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) > .mention-editor {
+      order: 1;
+      flex: 1 1 0;
+    }
+    [data-composer-tools] > :not(:has([data-composer-plus])) {
+      order: 2;
+    }
+    [data-composer-row]:has(> [data-composer-tools]) > [data-composer-actions] {
+      order: 3;
+      margin: 0;
+    }
+    [data-composer-tools] button[data-tour="model"] {
+      height: 28px;
+      gap: 6px;
+      padding: 0 10px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 14px;
+      background: var(--color-card);
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    [data-composer-tools] button[data-tour="model"]:hover {
+      color: var(--color-ink);
+    }
+  }
+}
+.g99-bp-layer {
+  display: none;
+}
+@media (min-width: 768px) {
+  .g99-bp-layer {
+    position: fixed;
+    inset: 8px 8px 8px 76px;
+    z-index: 40;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--color-hairline);
+    border-radius: 16px;
+    background: var(--color-app);
+    box-shadow: 0 0 0 8px var(--color-frame);
+  }
+}
+
+/* Bot profile: upstream's backup list inside the Model and backups card, and the Profile button over upstream's panel */
+.g99-bp-models [data-panel-row="backups"] {
+  padding: 0;
+}
+.g99-bp-models [data-panel-row="backups"] > div:first-child {
+  display: none;
+}
+.g99-bp-back {
+  order: -1;
+  flex: none;
+  width: auto;
+  height: 32px;
+  padding-inline: 12px;
+  margin-inline-end: 4px;
+  white-space: nowrap;
+}
+#bot-panel > .g99-bp-back,
+aside[aria-labelledby="bot-settings-title"] > .g99-bp-back {
+  position: absolute;
+  top: 12px;
+  right: 160px;
+  z-index: 30;
+}
+#bot-panel:has(> .g99-bp-back),
+aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
+  position: relative;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) aside#bot-panel > div > div:first-child > button.g99-bp-back {
+  width: auto;
+  border-radius: 999px;
+}
