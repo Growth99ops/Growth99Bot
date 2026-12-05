@@ -1157,6 +1157,7 @@
 
 /* ---- What the design adds to upstream's command palette (growth99/src/shell/PaletteExtras.tsx) ---- */
 .g99-palette-count {
+  order: 1;
   flex-shrink: 0;
   color: var(--color-ink-tertiary);
   font-size: 13px;
