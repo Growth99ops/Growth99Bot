@@ -15,6 +15,7 @@ import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profi
 import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
+import { createBotStatsRoutes } from "./bots/stats.ts";
 import { createAccountsUsageRoutes } from "./usage/accounts.ts";
 import { createUsageAccess } from "./usage/access.ts";
 import { createScopedInsightsRoutes } from "./usage/insights.ts";
@@ -108,6 +109,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createLimitsRoutes({ ...deps.usageLimits, limits: new AntigravityLimits({ run: runAgyUsage }) }));

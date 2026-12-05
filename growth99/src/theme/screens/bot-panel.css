@@ -5,47 +5,6 @@
 
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) {
-    /* The profile and the settings view share one centred column, so moving between them does not jump. */
-    .g99-bp {
-      align-items: center;
-      gap: 18px;
-      padding: 32px 32px 40px;
-    }
-    .g99-bp > * {
-      width: 100%;
-      max-width: 1100px;
-    }
-    .g99-bp-hero {
-      box-sizing: border-box;
-      padding: 22px 24px;
-      border-radius: 18px;
-      background: var(--color-card);
-    }
-    .g99-bp-hero [data-avatar] {
-      border-radius: 24px;
-    }
-    .g99-bp-card {
-      gap: 14px;
-    }
-    .g99-bp-card-head h2 {
-      line-height: 24px;
-    }
-    .g99-bp .g99-button {
-      height: 36px;
-      border-radius: 10px;
-    }
-    .g99-bp .g99-button:not(.g99-bp-message):hover {
-      filter: none;
-      background: var(--color-raised);
-    }
-    .g99-bp .g99-bp-message:hover {
-      background: var(--color-accent);
-      filter: brightness(1.1);
-    }
-    .g99-bp-hero :is(.g99-chip, .g99-button:not(.g99-bp-message)) {
-      background: var(--color-app);
-    }
-
     /* Cards: upstream's label above a ringed surface becomes one card with its title inside. */
     :is(aside#bot-panel, .g99-bp) [data-panel-card] {
       break-inside: avoid;

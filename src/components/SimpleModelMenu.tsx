@@ -10,7 +10,7 @@ import { t } from "@/lib/i18n";
 import { BotAvatar } from "./Avatar";
 import { InstanceProviderMark } from "./ProviderIcons";
 import { MENU_GUTTER, MENU_ICON, MENU_LABEL, MENU_LINE, MENU_NOTE, MENU_ROW, MENU_SEPARATOR, MENU_TRAILING, SIMPLE_MENU_META, SIMPLE_MENU_ROW } from "./menu-recipe";
-import { effortLabel } from "./ModelPicker";
+import { effortLabel } from "./ModelPicker"; import { v6ModelMenu } from "../../growth99/src/chat/ModelPickerPanes"; // growth99: Version 6 model menu
 
 export type SimpleThinking =
   | { levels: readonly EffortLevel[]; current?: EffortLevel; onPick: (level: EffortLevel) => void; onReset: () => void }
@@ -211,6 +211,7 @@ function Thinking({ thinking, labelId }: { thinking: SimpleThinking; labelId: st
 }
 
 export function SimpleModelMenu(props: SimpleModelMenuProps) {
+  const growth99 = v6ModelMenu(props); if (growth99) return growth99; // growth99: two panes on the Growth99 skins
   const { menu, query, idPrefix } = props;
   const current = menu.current;
   const top = Boolean(current || menu.follow);

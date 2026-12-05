@@ -207,6 +207,25 @@ Known differences from the design (kept because closing them would drop an upstr
   upstream's collapse and ⋯ menu, and the call button stays in the composer. In Advanced mode, thread lists, Tools and
   the account row move to the tabs bar and the rail.
 - Automations: now Version 6, see "Automations (Version 6)" below.
+  (`--color-*`, `--radius-*`, `--font-sans`: Inter). Upstream's other skins are untouched. Every text colour clears
+  4.5:1 on its surface; a few shades differ slightly from the design for that.
+- **Per-screen stylesheets** (`growth99/src/theme/screens/*.css`, imported by the theme): `inbox-home`, `automations`,
+  `team-apps-usage`, `settings`. They target upstream's `data-look` and other `data-*` attributes, never Tailwind
+  class names.
+- **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
+  - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect (apps and MCP servers); theme, Settings, account; no Help link to upstream), each opening
+    upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
+  - the bot list header (workspace name, search, All / Unread / Needs you filters);
+  - the chat screens (Version 6, see "Chat and bot screens" below), the Published apps header, the Version 1
+    automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
+- Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
+  bots keeps the About me text box and "Your name on this server"; Appearance keeps upstream's extra layout and pinned
+  settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
+- Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
+  languages keep upstream's text.
+- Chat: department headers keep upstream's collapse and ⋯ menu. In Advanced mode, thread lists, Tools and the account
+  row move to the tabs bar and the rail.
+- Automations calendar: blocks follow the real schedules; dragging a block's edge to resize is not available there.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
 attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
@@ -276,6 +295,55 @@ Not built, on purpose or open:
 The overview route is `GET /api/growth99/settings/overview` (admins) → `{ startedAt }`, in
 `growth99/server/settings/overview.ts`; it is registered in `installGrowth99` with
 `deps.routes.push(createSettingsOverviewRoutes())`. Until then the hero leaves "Up for" out.
+### Chat and bot screens (Version 6)
+The chat, the bot's screen, the model menu, the bot's profile, a new chat and deleting a bot follow the design canvas's
+**Version 6** pages (V6Main, V6ChatPanel, V6PanelScreen, V6PanelRoutines, V6PanelData, V6ModelPicker, V6BotProfile,
+V6NewChat, V6DeleteBot), dark and light, from tablet width up. Phones and upstream's other skins keep upstream's screens.
+Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-accent-tint`, `--g99-warning-tint`,
+`--g99-font-display`, `--g99-shadow-*`), each with a fallback so the screens read right before the theme sets them.
+- **Chat card**: one rounded card. Its header has the bot on its identity plate (a spinning ring while it works), its
+  name and what it is doing, **where it works** (opens the bot's screen on Screen), **Show the bot's screen**, **Start a
+  call** (the composer's own call button) and **Profile**. Thread tabs and the chat's own controls (new thread, pins,
+  share, live call) sit in the row under it; without thread tabs, those controls end the header row.
+- **Conversation**: a date line between hairlines, your messages in the accent bubble with the time under them, each bot
+  message as plain text beside its face under its name and time, the bot's steps and work summary as chips under its
+  face, and cards that wait for you on the warning tint.
+- **Composer**: the field on its own line, then attach, the **model chip** and **Skills** (types the "/" that opens
+  upstream's skills and commands), then the context, voice and send buttons. This is upstream's Advanced composer, used
+  in Simple mode too on these skins (`growth99/src/chat/v6-layout.ts`), so the model chip is in the composer in every
+  mode and the header no longer shows it (viewers, who have no composer, keep it in the header). With the bot's screen
+  open the header turns compact (screen and profile as icons) and the composer drops its chips.
+- **Bot's screen**: a 400px card beside the chat with the bot's face and "<name>'s screen" over underlined tabs: Screen,
+  **Routines** (now in Simple mode too, `growth99/src/chat/panel-tabs.ts`), Browser, Data, and Files or Phone where
+  upstream shows them. Where the bot works is a list of radio rows.
+- **Model menu** (`growth99/src/chat/ModelPickerPanes.tsx`): connected providers as tabs on the left with how much each
+  has left (upstream's limits) and a provider mark, the chosen provider's models as radio rows with a one-line note and
+  a tag (`model-catalog.ts`, matched on the model id; unknown models show their name alone), the model in use first,
+  "Use <bot>'s own model … Reset" when the thread has its own pick, Reasoning as a segmented control (Auto and upstream's
+  levels), Add a provider and Manage providers. The account pool line (Pool of N accounts, Pick one account / Use the
+  whole pool) and upstream's usage bars sit at its foot. It takes upstream's menu data and actions unchanged, so picks,
+  the admin-pick-sets-the-bot rule, sign-ins and favourites work as before.
+- **Bot profile** (`growth99/src/screens/team-apps-usage/Growth99BotProfile.tsx`): a page on the frame with a
+  breadcrumb, an identity-tinted hero (status, department, lead, model, where it works; Message, Pause, Settings,
+  More), **its week in numbers** (turns this week and how many finished, average turn against last week, handoffs in
+  from other bots and from whom most, spend in 30 days and its share), tabs to upstream's Instructions, Skills, Routines,
+  Memory and Activity pages, then numbered standing instructions, recent activity (opens the thread), Model with
+  upstream's backups, Skills, What it can use and Works with. More holds All settings and upstream's bot menu (rename,
+  move, archive, delete).
+- **New chat**: an empty chat asks "What should your bots work on?", offers **Best bot for the job** (the team's Chief of
+  Staff routes it; or pick a bot by name) and a card per active bot with what it is for. Picking types "@Name " into the
+  composer; nothing is sent until Send.
+- **Deleting a bot** (`growth99/src/chat/DeleteBotDialog.tsx`): what is lost (threads, routines, memory notes and
+  learned skills), **Archive it instead** (upstream's archive with its Undo notice; never the last active bot or the
+  place's own bot; a Chief of Staff keeps upstream's archive-instead), and typing the bot's name to confirm.
+The numbers come from `GET /api/growth99/bots/<id>/stats` (`growth99/server/bots/stats.ts`), read from upstream's usage
+ledger with the Usage page's access: admins for every bot; department admins for their departments' bots once the route
+is in their `CLIENT_ALLOW` row; everyone else is refused and the profile leaves the numbers out.
+Known differences from the design: the Screen view keeps upstream's live screen above where the bot works, and the
+radio rows show upstream's short note only where upstream has one; the bot's screen has no Open full screen button in
+its header (upstream's own full-screen control stays in the view); the Browser view keeps upstream's browser (no
+"What it's doing" list yet); the composer's placeholder is upstream's; the model menu shows no price per turn (no source
+for it); the profile's numbers have no sparklines; "step N of about M" is not shown (no estimate exists).
 
 ### Product name and people's names
 
@@ -662,8 +730,8 @@ In **Settings → People → Department access → Access levels**, each signed-
 
 ### Bot profile: model, backups and Settings
 
-The bot profile (the chat header's Profile button) has a **Model and backups** card: the bot's model with Change model,
-and upstream's backup list to add, reorder or remove the AIs it moves to at a usage limit. A **Settings** button opens
+The bot profile (the chat header's Profile button) has a **Model** card: the bot's model with Change, and upstream's
+backup list to add, reorder or remove the AIs it moves to at a usage limit. The **Settings** icon opens
 upstream's full Bot settings in the same panel; the panel then keeps opening on Settings in that browser until
 **Profile** (in the panel's header) is pressed.
 
