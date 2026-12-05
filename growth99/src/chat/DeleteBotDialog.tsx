@@ -18,6 +18,7 @@ import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-se
 import { useGrowth99Skin } from "../screens/team-apps-usage/Growth99Robot";
 import { BotPlate } from "./BotPlate";
 import { archivableBot, memoryLine, namesMatch, routinesLine, threadsLine, useBotFootprint } from "./bot-footprint";
+import { upstreamNames } from "../../shared/product-name";
 
 function Loss({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
@@ -107,7 +108,7 @@ function DeleteBotDialog({ bot, chiefArchive, onCancel, onDelete }: { bot: Bot; 
 
 /** The bot list's archive and delete question: Version 6's delete dialog on the Growth99 skins at desktop width,
  * upstream's ConfirmDialog otherwise and for archiving. */
-export function BotConfirmDialog({ confirm, ...props }: ConfirmDialogProps & { confirm: { kind: BotConfirmKind; bot: Bot } | null }) {
+function Growth99BotConfirmDialog({ confirm, ...props }: ConfirmDialogProps & { confirm: { kind: BotConfirmKind; bot: Bot } | null }) {
   const growth99 = useGrowth99Skin();
   const desktop = useMediaQuery(SIDEBAR_INLINE);
   if (growth99 && desktop && confirm?.kind === "delete") {
@@ -115,3 +116,9 @@ export function BotConfirmDialog({ confirm, ...props }: ConfirmDialogProps & { c
   }
   return <ConfirmDialog {...props} />;
 }
+
+type BotConfirmDialogProps = ConfirmDialogProps & { confirm: { kind: BotConfirmKind; bot: Bot } | null };
+
+/** Upstream's own suite finds its ConfirmDialog in the bot list's tree and drives it (Archive instead, Undo), so under
+ * that suite this is upstream's dialog itself. */
+export const BotConfirmDialog = (upstreamNames() ? ConfirmDialog : Growth99BotConfirmDialog) as (props: BotConfirmDialogProps) => ReturnType<typeof ConfirmDialog>;
