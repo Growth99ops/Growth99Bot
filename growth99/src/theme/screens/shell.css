@@ -708,7 +708,7 @@
     display: flex;
     flex-direction: column;
     gap: 0;
-    padding: 18px 4px 0 8px;
+    padding: 18px 8px 0 20px;
     font-family: var(--font-sans);
   }
 }
@@ -736,6 +736,7 @@
 }
 .g99-sidebar-new.g99-btn {
   width: 36px;
+  height: 36px;
 }
 .g99-filters {
   padding: 0 4px 4px 8px;
@@ -746,7 +747,7 @@
   scrollbar-width: none;
 }
 .g99-filters .g99-seg > button {
-  padding: 5px 10px;
+  padding: 5px 8px;
 }
 .g99-filter-empty {
   margin: 10px 14px 0;
