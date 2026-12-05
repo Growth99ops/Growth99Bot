@@ -14,6 +14,7 @@ import { FoldAfter } from "./FoldAfter";
 import { GeneralPrivacy } from "./GeneralPrivacy";
 import { LearnedAvatars } from "./LearnedAvatars";
 import { NavCounts } from "./NavCounts";
+import { OverviewCards } from "./OverviewCards";
 import { PageCrumb } from "./PageCrumb";
 import { PeopleCards } from "./PeopleCards";
 import { RowStatus } from "./RowStatus";
@@ -49,5 +50,6 @@ export function SettingsBesideRail() {
     <GeneralPrivacy />
     <PeopleCards />
     <AiProviders />
+    <OverviewCards />
   </>;
 }
