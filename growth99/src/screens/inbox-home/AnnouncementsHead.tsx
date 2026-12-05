@@ -20,20 +20,24 @@ function useAnnouncementsHeader(on: boolean): HTMLElement | null {
   return header;
 }
 
-/** The design's apostrophe in each release's "What's new in" title. */
-function useCurlyTitles(header: HTMLElement | null) {
+/** The design's release titles: "Version 0.1.187" for each release (its version is on the row), and the curly
+ * apostrophe in every other title. */
+function useReleaseTitles(header: HTMLElement | null) {
   useEffect(() => {
     const list = header?.parentElement?.querySelector("[data-announcements]");
     if (!list) return;
-    const curl = () => {
-      for (const title of list.querySelectorAll("li[data-release] time + span")) {
+    const retitle = () => {
+      for (const title of list.querySelectorAll<HTMLElement>("li[data-announcement-item] time + span")) {
         const node = title.firstChild;
-        if (node?.nodeType === Node.TEXT_NODE && node.nodeValue?.includes("'")) node.nodeValue = node.nodeValue.replace(/'/g, "’");
+        if (node?.nodeType !== Node.TEXT_NODE) continue;
+        const version = title.closest<HTMLElement>("li[data-release]")?.dataset.release;
+        const text = version ? `Version ${version}` : node.nodeValue?.replace(/'/g, "’") ?? "";
+        if (node.nodeValue !== text) node.nodeValue = text;
       }
     };
-    curl();
-    const watch = new MutationObserver(curl);
-    watch.observe(list, { childList: true, subtree: true });
+    retitle();
+    const watch = new MutationObserver(retitle);
+    watch.observe(list, { childList: true, subtree: true, characterData: true });
     return () => watch.disconnect();
   }, [header]);
 }
@@ -45,7 +49,7 @@ function CheckForUpdates() {
   if (!update) return null;
   const idle = update.phase === "idle";
   return (
-    <button type="button" className="g99-button" disabled={update.item.disabled} aria-live="polite" onClick={() => update.item.onSelect?.()}>
+    <button type="button" className="g99v-btn" disabled={update.item.disabled} aria-live="polite" onClick={() => update.item.onSelect?.()}>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
         className={update.phase === "checking" ? "g99-spin" : undefined}><path d={REFRESH} /></svg>
       {idle ? "Check for updates" : update.label}
@@ -57,7 +61,7 @@ function CheckForUpdates() {
 export function AnnouncementsHead() {
   const on = useStoreSelector((state) => state.activeView === "announcements");
   const header = useAnnouncementsHeader(on);
-  useCurlyTitles(header);
+  useReleaseTitles(header);
   if (!header) return null;
   return createPortal(<div className="g99-announce-actions"><CheckForUpdates /></div>, header);
 }

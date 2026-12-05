@@ -19,6 +19,7 @@ import { LimitsSection } from "./LimitCards";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 import { changeText, totalOf, type Metric } from "./usage-spend";
 import { KpiStrip, SpendByBot, SpendByProvider, SpendChartCard } from "./UsageSpend";
+import { TemplatesExtras } from "../templates/TemplatesExtras";
 import { WaitingOnLimit } from "./WaitingOnLimit";
 
 /** Upstream's periods, plus everything since the first recorded turn (`/api/growth99/usage/all-time`). */
@@ -230,8 +231,8 @@ export function Growth99UsagePage() {
   );
 }
 
-/** Mount once: shows the Usage page over the bot list and chat while it is open. Opening another page, a bot or
- * Settings closes it. */
+/** Mount once: shows the Usage page over the bot list and chat while it is open, and adds the Templates page's
+ * "Describe a bot" whenever Templates is open. Opening another page, a bot or Settings closes Usage. */
 export function Growth99UsageHost() {
   const open = useGrowth99UsageOpen();
   const place = useStoreSelector((state) => `${state.activeView}|${state.selectedId}`);
@@ -240,6 +241,10 @@ export function Growth99UsageHost() {
   openRef.current = open;
   useEffect(() => { if (openRef.current) closeGrowth99Usage(); }, [place]);
   useEffect(() => { if (settingsOpen) closeGrowth99Usage(); }, [settingsOpen]);
-  if (!open) return null;
-  return <div className="g99-usage-host"><Growth99UsagePage /></div>;
+  return (
+    <>
+      <TemplatesExtras />
+      {open && <div className="g99-usage-host"><Growth99UsagePage /></div>}
+    </>
+  );
 }
