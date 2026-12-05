@@ -18,6 +18,19 @@ import { Growth99ProfileHost } from "./Growth99ProfileHost";
 import { robotColor, robotImage } from "./Growth99Robot";
 
 /** What the header says under the name: what the bot is doing, else its status and what it is for. */
+/** Opens the bot's screen on its Screen view, where the bot's place is chosen. Upstream's panel picks its own view as
+ * it starts (the last one shown, or Browser once its place resolves), so for its first second Screen is chosen again. */
+function openScreenTab(open: () => void) {
+  open();
+  const until = Date.now() + 1200;
+  const pick = () => {
+    const tab = document.querySelector<HTMLButtonElement>('aside[data-computer-panel] [data-testid="computer-tabs"] [role="tab"]');
+    if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    if (Date.now() < until) window.setTimeout(pick, 100);
+  };
+  window.setTimeout(pick, 0);
+}
+
 export function chatHeadLine(bot: Bot, compact: boolean): string {
   const status = statusOf(bot);
   if (status.tone === "working") {
@@ -101,7 +114,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
       </div>
       {!screenOpen && (
         <button type="button" className="g99-chathead-where" title={`Where ${bot.name} works`}
-          onClick={(event) => openComputerPanelOn(dispatch, bot.id, "computer", event.currentTarget, event.detail === 0)}>
+          onClick={(event) => openScreenTab(() => openComputerPanelOn(dispatch, bot.id, "computer", event.currentTarget, event.detail === 0))}>
           <Sparkle size={15} aria-hidden="true" />{where}<ChevronDown size={14} aria-hidden="true" />
         </button>
       )}

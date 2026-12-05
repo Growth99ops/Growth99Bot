@@ -10,24 +10,26 @@ import { BotAvatar } from "@/components/Avatar";
 import { FavoriteStar } from "@/components/FavoriteStar";
 import { effortLabel } from "@/components/ModelPicker";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
-import { SimpleModelMenu, type SimpleModelMenuProps } from "@/components/SimpleModelMenu";
+import type { SimpleModelMenuProps } from "@/components/SimpleModelMenu";
 import { t } from "@/lib/i18n";
 import { useEngineLimits, type EngineLimit } from "@/lib/limit-resets";
 import { modelOptionLabel } from "@/lib/model-label";
 import type { MenuGroup, MenuModelRow } from "@/lib/simple-model-menu";
-import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
+import { SIDEBAR_INLINE } from "@/lib/use-media-query";
 import type { InstanceInfo } from "@/state/store";
-import { useGrowth99Skin } from "../screens/team-apps-usage/Growth99Robot";
 import { modelNote } from "./model-catalog";
 
 const WIDTH = 700;
 const GROWTH99_SKINS = new Set(["midnight", "daylight"]);
 
+function growth99Desktop(): boolean {
+  if (typeof document === "undefined" || typeof window === "undefined") return false;
+  return GROWTH99_SKINS.has(document.documentElement.dataset.skin ?? "") && window.matchMedia?.(SIDEBAR_INLINE).matches === true;
+}
+
 /** The menu's width for upstream's placement: Version 6's two panes on the Growth99 skins at desktop width. */
 export function v6PickerWidth(simpleWidth: number): number {
-  if (typeof document === "undefined" || typeof window === "undefined") return simpleWidth;
-  const growth99 = GROWTH99_SKINS.has(document.documentElement.dataset.skin ?? "") && window.matchMedia?.(SIDEBAR_INLINE).matches === true;
-  return growth99 ? Math.min(WIDTH, window.innerWidth - 16) : simpleWidth;
+  return growth99Desktop() ? Math.min(WIDTH, window.innerWidth - 16) : simpleWidth;
 }
 
 type Tone = "ready" | "near" | "out" | "setup";
@@ -223,9 +225,9 @@ function Panes(props: SimpleModelMenuProps) {
   );
 }
 
-/** Upstream's menu on phones and other skins; Version 6's two panes on the Growth99 skins at desktop width. */
-export function V6ModelMenu(props: SimpleModelMenuProps) {
-  const growth99 = useGrowth99Skin();
-  const desktop = useMediaQuery(SIDEBAR_INLINE);
-  return growth99 && desktop ? <Panes {...props} /> : <SimpleModelMenu {...props} />;
+/** Version 6's two panes on the Growth99 skins at desktop width, read when upstream's SimpleModelMenu renders (it is
+ * re-rendered as the menu opens); null elsewhere, where upstream's menu shows. Not a hook: upstream calls the menu as a
+ * plain function in its tests. */
+export function v6ModelMenu(props: SimpleModelMenuProps): ReactNode {
+  return growth99Desktop() ? <Panes {...props} /> : null;
 }

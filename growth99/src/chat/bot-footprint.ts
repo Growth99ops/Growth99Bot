@@ -12,6 +12,11 @@ export interface BotFootprint {
   skills: number | null;
 }
 
+/** Typed names match whatever their case and surrounding spaces. */
+export function namesMatch(typed: string, name: string): boolean {
+  return name.trim() !== "" && typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase();
+}
+
 /** A note is one bullet of the bot's MEMORY.md. */
 export function memoryNoteCount(text: string): number {
   return text.split("\n").filter((line) => /^\s*[-*+]\s+\S/.test(line)).length;

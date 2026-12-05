@@ -17,12 +17,7 @@ import type { Bot } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useGrowth99Skin } from "../screens/team-apps-usage/Growth99Robot";
 import { BotPlate } from "./BotPlate";
-import { archivableBot, memoryLine, routinesLine, threadsLine, useBotFootprint } from "./bot-footprint";
-
-/** Typed names match whatever their case and surrounding spaces. */
-export function namesMatch(typed: string, name: string): boolean {
-  return typed.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase() && name.trim() !== "";
-}
+import { archivableBot, memoryLine, namesMatch, routinesLine, threadsLine, useBotFootprint } from "./bot-footprint";
 
 function Loss({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
