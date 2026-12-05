@@ -6,6 +6,7 @@ import { useEffect } from "react";
 
 import { useStoreDispatch } from "@/state/store-select";
 import { ActivityFilters } from "./ActivityFilters";
+import { AiProviders } from "./AiProviders";
 import { AttachmentsBar } from "./AttachmentsBar";
 import { DevicesSeen } from "./DevicesSeen";
 import { EventLogFields } from "./EventLogFields";
@@ -47,5 +48,6 @@ export function SettingsBesideRail() {
     <PageCrumb />
     <GeneralPrivacy />
     <PeopleCards />
+    <AiProviders />
   </>;
 }

@@ -26,6 +26,7 @@ const RULES: Rule[] = [
   { select: ":scope[data-settings-page-open=\"vault\"] button[data-vault-filter]", when: (text) => text === "Keys & secrets", to: () => "Keys" },
   { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-block=\"saved-list\"] [data-settings-actions] .ui-button", when: (text) => text === "Add", to: () => "Add to Vault" },
   { select: "li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child > span:nth-child(2)", when: (text) => text === "2FA", to: () => "2-step" },
+  { select: ":scope[data-settings-page-open=\"ai\"] [data-settings-block=\"providers\"] > section > div:first-child h3", when: exactly(() => t("settings.ai.providers")), to: () => "Connected" },
   { select: "nav button[data-settings-identity][data-settings-page=\"overview\"] > span:nth-child(2)", when: () => true, to: () => "Overview" },
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },

@@ -3062,3 +3062,300 @@
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
+
+/* AI (growth99/src/screens/settings/AiProviders.tsx): Check again and Add a provider beside the title; "Connected" with a
+   row per provider (its own mark on a neutral plate, the status pill, how it signs in, what is left of its limits and
+   Manage), then "Add a provider" as tiles and "See N more". Upstream's folds open in place under their row. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="ai"] {
+    [data-settings-header]:has([data-settings-header-action] .ui-button-primary) ~ [data-settings-page-body] [data-settings-block="providers"] [data-settings-actions] {
+      display: none;
+    }
+    [data-settings-block="providers"] > section > div:first-child > div:first-child {
+      min-height: 34px;
+    }
+    [data-settings-block="providers"] > section > div:first-child > div:first-child[data-g99-count]::after {
+      content: attr(data-g99-count);
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      line-height: 19.5px;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 10px;
+      align-items: stretch;
+      padding-inline: 16px;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > * {
+      margin-top: 0;
+      background-image: none;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider="offer"])::before {
+      content: "Add a provider";
+      grid-column: 1 / 3;
+      order: -2;
+      align-self: center;
+      padding: 22px 0 12px;
+      color: var(--color-ink);
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 25.5px;
+      letter-spacing: -0.01em;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:not(:has([data-g99-provider="offer"]))::before {
+      content: none;
+    }
+
+    [data-g99-provider="connected"],
+    [data-g99-provider="connected"] + [data-provider-fold] {
+      grid-column: 1 / -1;
+      order: -3;
+    }
+    [data-g99-provider="connected"] {
+      min-height: 0;
+      gap: 16px;
+      padding: 14px 0;
+      box-shadow: inset 0 -1px var(--color-hairline);
+      background-clip: content-box;
+    }
+    [data-g99-provider] > span:first-child {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      border-radius: 12px;
+      background: var(--g99-subtle);
+    }
+    [data-g99-provider] > span:first-child > [data-provider-mark] svg {
+      width: 20px;
+      height: 20px;
+    }
+    [data-g99-provider] > span:first-child > [data-provider-mark] {
+      opacity: 1;
+    }
+    [data-g99-provider="connected"] > span:nth-child(2) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 8px;
+      row-gap: 0;
+    }
+    [data-g99-provider] > span:nth-child(2) > span:first-child {
+      color: var(--color-ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 22.5px;
+    }
+    [data-g99-provider] > span:nth-child(2) > span:nth-child(2) {
+      display: none;
+    }
+    [data-g99-provider-pill] {
+      justify-self: start;
+    }
+    [data-g99-provider-line] {
+      grid-column: 1 / -1;
+      overflow: hidden;
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      line-height: 19.5px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    [data-g99-provider-left] {
+      display: flex;
+      width: 220px;
+      flex: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    [data-g99-provider-left]:empty {
+      display: none;
+    }
+    [data-g99-left-text] {
+      color: var(--color-ink-secondary);
+      font-size: 13px;
+      line-height: 19.5px;
+    }
+    [data-g99-left-text="warning"] {
+      color: var(--color-warning);
+    }
+    [data-g99-left-text="danger"] {
+      color: var(--color-danger);
+    }
+    [data-g99-bar] {
+      display: block;
+      height: 5px;
+      overflow: hidden;
+      border-radius: 3px;
+      background: var(--color-raised);
+    }
+    [data-g99-bar] > span {
+      display: block;
+      height: 100%;
+      border-radius: 3px;
+      background: var(--color-accent);
+      transform-origin: left;
+      animation: g99-settings-wide 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+    [data-g99-bar="warning"] > span {
+      background: var(--g99-warning-fill);
+    }
+    [data-g99-bar="danger"] > span {
+      background: var(--color-danger);
+    }
+    [data-g99-provider="connected"] > .ui-button {
+      margin-inline-start: 0;
+    }
+
+    [data-g99-provider="offer"] {
+      min-height: 0;
+      gap: 12px;
+      margin: 0 0 10px;
+      padding: 12px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 14px;
+      background-color: var(--color-card);
+    }
+    [data-g99-provider="offer"] > span:first-child {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+    [data-g99-provider="offer"] > span:first-child > [data-provider-mark] svg {
+      width: 18px;
+      height: 18px;
+    }
+    [data-g99-provider="offer"] > span:nth-child(2) > span:first-child {
+      overflow: hidden;
+      font-size: 15px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    [data-g99-provider="offer"] [data-g99-provider-line] {
+      font-size: 13px;
+    }
+    [data-g99-provider="offer"] > .ui-button {
+      height: 30px;
+      min-height: 30px;
+      margin-inline-start: 0;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+    [data-g99-provider] + [data-provider-fold] {
+      grid-column: 1 / -1;
+      padding: 4px 0 18px;
+    }
+
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] {
+      grid-column: 3;
+      order: -2;
+      align-self: center;
+      justify-self: end;
+      padding-top: 10px;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold]:has(> button[aria-expanded="true"]) {
+      display: contents;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button {
+      width: auto;
+      min-height: 0;
+      padding: 0;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button[aria-expanded="true"] {
+      grid-column: 3;
+      order: -2;
+      justify-self: end;
+      padding-top: 10px;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button > :is(span:first-child, span:last-child) {
+      display: none;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button > span:nth-last-child(2) > span:first-child {
+      font-size: 0;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button > span:nth-last-child(2) > span:first-child[data-g99-more-text]::after {
+      content: "See " attr(data-g99-more-text) " more";
+      color: var(--color-accent-text);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 21px;
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button[aria-expanded="true"] > span:nth-last-child(2) > span:first-child::after {
+      content: "Show fewer";
+    }
+    [data-settings-block="providers"] [data-settings-rows]:has([data-g99-provider]) > [data-settings-fold] > button:hover > span:nth-last-child(2) > span:first-child {
+      color: var(--color-accent-text);
+    }
+
+    /* Other services: each row with its icon on a plate. */
+    [data-keys-page] [data-settings-disclosure^="keys-"] > button > [data-settings-slot] {
+      display: flex;
+      width: 38px;
+      height: 38px;
+      margin-block: -4px;
+      border-radius: 10px;
+      background: var(--g99-subtle);
+    }
+    [data-keys-page] [data-settings-disclosure^="keys-"] > button > [data-settings-slot]::before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      margin: auto;
+      background: var(--color-ink-secondary);
+      mask: var(--g99-key-icon, var(--g99-set-data-icon)) center / 18px 18px no-repeat;
+    }
+    [data-keys-page] [data-settings-disclosure^="keys-"] > button > [data-settings-slot] > * {
+      display: none;
+    }
+    [data-settings-disclosure="keys-voice"] { --g99-key-icon: var(--g99-set-mic-icon); }
+    [data-settings-disclosure="keys-computers"] { --g99-key-icon: var(--g99-set-browser-icon); }
+    [data-settings-disclosure="keys-apps"] { --g99-key-icon: var(--g99-set-grid-icon); }
+    [data-settings-disclosure="keys-helpers"] { --g99-key-icon: var(--g99-set-bots-icon); }
+  }
+}
+@keyframes g99-settings-wide {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-g99-pill] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 13px;
+  background: var(--g99-accent-tint);
+  color: var(--color-accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19.5px;
+  white-space: nowrap;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-g99-pill="warning"] {
+  background: var(--g99-warning-tint);
+  color: var(--color-warning);
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-g99-pill="neutral"] {
+  border: 1px solid var(--color-hairline);
+  background: var(--g99-subtle);
+  color: var(--color-ink-secondary);
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-g99-pill] > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-g99-pill="neutral"] > span {
+  display: none;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  --g99-set-mic-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0014 0 M12 18v3'/%3E%3C/svg%3E");
+  --g99-set-grid-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='4' width='6' height='6' rx='1'/%3E%3Crect x='14' y='4' width='6' height='6' rx='1'/%3E%3Crect x='4' y='14' width='6' height='6' rx='1'/%3E%3Crect x='14' y='14' width='6' height='6' rx='1'/%3E%3C/svg%3E");
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-growth99="pool-accounts"] {
+  padding: 10px 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 12px;
+  background: var(--g99-subtle);
+}
