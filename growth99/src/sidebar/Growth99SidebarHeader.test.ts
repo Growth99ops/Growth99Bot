@@ -6,12 +6,14 @@ const bots = [
   { id: "a", unread: true },
   { id: "b", tasks: [{ activity: "waiting-on-you" }] },
   { id: "c" },
+  { id: "d", busy: true },
 ];
 
 describe("bot list filters", () => {
-  it("keeps unread bots for Unread and waiting bots for Needs you", () => {
+  it("keeps unread bots for Unread, waiting bots for Needs you and busy bots for Working", () => {
     expect(bots.filter((bot) => botMatches(bot, "unread")).map((bot) => bot.id)).toEqual(["a"]);
     expect(bots.filter((bot) => botMatches(bot, "needs-you")).map((bot) => bot.id)).toEqual(["b"]);
+    expect(bots.filter((bot) => botMatches(bot, "working")).map((bot) => bot.id)).toEqual(["d"]);
     expect(bots.every((bot) => botMatches(bot, "all"))).toBe(true);
   });
 

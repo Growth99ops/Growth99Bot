@@ -29,6 +29,20 @@
   }
 }
 
+/* Pages drawn as layers of their own start right of the nav and under the top bar, whatever their own stylesheet
+   still says about the older 76px rail. */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) body {
+    .glass-popup-frame[data-settings-sheet],
+    .g99-usage-host,
+    .g99-bp-layer,
+    [role="dialog"][aria-labelledby="team-library-title"] {
+      top: var(--g99-topbar-height, 68px);
+      left: var(--g99-nav-width, 240px);
+    }
+  }
+}
+
 /* ---- The nav ---- */
 .g99-nav-brand {
   display: flex;

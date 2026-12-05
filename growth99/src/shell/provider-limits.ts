@@ -41,9 +41,9 @@ export function providerLimits(instances: readonly InstanceInfo[], ...reports: A
   const meters = metersFor(rows);
   const accounts = instances.filter((instance) => connected(instance, rows.get(instance.instanceId)));
   return groupByProvider(accounts).map((group) => {
-    const all = group.accounts.flatMap(meters);
-    const low = tightest(all);
-    const lowest = low ? group.accounts.find((instance) => meters(instance).includes(low)) : undefined;
+    const each = new Map(group.accounts.map((instance) => [instance, meters(instance)]));
+    const low = tightest([...each.values()].flat());
+    const lowest = low ? group.accounts.find((instance) => each.get(instance)!.includes(low)) : undefined;
     const names = NAMES[group.driverKind] && group.key === group.driverKind ? NAMES[group.driverKind]! : { short: group.label, long: group.label };
     return {
       key: group.key,
@@ -53,9 +53,9 @@ export function providerLimits(instances: readonly InstanceInfo[], ...reports: A
       instance: group.accounts[0]!,
       low,
       tone: low ? toneOf(low.left) : "ok",
-      more: lowest ? meters(lowest).filter((meter) => meter !== low) : [],
+      more: lowest ? each.get(lowest)!.filter((meter) => meter !== low) : [],
       accounts: group.accounts.length,
-      atLimit: group.accounts.filter((instance) => (tightest(meters(instance))?.left ?? 100) <= 5).length,
+      atLimit: group.accounts.filter((instance) => (tightest(each.get(instance)!)?.left ?? 100) <= 5).length,
       elsewhere: low ? null : group.accounts.map(usageElsewhere).find(Boolean) ?? null,
     };
   }).sort((a, b) => (a.low?.left ?? 101) - (b.low?.left ?? 101));
