@@ -1,11 +1,14 @@
-// Growth99 customization: Settings → People → Department access. Admins make roles (named lists of people) and give
-// each department to roles; the server then shows that department's bots only to those people and to admins.
+// Growth99 customization: Settings → People → Department access ("Who sees each department" in Version 6). Admins make
+// roles (named lists of people) and give each department to roles or people; the server then shows that department's
+// bots only to them and to admins.
 // Text is plain English on purpose: it stays out of upstream's locale files, so upstream merges never conflict there.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plus, Trash2, X } from "lucide-react";
 
+import type { ReactNode } from "react";
+
 import { api } from "@/state/api";
-import { Card } from "@/components/SettingsPrimitives";
+import { Switch } from "@/components/SettingsPrimitives";
 import { AccessLevels, type ViewerScope } from "./AccessLevels";
 import { setHiddenGroupChats } from "./sidebar/hidden-group-chats";
 
@@ -67,21 +70,20 @@ export function DepartmentAccessCard() {
   const known = useMemo(() => [...new Set(state?.people?.members ?? [])].sort(), [state?.people]);
   const invited = useMemo(() => signInCheck([...(state?.people?.admins ?? []), ...(state?.people?.members ?? [])]), [state?.people]);
 
-  if (!state && !error) return <Card title="Department access"><p className="text-[13px] text-ink-secondary"><Loader2 size={13} className="mr-1 inline animate-spin" />Loading…</p></Card>;
+  if (!state && !error) return <AccessCard title={TITLE}><p className="text-[13px] text-ink-secondary"><Loader2 size={13} className="mr-1 inline animate-spin" />Loading…</p></AccessCard>;
   if (!state && error?.includes("Only admins and department admins")) return null;
   const deptAdmin = state?.departmentAdmin === true;
   const closedByDefault = state?.defaultAccess === "nobody";
 
   return (
-    <Card title="Department access" subtitle={deptAdmin
-      ? "The departments you are an admin of: add or remove their people, and choose who else administers them."
-      : "Who sees which department's bots. Add people to a department as members (they use its bots) or department admins (they also manage its people). Admins see everything."}>
-      <div data-growth99="department-access" className="flex flex-col gap-1">
+    <AccessCard title={deptAdmin ? "Your departments" : TITLE}
+      subtitle={deptAdmin
+        ? "The departments you are an admin of: add or remove their people, and choose who else administers them."
+        : "Only the chosen roles and people, and admins, see that department's bots. Members use its bots; department admins also manage its people."}
+      action={deptAdmin ? undefined : <button type="button" className="ui-button" disabled={busy} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />New role</button>}>
+      <div data-growth99="department-access" className="flex flex-col">
         {(error || state?.error) && <p role="alert" className="mb-2 rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-[12px] text-danger">{error ?? state?.error}</p>}
 
-        {!deptAdmin && <DefaultAccessSwitch value={state?.defaultAccess ?? "everyone"} busy={busy} onChange={(next) => void send("/default-access", "PUT", { defaultAccess: next })} />}
-
-        <h3 className="pt-2 text-[14px] font-semibold text-ink">Departments</h3>
         <ul aria-label="Departments" className="flex flex-col">
           {state?.departments.map((department) => (
             <DepartmentRow key={department.name || "(general)"} department={department} roles={state.roles} known={known} busy={busy}
@@ -92,9 +94,13 @@ export function DepartmentAccessCard() {
           ))}
         </ul>
 
+        {!deptAdmin && <DefaultAccessSwitch value={state?.defaultAccess ?? "everyone"} busy={busy} onChange={(next) => void send("/default-access", "PUT", { defaultAccess: next })} />}
+
         {!deptAdmin && <>
-          <h3 className="border-t border-hairline pt-3 text-[14px] font-semibold text-ink">Roles</h3>
-          <p className="text-[12px] leading-4 text-ink-secondary">Optional: a named group of people you can give several departments at once.</p>
+          <div data-g99-subhead="">
+            <h3 className="text-[15px] font-semibold text-ink">Roles</h3>
+            <p className="text-[13px] text-ink-secondary">Optional: a named group of people you can give several departments at once.</p>
+          </div>
           <ul aria-label="Roles" className="flex flex-col">
             {state?.roles.map((role) => (
               <RoleRow key={role.id} role={role} known={known} invited={invited} busy={busy}
@@ -102,8 +108,9 @@ export function DepartmentAccessCard() {
                 onDelete={() => { if (window.confirm(`Delete the role "${role.name}"? Departments given only to it become visible to admins only.`)) void send(`/roles/${role.id}`, "DELETE"); }} />
             ))}
           </ul>
-          <div data-g99-add-role="" className="flex flex-wrap items-center gap-2 pb-2">
-            {adding ? (
+          {state?.roles.length === 0 && !adding && <p data-g99-empty-line="" className="text-[13px] text-ink-secondary">No roles yet. New role makes one.</p>}
+          {adding && (
+            <div data-g99-add-role="" className="flex flex-wrap items-center gap-2">
               <form className="flex flex-1 flex-wrap items-center gap-2" onSubmit={(event) => {
                 event.preventDefault();
                 if (!newRole.trim()) return;
@@ -115,10 +122,8 @@ export function DepartmentAccessCard() {
                 <button type="submit" disabled={busy || !newRole.trim()} className="ui-button ui-button-primary"><Plus size={16} />Add role</button>
                 <button type="button" className="settings-quiet cursor-pointer" onClick={() => setAdding(false)}>Cancel</button>
               </form>
-            ) : (
-              <button type="button" className="ui-button" disabled={busy} onClick={() => setAdding(true)}><Plus size={16} />Add role</button>
-            )}
-          </div>
+            </div>
+          )}
 
           <GroupChatsSwitch hidden={state?.hiddenGroupChats} busy={busy} onChange={(all) => void send("/group-chats", "PUT", { all })} />
 
@@ -126,7 +131,22 @@ export function DepartmentAccessCard() {
             onChange={(email, scope) => send("/viewers", "PUT", { email, scope })} />
         </>}
       </div>
-    </Card>
+    </AccessCard>
+  );
+}
+
+const TITLE = "Who sees each department";
+
+function AccessCard({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section data-g99-card="department-access" aria-labelledby="g99-department-access-title">
+      <div data-g99-card-head="">
+        <h3 id="g99-department-access-title">{title}</h3>
+        {action}
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -213,6 +233,15 @@ function RoleRow({ role, known, invited, busy, onSave, onDelete }: {
 
 const WHO_SEES = [["everyone", "Everyone"], ["chosen", "Only chosen people"]] as const;
 
+/** "10 bots. Devops engineers, 4 people": the department's bots, then the roles and people it is given to. */
+export function departmentLine(department: AccessDepartment, roles: readonly AccessRole[]): string {
+  const bots = `${department.bots} ${department.bots === 1 ? "bot" : "bots"}`;
+  const given = (department.roles ?? []).map((id) => roles.find((role) => role.id === id)?.name).filter((name): name is string => Boolean(name));
+  const count = (department.people?.length ?? 0) + (department.admins?.length ?? 0);
+  const parts = [...given, ...(count > 0 ? [`${count} ${count === 1 ? "person" : "people"}`] : [])];
+  return parts.length > 0 ? `${bots}. ${parts.join(", ")}` : bots;
+}
+
 export interface DepartmentPatch {
   roles?: string[] | null;
   people?: string[];
@@ -274,17 +303,16 @@ function DepartmentRow({ department, roles, known, busy, deptAdmin, closedByDefa
   return (
     <li data-department={department.name} className="flex flex-col">
       <div className="flex flex-wrap items-center gap-3" data-g99-row="">
-        <div className="min-w-[220px] flex-1">
+        <span aria-hidden="true" data-g99-dept-tile="">{label.charAt(0).toUpperCase()}</span>
+        <div className="min-w-[200px] flex-1">
           <div className="text-[15px] font-semibold leading-[22.5px] text-ink">{label}</div>
-          <div className="text-[13px] leading-[19.5px] text-ink-secondary">
-            {`${department.bots} ${department.bots === 1 ? "bot" : "bots"} · ${admins.length + people.length} ${admins.length + people.length === 1 ? "person" : "people"}`}
-          </div>
+          <div className="text-[13px] leading-[19.5px] text-ink-secondary">{departmentLine(department, roles)}</div>
         </div>
         {groupChat !== null && !deptAdmin && (
-          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-secondary">
-            <input type="checkbox" checked={groupChat} disabled={busy} onChange={(event) => onGroupChat(event.target.checked)} className="accent-accent" />
+          <span data-g99-group-chat="" className="flex items-center gap-2 text-[13px] text-ink-secondary">
             Group chat
-          </label>
+            <Switch checked={groupChat} disabled={busy} aria-label={`Group chat of ${label}`} onClick={() => onGroupChat(!groupChat)} />
+          </span>
         )}
         {!deptAdmin && !closedByDefault && (
           <div role="radiogroup" aria-label={`Who sees ${label}`} data-g99-chips="" className="flex flex-wrap gap-1.5">
@@ -344,8 +372,8 @@ function DepartmentRow({ department, roles, known, busy, deptAdmin, closedByDefa
 
 function DefaultAccessSwitch({ value, busy, onChange }: { value: "everyone" | "nobody"; busy: boolean; onChange(next: "everyone" | "nobody"): void }) {
   return (
-    <section data-growth99="default-access" aria-labelledby="g99-default-access" className="flex flex-col gap-2 border-b border-hairline pb-3">
-      <h3 id="g99-default-access" className="text-[14px] font-semibold text-ink">Members see</h3>
+    <section data-growth99="default-access" aria-labelledby="g99-default-access" className="flex flex-col gap-2">
+      <h3 id="g99-default-access" className="text-[15px] font-semibold text-ink">Members see</h3>
       <div role="radiogroup" aria-labelledby="g99-default-access" data-g99-chips="" className="flex flex-wrap gap-1.5">
         <button type="button" role="radio" aria-checked={value === "nobody"} disabled={busy} onClick={() => { if (value !== "nobody") onChange("nobody"); }}>Only their departments</button>
         <button type="button" role="radio" aria-checked={value === "everyone"} disabled={busy} onClick={() => { if (value !== "everyone") onChange("everyone"); }}>Every department not restricted</button>
@@ -364,16 +392,16 @@ function GroupChatsSwitch({ hidden, busy, onChange }: { hidden: AccessState["hid
   return (
     <section data-growth99="group-chats" aria-labelledby="g99-group-chats" className="flex flex-wrap items-center gap-3 border-t border-hairline py-3">
       <div className="min-w-[220px] flex-1">
-        <h3 id="g99-group-chats" className="text-[14px] font-semibold text-ink">Department group chats</h3>
+        <h3 id="g99-group-chats" className="text-[15px] font-semibold text-ink">Department group chats</h3>
         <p className="text-[12px] leading-4 text-ink-secondary">
           The group chat each department (and Everyone) gets in the sidebar. Turn it off for all departments here, or for
           one department with the Group chat box on its row above. Turning it off hides it; its messages are kept.
         </p>
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
-        <input type="checkbox" checked={!allHidden} disabled={busy} onChange={(event) => onChange(!event.target.checked)} className="accent-accent" />
+      <span className="flex items-center gap-2 text-[13px] text-ink-secondary">
         {allHidden ? "Off for everyone" : "On"}
-      </label>
+        <Switch checked={!allHidden} disabled={busy} aria-labelledby="g99-group-chats" onClick={() => onChange(!allHidden)} />
+      </span>
     </section>
   );
 }

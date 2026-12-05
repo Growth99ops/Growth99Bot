@@ -14,6 +14,7 @@ import { GeneralPrivacy } from "./GeneralPrivacy";
 import { LearnedAvatars } from "./LearnedAvatars";
 import { NavCounts } from "./NavCounts";
 import { PageCrumb } from "./PageCrumb";
+import { PeopleCards } from "./PeopleCards";
 import { RowStatus } from "./RowStatus";
 import { SettingsChips } from "./SettingsChips";
 import { SettingsWording } from "./SettingsWording";
@@ -45,5 +46,6 @@ export function SettingsBesideRail() {
     <NavCounts />
     <PageCrumb />
     <GeneralPrivacy />
+    <PeopleCards />
   </>;
 }

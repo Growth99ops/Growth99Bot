@@ -927,52 +927,99 @@
   }
 }
 
-/* Settings → People → Department access (growth99/src/DepartmentAccessCard.tsx): role rows with Add person, Add role,
-   then each department with Everyone / Only these roles as chips. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-block="department-access"] {
-  > section > div:first-child > p {
-    margin-top: -6px;
+/* Settings → People → Who sees each department (growth99/src/DepartmentAccessCard.tsx): New role in the card's title
+   row, each department as a row (its letter on an accent tile, its bots and who it is given to, Everyone / Only chosen
+   people), then Members see, Roles, Department group chats and Access levels below. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] section[data-settings-block="department-access"]:has([data-g99-card]) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+
+  > div:first-child {
+    display: none;
   }
-  > section > .settings-card {
-    padding-top: 4px;
+  [data-g99-card-head] > p {
+    margin-top: -6px;
   }
   [data-g99-row] {
     padding: 12px 0;
+    column-gap: 14px;
+  }
+  [data-g99-dept-tile] {
+    display: inline-flex;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: var(--g99-accent-tint);
+    color: var(--color-accent-text);
+    font-family: var(--g99-set-display);
+    font-size: 16px;
+    font-weight: 600;
   }
   [data-growth99="department-access"] > ul > li,
-  [data-g99-add-role] {
+  [data-g99-add-role],
+  [data-g99-empty-line] {
     border-bottom: 1px solid var(--color-hairline);
   }
-  [data-growth99="department-access"] > ul:last-child > li:last-child {
+  [data-growth99="department-access"] > ul:first-of-type > li:last-child {
     border-bottom: 0;
   }
-  [data-g99-add-role] {
+  [data-g99-add-role],
+  [data-g99-empty-line] {
     padding: 8px 0 12px;
   }
-  [data-g99-role-picks] > button {
+  [data-growth99="default-access"],
+  [data-g99-subhead],
+  [data-growth99="group-chats"],
+  [data-growth99="access-levels"] {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-hairline);
+  }
+  [data-growth99="default-access"] {
+    padding-bottom: 14px;
+  }
+  [data-g99-role-picks] > div > button,
+  [data-g99-role-picks] > [class*="flex-wrap"] > button[aria-pressed] {
     height: 30px;
     padding: 0 10px;
     border: 1px solid var(--color-hairline);
     border-radius: 10px;
-    background: var(--color-app);
+    background: var(--color-card);
     color: var(--color-ink);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
   }
-  [data-g99-role-picks] > button[aria-pressed="true"] {
+  [data-g99-role-picks] button[aria-pressed="true"] {
     border-color: var(--color-accent-text);
+    background: var(--g99-accent-tint);
     color: var(--color-accent-text);
+  }
+  [data-g99-group-chat] {
+    flex: none;
+  }
+  :is([data-growth99="group-chats"], [data-growth99="access-levels"], [data-growth99="default-access"]) p {
+    font-size: 13px;
+    line-height: 19.5px;
+  }
+  [data-growth99="access-levels"] select {
+    height: 38px;
+    border-radius: 11px;
+    font-size: 14px;
   }
   .settings-quiet.text-danger {
     color: var(--color-danger);
   }
-}
-@media (min-width: 768px) {
-  :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-block="department-access"] > section > div:first-child > h3 {
-    line-height: 24px;
+  :is(input, select):not([type="checkbox"]) {
+    background-color: var(--color-card);
   }
 }
+
 /* Settings → People → Members: the design's title, then each person as a row: a round mark, the address, the role as an
    outlined tag, last seen, this month, and the actions as quiet buttons. */
 :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] [data-settings-block="members"] {
@@ -1123,6 +1170,7 @@
     }
     [data-g99-chips] {
       display: inline-flex;
+      align-self: flex-start;
       flex-wrap: wrap;
       gap: 2px;
       padding: 3px;
@@ -2647,4 +2695,319 @@
 :root:not([data-g99-super-admin]) [data-settings-block="help"],
 :root:not([data-g99-super-admin]) [data-settings-block="about"] {
   display: none !important;
+}
+
+/* Growth99's own Version 6 cards in Settings (People's Invite someone and Members, the Overview's cards): the same card
+   as upstream's groups, a 17 title with an optional count or action at its end. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+  :is([data-g99-people], [data-g99-card]) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 18px 24px;
+    border: 1px solid var(--g99-set-card-edge);
+    border-radius: 20px;
+    background: var(--color-card);
+    box-shadow: var(--g99-set-card-shadow);
+  }
+  [data-g99-card-head] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 34px;
+  }
+  [data-g99-card-head] > h3 {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 25.5px;
+    letter-spacing: -0.01em;
+  }
+  [data-g99-card-head] > p {
+    flex: 1 0 100%;
+    margin: -10px 0 0;
+    color: var(--color-ink-secondary);
+    font-size: 14px;
+    line-height: 21px;
+  }
+  [data-g99-card-meta] {
+    color: var(--color-ink-secondary);
+    font-size: 13px;
+    line-height: 19.5px;
+  }
+  [data-g99-card-head] > .settings-quiet {
+    display: inline-flex;
+    align-items: center;
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+  }
+  [data-g99-hint] {
+    margin: 0;
+    color: var(--color-ink-secondary);
+    font-size: 13px;
+    line-height: 19.5px;
+  }
+  [data-g99-note] {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 19.5px;
+  }
+  [data-g99-note="warning"] {
+    background: var(--g99-warning-tint);
+    color: var(--color-warning);
+  }
+  [data-g99-note="danger"] {
+    background: var(--g99-danger-tint);
+    color: var(--color-danger);
+  }
+  [data-g99-copy-invite] > svg {
+    flex: none;
+  }
+
+  /* A row's menu (growth99/src/ui/RowMenu.tsx). */
+  [data-g99-row-menu] > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  [data-g99-menu] {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    right: 0;
+    display: flex;
+    min-width: 180px;
+    flex-direction: column;
+    padding: 6px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 14px;
+    background: var(--color-card);
+    box-shadow: var(--g99-pop-shadow, 0 24px 60px rgba(0, 0, 0, 0.5));
+    animation: g99-settings-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  [data-g99-menu] > button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-ink);
+    font-size: 15px;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  [data-g99-menu] > button:is(:hover, :focus-visible) {
+    background: var(--g99-subtle);
+    outline: 0;
+  }
+  [data-g99-menu] > button[aria-checked="true"]::after {
+    content: "";
+    width: 16px;
+    height: 16px;
+    margin-inline-start: auto;
+    background: var(--color-accent-text);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  }
+  [data-g99-menu] > button[data-danger] {
+    color: var(--color-danger);
+  }
+
+  /* People: Invite someone. */
+  [data-settings-page-body="people"]:has([data-g99-people]) > section[data-settings-block="members"] {
+    display: none;
+  }
+  [data-g99-invite] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  [data-g99-invite] > input {
+    flex: 1 1 260px;
+    width: 0;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 11px;
+    background: var(--g99-subtle);
+  }
+  [data-g99-invite] > .ui-button {
+    height: 38px;
+    min-height: 38px;
+    align-self: center;
+  }
+  [data-g99-invite] > div:has(> :is([data-select-trigger], select)) {
+    align-self: center;
+    min-width: 0;
+    height: 38px;
+  }
+  [data-g99-invite] > div:has(> :is([data-select-trigger], select)) > :is([data-select-trigger], select) {
+    height: 38px;
+    padding-inline: 12px 32px;
+    border: 1px solid var(--color-hairline);
+    border-radius: 11px;
+    background: var(--color-card);
+    box-shadow: var(--g99-set-button-shadow);
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* People: Members as a table. */
+  [data-g99-members] {
+    display: flex;
+    flex-direction: column;
+    margin-top: -4px;
+  }
+  :is([data-g99-members-head], [data-g99-member]) {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) 90px minmax(0, 1fr) 80px 80px 32px;
+    align-items: center;
+    gap: 12px;
+  }
+  [data-g99-members-head] {
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--color-hairline);
+    color: var(--color-ink-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 19.5px;
+  }
+  [data-g99-member] {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-hairline);
+  }
+  [data-g99-member]:last-child {
+    border-bottom: 0;
+  }
+  [data-g99-num] {
+    font-variant-numeric: tabular-nums;
+  }
+  [data-g99-members-head] > [data-g99-num],
+  [data-g99-spend] {
+    text-align: right;
+  }
+  [data-g99-person] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  [data-g99-identity] { --g99-id: var(--identity-blue); }
+  [data-g99-identity="purple"] { --g99-id: var(--identity-purple); }
+  [data-g99-identity="cyan"] { --g99-id: var(--identity-cyan); }
+  [data-g99-identity="pink"] { --g99-id: var(--identity-pink); }
+  [data-g99-identity="coral"] { --g99-id: var(--identity-coral); }
+  [data-g99-identity="yellow"] { --g99-id: var(--identity-yellow); }
+  [data-g99-identity="teal"] { --g99-id: var(--identity-teal); }
+  [data-g99-identity="lime"] { --g99-id: var(--identity-lime, #b8e05a); }
+  [data-g99-identity="accent"] { --g99-id: var(--color-accent); }
+  [data-g99-initial] {
+    display: inline-flex;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--g99-id) 18%, var(--color-card));
+    color: color-mix(in srgb, var(--g99-id) var(--g99-id-ink-mix, 100%), var(--color-ink));
+    font-size: 14px;
+    font-weight: 600;
+  }
+  [data-g99-person-text] {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+  [data-g99-person-name] {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    color: var(--color-ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 21px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-g99-person-line] {
+    overflow: hidden;
+    color: var(--color-ink-secondary);
+    font-size: 13px;
+    line-height: 19.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-g99-you] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 13px;
+    background: var(--g99-accent-tint);
+    color: var(--color-accent-text);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  [data-g99-you] > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  [data-g99-member] [data-g99-row-menu] > .ui-button {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  [data-g99-member] [data-g99-row-menu] > .ui-button > svg {
+    color: var(--color-ink-tertiary);
+  }
+  [data-g99-member] [data-g99-row-menu] > .settings-quiet {
+    width: 30px;
+    height: 30px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 10px;
+  }
+  [data-g99-quiet] {
+    color: var(--color-ink-secondary);
+    font-size: 13px;
+    line-height: 19.5px;
+  }
+  [data-g99-spend] {
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 19.5px;
+  }
+}
+:root[data-skin="daylight"] [data-look="settings"] {
+  --g99-id-ink-mix: 70%;
+  --g99-pop-shadow: 0 24px 60px rgba(20, 35, 33, 0.18);
+}
+:root[data-skin="daylight"] [data-look="settings"] [data-g99-identity="accent"] {
+  --g99-id-ink-mix: 100%;
+}
+@keyframes g99-settings-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
