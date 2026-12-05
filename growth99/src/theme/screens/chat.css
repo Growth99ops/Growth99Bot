@@ -341,12 +341,8 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
         column-gap: 6px;
         align-items: center;
       }
-      [data-look="composer"] textarea,
-      [data-look="composer"] .mention-editor-mirror {
-        min-height: 32px;
-        padding: 4px 0;
+      [data-look="composer"] textarea {
         font-size: 15px;
-        line-height: 24px;
       }
       [data-look="composer"] textarea::placeholder {
         color: var(--color-ink-tertiary);
@@ -792,15 +788,17 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
 /* Cards in the conversation that wait for the person (an approval, a question) are the design's "Needs you" cards. */
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
   :is([data-look="approval-card"], [data-look="ask-card"][data-ask-card="pending"]) {
-    border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
-    border-radius: 16px;
-    background: var(--color-card);
+    border: 0;
+    border-radius: 12px;
+    background: var(--g99-warning-tint, color-mix(in srgb, var(--color-warning) 14%, var(--color-app)));
     box-shadow: none;
+    color: var(--color-ink);
   }
   [data-look="ask-card"][data-ask-card="settled"],
   [data-setup-card] {
-    border-radius: 18px;
-    background: var(--color-card);
+    border: 1px solid var(--color-hairline);
+    border-radius: 12px;
+    background: var(--color-raised-hover);
   }
   :is([data-look="approval-card"], [data-look="ask-card"]) [data-ask-header] {
     font-size: 14px;
@@ -952,6 +950,32 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
         font-weight: 400;
         line-height: 16px;
         opacity: 1;
+      }
+
+      /* The bot's steps (a tool group) and its work summary, as chips under its face. */
+      [role="log"] > div:not([data-mid]) > div:has(> div > button[aria-expanded][title]),
+      [role="log"] [data-testid="digest-chip"] {
+        padding-left: 46px;
+      }
+      [role="log"] > div:not([data-mid]) > div > div > button[aria-expanded][title],
+      [role="log"] [data-testid="digest-chip"] > span {
+        height: 32px;
+        box-sizing: border-box;
+        gap: 8px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--color-raised-hover);
+        color: var(--color-ink-secondary);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      [role="log"] [data-testid="digest-chip"] > span {
+        height: auto;
+        min-height: 28px;
+        background: transparent;
+        color: var(--color-ink-tertiary);
+        font-size: 12px;
       }
 
       /* The helper's first lines (a new Chief of Staff introducing itself) read as one bot message. */
@@ -1240,7 +1264,7 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
   line-height: 1.25;
 }
 .g99-bp-tabs,
-aside#bot-panel .g99-bp-tabs[role="tablist"] {
+:root:is([data-skin="midnight"], [data-skin="daylight"]) aside#bot-panel .g99-bp-tabs[role="tablist"] {
   display: flex;
   max-width: none;
   flex-wrap: wrap;

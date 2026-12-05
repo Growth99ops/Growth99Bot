@@ -46,7 +46,7 @@ export function botStats(rows: readonly UsageRow[], botId: string, now: number):
   const ended = week.filter((row) => row.outcome);
   const senders = new Map<string, number>();
   for (const row of month) {
-    if (row.trigger.kind !== "bot" || !row.trigger.botId) continue;
+    if (row.trigger.kind !== "bot" || !row.trigger.botId || row.trigger.botId === botId) continue;
     senders.set(row.trigger.botId, (senders.get(row.trigger.botId) ?? 0) + 1);
   }
   const top = [...senders].sort((a, b) => b[1] - a[1])[0];

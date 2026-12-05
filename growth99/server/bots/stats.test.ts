@@ -40,6 +40,7 @@ describe("botStats", () => {
       row(5, { trigger: { kind: "bot", botId: "chief" } }),
       row(6, { trigger: { kind: "bot", botId: "ted" } }),
       row(40, { trigger: { kind: "bot", botId: "ted" } }),
+      row(2, { trigger: { kind: "bot", botId: "site" } }),
     ], "site", NOW);
     expect(stats.handoffsIn).toBe(3);
     expect(stats.topSenderId).toBe("chief");
