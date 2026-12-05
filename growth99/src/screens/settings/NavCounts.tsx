@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSettingsShell } from "@/components/settings/settings-shell";
 import { useDevices } from "@/lib/use-devices";
 import { listVault } from "@/lib/vault";
+import { countDevices, setDevicesSeen, useDevicesSeen } from "./devices-seen";
 import { useStoreSelector } from "@/state/store-select";
 
 export type NavCountMap = Partial<Record<"devices" | "people" | "ai" | "vault", string>>;
@@ -24,21 +25,36 @@ function useVaultCount(): number | null {
   const { page } = useSettingsShell();
   useEffect(() => {
     let alive = true;
-    void listVault().then((list) => { if (alive) setCount(list.logins.length + list.secrets.length); }).catch(() => {});
+    void listVault().then((list) => { if (alive) setCount((list.logins?.length ?? 0) + (list.secrets?.length ?? 0)); }).catch(() => {});
     return () => { alive = false; };
   }, [page]);
   return count;
 }
 
-export function NavCounts() {
+/** Reads the device list once Settings has been open a moment, unless the Devices page (which reads it) is open. */
+function DevicesReader() {
   const { ctx, place } = useSettingsShell();
   const { devices, loaded } = useDevices({ here: ctx.here, client: ctx.client, name: place.name, kind: place.kind });
+  useEffect(() => { if (loaded) setDevicesSeen(countDevices(devices)); }, [devices, loaded]);
+  return null;
+}
+
+const READ_DEVICES_AFTER_MS = 2_000;
+
+export function NavCounts() {
+  const { ctx, page } = useSettingsShell();
+  const [reading, setReading] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setReading(true), READ_DEVICES_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const seen = useDevicesSeen();
   const signIn = useStoreSelector((state) => (state.config as { signIn?: { admins?: unknown; members?: unknown } } | null)?.signIn);
   const aiReady = useStoreSelector((state) => state.instances.filter((instance) => instance.snapshot.state === "available").length);
   const vault = useVaultCount();
   const people = signIn ? new Set([...(Array.isArray(signIn.admins) ? signIn.admins : []), ...(Array.isArray(signIn.members) ? signIn.members : [])]
     .filter((entry): entry is string => typeof entry === "string").map((entry) => entry.trim().toLowerCase())).size : null;
-  const counts = navCounts({ devices: loaded ? devices.filter((device) => !device.here).length : null, people, aiReady: ctx.admin ? aiReady : null, vault });
+  const counts = navCounts({ devices: seen?.total ?? null, people, aiReady: ctx.admin ? aiReady : null, vault });
   const key = JSON.stringify(counts);
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
@@ -56,5 +72,5 @@ export function NavCounts() {
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [key]);
-  return null;
+  return reading && page !== "devices" && ctx.admin && !ctx.client ? <DevicesReader /> : null;
 }

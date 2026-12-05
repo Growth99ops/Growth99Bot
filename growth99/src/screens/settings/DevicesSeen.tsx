@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { useSettingsShell } from "@/components/settings/settings-shell";
 import { useDevices } from "@/lib/use-devices";
+import { countDevices, setDevicesSeen } from "./devices-seen";
 
 function seenToday(lastSeen: number | undefined, online: boolean): boolean {
   if (online) return true;
@@ -21,6 +22,7 @@ export function DevicesSeen() {
 function Marks() {
   const { ctx, place } = useSettingsShell();
   const { devices } = useDevices({ here: ctx.here, client: ctx.client, name: place.name, kind: place.kind });
+  useEffect(() => { setDevicesSeen(countDevices(devices)); }, [devices]);
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;

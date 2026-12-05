@@ -13,12 +13,12 @@ import { botSandboxLines } from "@/lib/bot-sandbox";
 import { serverFetch } from "@/lib/relay-server";
 import { isRoutineProblemRun } from "@/lib/routines";
 import { storageSummary } from "@/lib/storage-report";
-import { useDevices } from "@/lib/use-devices";
 import { useStorageReport } from "@/lib/use-storage-report";
 import { listVault } from "@/lib/vault";
 import { api } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { useSuperAdmin } from "../../me";
+import { useDevicesSeen } from "./devices-seen";
 import { usePageHost } from "./PageHost";
 
 const OVERVIEW_PATH = "/api/growth99/settings/overview";
@@ -111,23 +111,21 @@ function Tile({ icon, value, label, line, tone, onOpen }: { icon: ReactNode; val
 }
 
 function Tiles({ go }: { go: (page: SettingsPageId, anchor?: string) => void }) {
-  const { ctx, place } = useSettingsShell();
-  const { devices, loaded } = useDevices({ here: ctx.here, client: ctx.client, name: place.name, kind: place.kind });
+  const seen = useDevicesSeen();
   const instances = useStoreSelector((state) => state.instances);
   const signIn = useStoreSelector((state) => (state.config as { signIn?: { admins?: unknown; members?: unknown } } | null)?.signIn);
   const vault = useJson("/api/vault", true, readVault);
-  const others = loaded ? devices.filter((device) => !device.here) : [];
-  const online = others.filter((device) => device.status === "online").length;
   const ready = instances.filter((instance) => instance.snapshot.state === "available" && instance.snapshot.authenticated !== false).length;
   const attention = instances.filter((instance) => instance.snapshot.state === "available" && instance.snapshot.authenticated === false).length;
   const list = (value: unknown) => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : []);
   const admins = list(signIn?.admins).length;
   const people = new Set([...list(signIn?.admins), ...list(signIn?.members)]).size;
-  const vaultCount = vault ? vault.logins.length + vault.secrets.length : null;
-  const twoStep = vault ? vault.logins.filter((login) => login.hasTotp).length : 0;
+  const logins = Array.isArray(vault?.logins) ? vault.logins : [];
+  const vaultCount = vault ? logins.length + (Array.isArray(vault.secrets) ? vault.secrets.length : 0) : null;
+  const twoStep = logins.filter((login) => login.hasTotp).length;
   return (
     <div data-g99-tiles="">
-      <Tile icon={<Monitor size={17} />} value={loaded ? String(others.length) : "–"} label="Devices" line={`${online} online now`} onOpen={() => go("devices")} />
+      <Tile icon={<Monitor size={17} />} value={seen ? String(seen.total) : "–"} label="Devices" line={seen ? `${seen.online} online now` : "Computers and phones"} onOpen={() => go("devices")} />
       <Tile icon={<Sparkles size={17} />} value={String(ready)} label="AI providers" line={attention ? `${attention} ${attention === 1 ? "needs" : "need"} attention` : ready ? "All ready" : "None set up yet"}
         tone={attention ? "warning" : undefined} onOpen={() => go("ai", "providers")} />
       <Tile icon={<Users size={17} />} value={String(people)} label="People" line={people && admins === people ? "All admins" : `${admins} ${admins === 1 ? "admin" : "admins"}`} onOpen={() => go("people")} />
@@ -148,9 +146,10 @@ function HealthRow({ icon, title, line, children }: { icon: ReactNode; title: st
 
 function Health({ go, superAdmin }: { go: (page: SettingsPageId, anchor?: string) => void; superAdmin: boolean }) {
   const sandbox = useStoreSelector((state) => state.config?.botSandbox);
-  const routines = useStoreSelector((state) => state.routines);
-  const runs = useStoreSelector((state) => state.routineRuns);
-  const storage = useStorageReport({ enabled: true });
+  const routines = useStoreSelector((state) => state.routines) ?? [];
+  const runs = useStoreSelector((state) => state.routineRuns) ?? [];
+  const { ctx } = useSettingsShell();
+  const storage = useStorageReport({ enabled: ctx.storage === true, delayMs: 1 });
   const summary = storage.status === "ready" ? storageSummary(storage.answer) : null;
   const waiting = new Set(runs.filter((run) => !run.seenAt && isRoutineProblemRun(run)).map((run) => run.routineId));
   const stopped = routines.filter((routine) => waiting.has(routine.id)).length;
