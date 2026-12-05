@@ -1643,3 +1643,205 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
 :root[data-skin="daylight"] .g99-mp {
   --g99-button-shadow: 0 1px 2px rgba(20, 35, 33, 0.06);
 }
+
+/* Deleting a bot (growth99/src/chat/DeleteBotDialog.tsx). */
+.g99-db-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.6);
+  animation: g99-dim 0.22s ease both;
+}
+:root[data-skin="daylight"] .g99-db-scrim {
+  background: rgba(20, 35, 33, 0.42);
+}
+.g99-db {
+  display: flex;
+  width: 100%;
+  max-width: 500px;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 16px;
+  padding: 26px;
+  border-radius: 22px;
+  background: var(--color-app);
+  box-shadow: var(--g99-shadow-pop, 0 24px 60px rgba(0, 0, 0, 0.5));
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  animation: g99-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.g99-db-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.g99-db-head h2 {
+  margin: 0;
+  font-family: var(--g99-font-display, var(--font-sans));
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.g99-db-head p,
+.g99-db-note {
+  margin: 2px 0 0;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-db-face {
+  position: relative;
+  display: inline-flex;
+}
+.g99-db-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-app);
+  border-radius: 50%;
+  background: var(--g99-danger-fill, var(--color-danger));
+  color: var(--g99-danger-ink, var(--color-danger-ink));
+}
+.g99-db-losses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.g99-db-lose {
+  padding-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.g99-db-loss {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-hairline);
+  font-size: 14px;
+}
+.g99-db-loss > svg {
+  flex-shrink: 0;
+  color: var(--color-ink-secondary);
+}
+.g99-db-loss > span:first-of-type {
+  flex: 1 1 0;
+}
+.g99-db-count {
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.g99-db-archive {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--g99-accent-tint, color-mix(in srgb, var(--color-accent) 18%, var(--color-app)));
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.g99-db-archive > svg:first-child {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+.g99-db-archive > span {
+  flex: 1 1 0;
+}
+.g99-db-strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.g99-db-sub {
+  display: block;
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-db-type {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.g99-db-type > span {
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.g99-db-type strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.g99-db-type input {
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 12px;
+  outline: 0;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font: 400 15px var(--font-sans);
+}
+.g99-db-type input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+.g99-db-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.g99-db-cancel,
+.g99-db-delete {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.g99-db-cancel {
+  border: 1px solid var(--color-hairline);
+  background: var(--color-app);
+  box-shadow: var(--g99-button-shadow, none);
+  color: var(--color-ink);
+}
+.g99-db-cancel:hover {
+  background: var(--color-raised-hover);
+}
+.g99-db-delete {
+  border: 1px solid var(--g99-danger-fill, var(--color-danger));
+  background: var(--g99-danger-fill, var(--color-danger));
+  color: var(--g99-danger-ink, var(--color-danger-ink));
+}
+.g99-db-delete[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+@keyframes g99-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g99-db,
+  .g99-db-scrim {
+    animation: none;
+  }
+}
