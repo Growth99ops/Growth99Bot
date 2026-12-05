@@ -2381,78 +2381,78 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.g99-limit-windows {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
+.g99-limit-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.g99-limit-meter {
+.g99-limit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.g99-limit-section-title {
+  color: var(--color-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.g99-limit-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-app);
+  list-style: none;
+}
+.g99-limit-line {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--color-app);
-}
-.g99-limit-meter[data-compact] {
   gap: 5px;
-  padding: 0;
-  background: none;
 }
-.g99-limit-meter-head {
+.g99-limit-line-text {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  column-gap: 8px;
   color: var(--color-ink-secondary);
   font-size: 13px;
 }
-.g99-limit-meter-label {
-  min-width: 0;
-  overflow: hidden;
+.g99-limit-line-label {
   color: var(--color-ink);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.g99-limit-meter-left {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.g99-limit-meter-left strong {
+.g99-limit-line-left strong {
   color: var(--color-ink);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.g99-limit-meter[data-compact] .g99-limit-meter-left strong {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
+.g99-limit-line-reset {
+  margin-inline-start: auto;
+  font-size: 12px;
+  white-space: nowrap;
 }
-.g99-limit-meter[data-tone="warning"] .g99-limit-meter-left strong {
+.g99-limit-line[data-tone="warning"] .g99-limit-line-left strong {
   color: var(--color-warning);
 }
-.g99-limit-meter[data-tone="danger"] .g99-limit-meter-left strong {
+.g99-limit-line[data-tone="danger"] .g99-limit-line-left strong {
   color: var(--color-danger);
 }
 .g99-limit-bar {
   display: block;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--color-raised);
-}
-.g99-limit-meter[data-compact] .g99-limit-bar {
   height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--color-raised);
 }
 .g99-limit-bar > * {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--color-accent);
+  background: var(--color-success);
   transition: width 0.4s ease;
 }
 [data-tone="warning"] .g99-limit-bar > * {
@@ -2461,25 +2461,51 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
 [data-tone="danger"] .g99-limit-bar > * {
   background: var(--color-danger);
 }
-.g99-limit-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--color-ink-secondary);
-  font-size: 12px;
-}
-.g99-limit-reset > svg {
-  flex-shrink: 0;
-}
-.g99-limit-more {
+
+/* Usage: the tightest limit of each provider, under the headline numbers */
+.g99-limits-summary {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
-.g99-limit-more-title {
+.g99-limits-summary-title {
   color: var(--color-ink-secondary);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+}
+.g99-limits-summary ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.g99-limits-summary li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink-secondary);
+  font-size: 13px;
+}
+.g99-limits-summary-name {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.g99-limits-summary strong {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.g99-limits-summary li[data-tone="warning"] strong {
+  color: var(--color-warning);
+}
+.g99-limits-summary li[data-tone="danger"] strong {
+  color: var(--color-danger);
 }
 .g99-limit-empty {
   padding: 12px;

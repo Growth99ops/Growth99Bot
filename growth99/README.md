@@ -381,12 +381,46 @@ gone ("Unknown model ID: gemini-3.8-flash"). Now:
 turn time, when work happened, tokens by type, spend by person), then **AI accounts and limits**, then bots that hit a
 limit. The breakdown table and the runs list stay in Settings → Spending. AI accounts has one row per provider with a
 connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out). Plan sign-ins
-group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account's
-limit windows (where the provider shares them: Claude, ChatGPT, Grok, OpenCode; Antigravity shares none) and, for every account,
-what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit above the charts. **All time** shows the total and the monthly chart (upstream's insights
-stop at a year). That is the admins' page; a department admin sees the headline tiles, the daily chart and spend by
-provider for their departments only (see "What department admins can do"). Code:
-`growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `SpendingDetail.tsx`, `AccountLimits.tsx`.
+group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account and,
+for every account, what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit
+above the charts. **All time** shows the total and the monthly chart (upstream's insights stop at a year). That is the
+admins' page; a department admin sees the headline tiles, the daily chart and spend by provider for their departments
+only (see "What department admins can do"). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`,
+`SpendingDetail.tsx`, `AccountLimits.tsx`, `limits-left.ts`.
+
+#### Limits left
+
+Each account shows what is **left** of every limit window, not what was used: "5-hour · 98% left · resets 2:30 PM",
+"Weekly · 6% left · resets Thu 9:00 AM", each with a bar coloured by what is left (plenty; getting low at 25% or less;
+out at 5% or less). Within a provider the account with the least left comes first, and each account is read aloud as
+"Claude usage: 5-hour 98% left, Weekly 6% left". Under the headline tiles, **Limits** shows the tightest window of
+each provider. Refresh reads every provider again.
+
+How each provider's limits are read:
+
+- **Claude, ChatGPT and Codex, OpenCode**: upstream's `/api/plan-usage`, unchanged (Claude reads the same sign-in
+  Claude Code keeps: `.credentials.json` in its config folder, or the macOS Keychain; Claude on the Agent SDK still
+  spawns the installed `claude` and keeps it there). Nothing here refreshes or writes a sign-in. When Claude's saved
+  sign-in has expired the account says "Sign in again in Settings → AI → Claude to see its limits."
+- **Antigravity**: Google's own CLI, `agy usage --json` (1.5.25, "Show account quota usage"), one run per account,
+  every enabled account including added `antigravity-<id>` ones. It runs exactly as the driver starts `agy` for that
+  account: the same runtime, the same per-account profile and environment, the bot box, a wait for a sign-out in
+  progress, and the driver's process tracking. `usage` takes no profile flag, but `agy`'s root takes
+  `--gemini_dir=<profile> --app_data_dir=antigravity-acp`, so it reads the account's own sign-in, the one its turns
+  use. This server never reads or reuses a Google token (upstream stopped that in v0.1.193; keep it that way). Each
+  group becomes its own lines ("Gemini · Weekly · 93% left"); a reset time of 1970 means untouched, so full with no
+  reset. Answers are kept 5 minutes per account (`?refresh=1` reads again), each run is stopped after 15 s, and two
+  accounts are read at a time. A signed-out account, the Classic runtime, a slow or failed run each give a plain line
+  on that account ("Couldn't read Antigravity's limits. Try Refresh."), never a broken page. An account whose config
+  sets `usageMeter: false` is not read. `GET /api/growth99/usage/limits[?refresh=1]` (admins, upstream's
+  `PlanProviderRow` shape: each group in `models`); the page reads it beside `/api/plan-usage`, so a slow CLI never
+  holds the other providers.
+- **Grok Build** and **ChatGPT signed in with Continue with ChatGPT**: their providers give no remaining usage to apps;
+  the account says so with a link to Cursor's dashboard or ChatGPT's Usage page, as upstream does. Nothing is scraped.
+
+Code: `growth99/server/usage/agy-usage.ts` (parsing, JSON and the tab-separated text form), `agy-runner.ts` (starting
+`agy`), `limits.ts` (cache, timeouts, the route). Upstream's `server/drivers/antigravity.ts` exports
+`nativeSignOutDone` and `trackNative` for it.
 
 ### Usage since the beginning
 
