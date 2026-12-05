@@ -3839,12 +3839,18 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
     border-radius: 0;
 
     & > div:has(> label input) {
-      top: 22px;
-      right: 330px;
+      top: 37px;
+      right: 392px;
     }
     & > div:has(> label input) > label {
       width: 240px;
     }
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) body [role="dialog"][aria-labelledby="team-library-title"] > div:has(> label input) {
+    position: static;
+    padding: 12px 32px 0;
   }
 }
 .g99-tpl-describe {

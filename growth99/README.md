@@ -375,26 +375,81 @@ gone ("Unknown model ID: gemini-3.8-flash"). Now:
   in Settings → Activity (actor: the server). Nothing new is saved: the routine's own `modelSelection` is cleared.
 - Code: `growth99/server/automations/follow-bot-model.ts`, `growth99/server/models/offered.ts`.
 
+### Team, Apps, Templates and What's new (Version 6)
+
+These pages follow the design's Version 6 pages, dark and light, from 768px wide. Their colours are the design's own
+(`--g99v-*` in `growth99/src/theme/screens/team-apps-usage.css`), so they match whatever the global theme says; upstream
+parts inside them read upstream's colour names, which take the design's values there.
+
+- **Team**: you at the top, a line to each department, and each department a card: its name and count, its status
+  ("2 working · 3 need you", "All idle"), its bots as faces (a spinning ring while one works, a full ring while it needs
+  you, a "Lead" tag on its chief), **Add** (upstream's add or remove bots) and, for admins, its menu (edit, instructions,
+  memory, share, delete). "Message <department>" tags it in upstream's message bar, which sits between the legend and the
+  zoom pill. The header keeps upstream's Coordination, Show screens, screens and Add, and adds **New department**
+  (upstream's own create dialog) and **New bot** (the template library). Bots without a department are the "General"
+  column; who hands work to whom stays in upstream's list under the map.
+- **Bot quick card**: pressing a bot opens a card beside it: its department, Working / Needs you / Idle (or Paused),
+  what it is on (the thread's title, its latest step and when it started; no step count, none is known), its model,
+  **Message**, **Profile** and, for admins, **Pause** / **Resume** (upstream's `/api/paused`). Escape or a click
+  elsewhere closes it.
+- **Apps**: "On this computer · Only you can open these" with **All / Sites / Tools** (a saved app whose page declared
+  data, state or connected apps is a tool; one that only shows is a site), each card's description and maker, and the
+  Published card with "How publishing works". Upstream's cards, menus and actions are unchanged.
+- **Templates** (upstream's Team library, opened by New bot): the design's "New bot" page with the category chips,
+  template cards (description, "Try", what it works with, Add) and **Describe a bot** (closes Templates and opens your
+  main bot to describe it in a chat). Community and organization templates stay below. Department admins keep New bot
+  in the + menu with one-bot templates only (`DepartmentNewBot.tsx`).
+- **What's new** (super admin only, as before): every update on one timeline card, its date on the left, "Version
+  0.1.187" titles and Check for updates.
+
+Code: `growth99/src/screens/team-apps-usage/Growth99TeamMap.tsx`, `TeamBotCard.tsx`, `Growth99AppsHeader.tsx`,
+`growth99/src/screens/templates/TemplatesExtras.tsx` (mounted beside the Usage page's host), and
+`growth99/src/screens/inbox-home/AnnouncementsHead.tsx`. The Version 1 rules for Templates (`automations.css`) and
+What's new (`inbox-home.css`) are outranked by the Version 6 ones and can be removed by those files' owners. The
+shell may set `--g99-nav-width` and `--g99-topbar-height` to place Usage and Templates beside its nav and under its top
+bar (76px and 0 until it does).
+
 ### Usage page
 
-**Usage** shows, in this order: upstream's Settings → Spending charts (overview, turns, cost per turn, cache hit rate,
-turn time, when work happened, tokens by type, spend by person), then **AI accounts and limits**, then bots that hit a
-limit. The breakdown table and the runs list stay in Settings → Spending. AI accounts has one row per provider with a
-connected account (signed in, or reporting limits; an installed AI nobody signed in to is left out). Plan sign-ins
-group by provider; each pay-per-use key is its own row under its Settings name. Opening a row shows each account and,
-for every account, what it used in the period (`GET /api/growth99/usage/accounts?from&to`, admins). Headline tiles sit
-above the charts. **All time** shows the total and the monthly chart (upstream's insights stop at a year). That is the
-admins' page; a department admin sees the headline tiles, the daily chart and spend by provider for their departments
-only (see "What department admins can do"). Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`,
-`SpendingDetail.tsx`, `AccountLimits.tsx`, `limits-left.ts`.
+**Usage** follows the design's Version 6 page "Usage and limits", in this order:
+
+- **Spend**: how the period compares with the same number of days before ("282% more than the 30 days before"), then
+  the period's total with its daily bars (hourly for Today, monthly past 120 days; pointing at a bar shows its day, spend
+  and turns, and the busiest one is marked), turns, the average a day and the busiest day. **Spend / Tokens** switches
+  every number between dollars and tokens.
+- A strip of headline numbers: cost per turn (up or down from before), tool calls and failed turns, what caching saved
+  (input tokens read from the cache, and the share of input that was), and the average turn (faster or slower).
+- **Spend by bot** (top 5, "See all" for every bot, and what the others spent together) and **Spend by provider**.
+- **Limits left** (admins, see below), **Bots waiting on a limit**, then **More detail**: upstream's Settings →
+  Spending charts (when work happened, tokens by type, spend by person). The breakdown table, the runs list, the monthly
+  spend limit and prices stay in Settings → Spending.
+
+The header has **Spend / Limits** (jumps down the page), the period menu (with **All time**: the total and the monthly
+chart, as upstream's insights stop at a year) and **Export CSV** (per period, at most a year, upstream's limit). That is
+the admins' page; a department admin sees Spend for their departments only (see "What department admins can do").
+Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `UsageSpend.tsx` and `usage-spend.ts` (Spend),
+`LimitCards.tsx` and `RingGauge.tsx` (Limits left), `WaitingOnLimit.tsx`, `SpendingDetail.tsx`, `AccountLimits.tsx`,
+`limits-left.ts`.
 
 #### Limits left
 
-Each account shows what is **left** of every limit window, not what was used: "5-hour · 98% left · resets 2:30 PM",
-"Weekly · 6% left · resets Thu 9:00 AM", each with a bar coloured by what is left (plenty; getting low at 25% or less;
-out at 5% or less). Within a provider the account with the least left comes first, and each account is read aloud as
-"Claude usage: 5-hour 98% left, Weekly 6% left". Under the headline tiles, **Limits** shows the tightest window of
-each provider. Refresh reads every provider again.
+**Limits left** has a card per connected provider, the one with the least left first and at full width. Each card shows
+the provider's mark (the app's own provider icons), its plan or "Pool of N accounts", a pill (Healthy, Running low,
+"2 at limit"), a ring with what is **left** of its tightest limit window, a bar per account (or per limit window for a
+single account), when that window resets ("Resets at 5:30 AM, in 9h 20m") and the bots that use it. **Details** opens
+every account's own tile: each limit window ("5-hour · 98% left · resets 2:30 PM", "Weekly · 6% left · resets Thu 9:00
+AM"), what the account used in the period (`GET /api/growth99/usage/accounts?from&to`, admins) and how many bots use it.
+Bars and rings are coloured by what is left (plenty; getting low at 25% or less; out at 5% or less), and each account
+is read aloud as "Claude usage: 5-hour 98% left, Weekly 6% left". When a provider is getting low, a banner says so with
+"Add a … account" (Settings → AI). Plan sign-ins group by provider; each pay-per-use key is its own card under its
+Settings name. **Refresh** reads every provider again; **Manage providers** opens Settings → AI; "Also use other
+providers" (the account pool) sits under the cards.
+
+Not built from the design, on purpose: request counts ("3,445 of 9,000 requests left"), a run-out time, per-key
+monthly budgets and budget alerts (no provider reports them and upstream has one monthly spend limit), Cursor's request
+numbers (Cursor does not share them; its card links to Cursor's dashboard) and "Use the backup now" / "Move all to
+backup" (a bot moves to its backup through upstream's limit takeover, which must keep refusing same-plan rotation; a
+waiting bot's **Open** goes to its chat, where upstream offers the ways on).
 
 How each provider's limits are read:
 
