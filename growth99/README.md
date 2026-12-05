@@ -207,7 +207,10 @@ Known differences from the design (kept because closing them would drop an upstr
   settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
 - Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
   languages keep upstream's text.
-- Automations calendar: blocks follow the real schedules; dragging a block's edge to resize is not available there.
+- Chat: the model button shows the real model (in Advanced mode it stays in the composer), department headers keep
+  upstream's collapse and ⋯ menu, and the call button stays in the composer. In Advanced mode, thread lists, Tools and
+  the account row move to the tabs bar and the rail.
+- Automations: now Version 6, see "Automations (Version 6)" below.
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
 attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
@@ -391,6 +394,56 @@ until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; 
   often run long, and upstream then moved the thread back to the bot's model for good ("This thread's model … isn't
   available"). If the pick really cannot run, the turn now shows the engine's own error.
 - Code: `growth99/src/model-pick.ts`, `growth99/server/models/trust-picked-engine.ts`.
+
+### Automations (Version 6)
+
+The Automations page follows the Growth99 design canvas, **Version 6** pages (V6Automations, V6AutomationsCalendar,
+V6AutomationDetail, V6NewAutomation, dark and light), on desktop under Midnight and Daylight. Phones and other skins
+keep upstream's page.
+
+- **Header**: "Automations", how many jobs there are and how many need you, the department menu (when there is more
+  than one department), List / Calendar and New automation.
+- **List**: one card with "Find an automation", a Show menu (All kinds, Scheduled, Webhooks, Needs attention, each with
+  its count), a bot menu, the count and Pause all / Resume all (with Undo, on upstream's pause memory). Rows sit in
+  **Needs you**, **Running fine**, **Paused** (and **Finished** for a one-time automation whose time passed); each group
+  folds, and Running fine shows four rows and "Show N more" once it has seven or more. A row shows the bot in a warning
+  ring while it needs you, its schedule, its last run in plain words ("Didn't finish 4 times", "Finished today, 6:10 PM",
+  "Paused on December 1"), its one fix ("Run again", "Check usage", "Answer", "Sign in", "Edit", "Reconnect": upstream's
+  own fix actions), its switch and More.
+- **Run all again** (new): beside Needs you, runs again, one after another, every listed automation whose fix is Run
+  again. It uses upstream's Run now; nothing new on the server.
+- **One automation** (new card, replaces upstream's panel on desktop): opening a row narrows the list to the name and
+  the last run and shows a 420px card: the bot, "Needs you" with why, the fix, Edit and Pause (Run now when nothing needs
+  you); Schedule, Next run, **Model** with Change (pick a model for this automation or "the bot's model", which is
+  upstream's `modelSelection` and keeps "Automations follow the bot's model" working), **Tells you** (the chat with
+  the bot, or your brief for a routine that delivers to the brief); the **last 10 runs as a strip** with how many
+  finished, each run with its time, result and **how long it took** (start to finish), "See all runs"; What it does;
+  Open the chat with the bot; Delete. A webhook keeps upstream's address, calls, secret and Replace address; an app event
+  keeps upstream's events. Upstream's own panel stays mounted (hidden) so it still marks failures as seen.
+- **Calendar**: one card, the week (or a day) on 40px hours, opening on 8 AM and scrolling to the rest of the day;
+  today's column tinted; a past block whose scheduled run did not finish is in the danger colour; schedules due at the
+  same minute share one block ("3 daily checks", with a menu). A schedule that runs more often than hourly is left off
+  the grid with a note ("… also runs every 10 minutes, all week. It's left off the grid so it stays readable."). The
+  month and the bots to drag onto a time stay one button away (Month and bots). Clicking an empty slot, dragging a
+  block, the reset markers and calls work as upstream's calendar.
+- **New automation**: "What should happen?", three ideas to start from, **Who does it** with a **suggested bot** (new:
+  a bot whose connected apps or MCP servers the words name, "Suggested, because it already works with Zoho Desk", else
+  one whose name or job shares two of the words), a **preview** (new) "Here's what will be set up" (Runs, First run,
+  Tells you) read from the words in the browser, and Create automation. Create sends the words to the bot exactly as
+  upstream's box does; the bot still sets the real schedule, so the preview shows only for clear phrases (every
+  weekday / day / Monday at a time, every N minutes or hours, the 1st of the month at a time, today or tomorrow at a time,
+  a webhook) and says nothing otherwise. "Set the schedule myself" opens upstream's choice of editors.
+
+Limits:
+- The page carries its own copy of the V6 colours (`--g99-auto-*` in `automations.css`) until the shared theme has
+  them. Titles use `--g99-font-display` when the theme defines it (Bricolage Grotesque), else the app's font.
+- "Paused on <date>" reads the routine's last change, which is usually the pause.
+- A run's duration is blank while it runs or when it never started.
+
+Code: `growth99/src/screens/automations/` (`Growth99AutomationsTop.tsx` header and card slot, `AutomationRows.tsx` the
+list, `AutomationSide.tsx` the card, `RunStrip.tsx`, `Growth99Calendar.tsx` with `calendar-model.ts`,
+`NewAutomationParts.tsx` with `schedule-preview.ts` and `suggest-bot.ts`, `automation-row-model.ts` the wording,
+`parts.tsx`), `growth99/src/theme/screens/automations.css`.
 
 ### Automations follow the bot's model
 
