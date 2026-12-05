@@ -24,7 +24,7 @@ import { approvalModeFor, modelSwitchNeedsAsk } from "../../shared/approval-mode
 import { cn } from "@/lib/cn";
 import { useMenuMotion } from "./MenuMotion";
 import { returnMenuFocus, useMenuPress } from "./menu-press";
-import { SimpleModelMenu, type SimpleThinking } from "./SimpleModelMenu";
+import { type SimpleThinking } from "./SimpleModelMenu";
 import { apiKeysLabel, ClaudeAccountSelect, engineStatus, FollowBotModelRow, ModelEngineRail, ModelRow, ModelSearch } from "./ModelPickerFull";
 import { MENU_LABEL, MENU_LINE, MENU_ROW, MENU_SEPARATOR, MENU_TRAILING } from "./menu-recipe";
 import { modelMenuKey, modelMenuPointerMove } from "./model-menu-keys";
@@ -39,7 +39,7 @@ import { usePickerPane } from "@/lib/model-picker-pane";
 import { SimpleModelTrigger } from "./ModelPickerTrigger";
 import { USAGE_WARN_WIDENS, UsageBars, UsageMenuRows } from "./EngineUsage";
 import { PoolMenuLine } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
-import { chatPickSetsDefault } from "../../growth99/src/model-pick"; // growth99: a chat pick sets the bot's model
+import { chatPickSetsDefault } from "../../growth99/src/model-pick"; import { V6ModelMenu, v6PickerWidth } from "../../growth99/src/chat/ModelPickerPanes"; // growth99: a chat pick sets the bot's model; Version 6 model menu
 import { Select } from "./Select";
 
 const COMPACT_MODEL_COUNT = 5;
@@ -244,7 +244,7 @@ export function ModelPicker({
 
   const floating = typeof document !== "undefined";
   const simpleView = !advanced && !fullView;
-  const popoverWidth = simpleView ? SIMPLE_POPOVER_WIDTH : POPOVER_WIDTH;
+  const popoverWidth = simpleView ? v6PickerWidth(SIMPLE_POPOVER_WIDTH) /* growth99: two panes */ : POPOVER_WIDTH;
   useLayoutEffect(() => {
     if (!open) return;
     const place = (event?: Event) => {
@@ -921,7 +921,7 @@ export function ModelPicker({
       <UsageMenuRows engine={selection.instanceId} />
       {/* growth99: account pool */}<PoolMenuLine instanceId={selection.instanceId} botId={bot.id} />
       {bot.busy ? <BusyModelMenu bot={shown} threadId={threadId} variants={Boolean(active?.capabilities?.modelVariants)} /> : simpleMenu ? (
-        <SimpleModelMenu
+        <V6ModelMenu /* growth99: Version 6 panes, else upstream's SimpleModelMenu */
           menu={simpleMenu}
           query={query}
           bot={profile}
