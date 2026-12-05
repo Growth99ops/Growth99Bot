@@ -550,98 +550,235 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
   }
 }
 
-/* The bot's screen beside the chat (upstream ComputerPanel): its views as a segmented control on the frame, over a card. */
+/* The bot's screen beside the chat (upstream ComputerPanel), as Version 6's 400px card: the bot's face and "<name>'s
+   screen" over underlined tabs (Screen, Routines, Browser, Data, and Files or Phone where upstream shows them), then the
+   view. Where the bot works is a list of radio rows. The title and face come from Growth99ChatHead. */
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
   @media (min-width: 768px) {
+    main[data-look="chat"]:has(.g99-chathead):has(~ aside[data-computer-panel]) {
+      margin-right: 14px;
+    }
     aside[data-computer-panel] {
-      border-left: 0;
-      background: var(--color-frame);
+      width: 400px !important;
+      height: calc(100% - 34px);
+      margin: 14px 20px 20px 0;
+      overflow: hidden;
+      border: 1px solid var(--color-edge);
+      border-radius: 22px;
+      background: var(--color-app);
+      box-shadow: var(--g99-shadow-card, none);
+      animation: g99-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
     aside[data-computer-panel] > div:has(> div > [role="tablist"]) {
-      display: flex;
-      height: 48px;
-      box-sizing: border-box;
-      align-items: center;
       margin: 0;
-      padding: 0 8px 0 0;
+      padding: 0;
     }
     aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div {
-      width: 100%;
-      justify-content: flex-start;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: "title close" "tabs tabs";
+      min-height: 0;
+      align-items: center;
+    }
+    aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div::before {
+      content: var(--g99-screen-title, "");
+      grid-area: title;
+      overflow: hidden;
+      padding: 14px 0 10px 56px;
+      background: var(--g99-bot-face, none) 22px calc(50% + 2px) / 20px 20px no-repeat,
+        radial-gradient(circle at 32px calc(50% + 2px), color-mix(in srgb, var(--g99-bot-id, #5b8cff) 16%, var(--color-app)) 14px, transparent 14.5px);
+      color: var(--color-ink);
+      font-family: var(--g99-font-display, var(--font-sans));
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 28px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
     }
     aside[data-computer-panel] > div:has(> div > [role="tablist"]) > div > button:has(~ [role="tablist"]) {
       display: none;
     }
-    aside[data-computer-panel] [role="tablist"] {
+    aside[data-computer-panel] [role="tablist"][data-testid="computer-tabs"] {
+      grid-area: tabs;
       margin: 0;
-      gap: 2px;
-      padding: 3px;
-      border: 1px solid var(--color-hairline);
-      border-radius: 10px;
-      background: var(--color-frame);
-    }
-    aside[data-computer-panel] [role="tablist"] > [role="tab"] {
-      padding: 6px 12px;
-      border-radius: 8px;
+      gap: 20px;
+      padding: 0 18px;
+      border: 0;
+      border-bottom: 1px solid var(--color-hairline);
+      border-radius: 0;
       background: transparent;
+    }
+    aside[data-computer-panel] [role="tablist"][data-testid="computer-tabs"] > [role="tab"] {
+      height: auto;
+      padding: 10px 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
       color: var(--color-ink-secondary);
       font-size: 14px;
       font-weight: 600;
       line-height: 1.5;
     }
-    aside[data-computer-panel] [role="tablist"] > [role="tab"]:hover {
+    aside[data-computer-panel] [role="tablist"][data-testid="computer-tabs"] > [role="tab"] > svg {
+      display: none;
+    }
+    aside[data-computer-panel] [role="tablist"][data-testid="computer-tabs"] > [role="tab"]:hover {
       color: var(--color-ink);
     }
-    aside[data-computer-panel] [role="tablist"] > [role="tab"][aria-selected="true"] {
-      background: var(--color-raised);
+    aside[data-computer-panel] [role="tablist"][data-testid="computer-tabs"] > [role="tab"][aria-selected="true"] {
+      box-shadow: inset 0 -2px var(--color-accent);
       color: var(--color-ink);
     }
     aside[data-computer-panel] [data-computer-panel-close] {
+      position: static;
+      grid-area: close;
       display: inline-flex;
-      width: 38px;
-      height: 38px;
+      width: 32px;
+      height: 32px;
       align-items: center;
       justify-content: center;
+      margin: 4px 12px 0 0;
       padding: 0;
       border-radius: 10px;
       background: transparent;
       color: var(--color-ink-secondary);
+      translate: none;
     }
     aside[data-computer-panel] [data-computer-panel-close]:hover {
-      background: var(--color-raised);
+      background: var(--color-raised-hover);
       color: var(--color-ink);
     }
     aside[data-computer-panel] > [role="tabpanel"] {
-      margin: 0 8px 8px 0;
-      padding: 0;
-      overflow: hidden;
-      border: 1px solid var(--color-hairline);
-      border-radius: 16px;
-      background: var(--color-app);
+      margin: 0;
+      padding: 16px 18px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    aside[data-computer-panel] > [role="tabpanel"]:has(> [data-testid="browser-switch-row"]) {
+      padding-top: 0;
     }
     aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] {
-      margin: 0;
-      padding: 14px 16px;
+      margin: 0 -18px 14px;
+      padding: 12px 18px;
       border-bottom: 1px solid var(--color-hairline);
       border-radius: 0;
       background: transparent;
     }
     aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] .text-ink {
       font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Screen: where the bot works, as radio rows. */
+    aside[data-computer-panel] [data-testid="where-works"] {
+      margin-top: 16px;
+      padding: 0;
+      background: transparent;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] > div:first-child {
+      font-size: 15px;
+      font-weight: 600;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] > div:first-child::after {
+      content: "Applies to chats and routines.";
+      display: block;
+      color: var(--color-ink-secondary);
+      font-size: 13px;
       font-weight: 400;
     }
-    aside[data-computer-panel] > [role="tabpanel"] > [data-testid="browser-switch-row"] + div {
-      margin: 0;
-      border-radius: 0;
-      background: var(--color-frame);
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 14px;
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 12px;
     }
-    aside[data-computer-panel] > [role="tabpanel"] > :only-child,
-    aside[data-computer-panel] > [role="tabpanel"] > :not([data-testid="browser-switch-row"]):first-child {
-      margin: 12px;
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button {
+      display: grid;
+      grid-template-columns: 17px minmax(0, 1fr) 18px;
+      grid-template-areas: "icon label dot" "icon note dot";
+      align-content: center;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: 0;
+      padding: 11px 14px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--color-ink);
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button + button {
+      border-top: 1px solid var(--color-hairline);
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button:not(:disabled):hover {
+      background: var(--color-raised-hover);
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button[aria-pressed="true"] {
+      background: var(--g99-accent-tint, color-mix(in srgb, var(--color-accent) 18%, var(--color-app)));
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button > svg {
+      grid-area: icon;
+      width: 17px;
+      height: 17px;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button > span:first-of-type {
+      grid-area: label;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button > span + span {
+      grid-area: note;
+      color: var(--color-ink-secondary);
+      font-size: 12px;
+      line-height: 16px;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button::after {
+      content: "";
+      grid-area: dot;
+      width: 18px;
+      height: 18px;
+      box-sizing: border-box;
+      border: 2px solid var(--color-hairline);
+      border-radius: 50%;
+    }
+    aside[data-computer-panel] [data-testid="where-works"] [role="group"] > button[aria-pressed="true"]::after {
+      border: 5px solid var(--color-accent);
+    }
+
+    aside[data-computer-panel] > [role="tabpanel"]:has([data-testid="where-works"]) > div:first-child > span:first-child {
+      visibility: hidden;
+    }
+
+    /* Routines: rows in one bordered list. */
+    aside[data-computer-panel] > [role="tabpanel"] [aria-label="Routine list"] {
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 12px;
     }
   }
   [data-look="switch"][aria-checked="true"] {
     background: var(--color-accent);
+  }
+}
+@keyframes g99-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  aside[data-computer-panel] {
+    animation: none;
   }
 }
 

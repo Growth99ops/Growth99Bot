@@ -61,19 +61,24 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
   const root = useRef<HTMLDivElement>(null);
   const [main, setMain] = useState<HTMLElement | null>(null);
   const tools = useComposerTools(main);
-  // Set after render, not in the markup: upstream's chat tests require no inline data: images in the chat's HTML.
+  // Set after render, not in the markup: upstream's chat tests require no inline data: images in the chat's HTML. Set on
+  // the chat's parent so the bot's screen beside it reads them too.
   useEffect(() => {
     const found = root.current?.closest<HTMLElement>('main[data-look="chat"]') ?? null;
     setMain(found);
-    if (!found) return;
-    if (face) found.style.setProperty("--g99-bot-face", face);
-    else found.style.removeProperty("--g99-bot-face");
-    const names = { "--g99-bot-id": identity, "--g99-bot-name": JSON.stringify(bot.name), "--g99-screen-title": JSON.stringify(`${bot.name}’s screen`) };
-    for (const [name, value] of Object.entries(names)) found.style.setProperty(name, value);
-    return () => {
-      found.style.removeProperty("--g99-bot-face");
-      for (const name of Object.keys(names)) found.style.removeProperty(name);
+    const host = found?.parentElement ?? found;
+    if (!host) return;
+    const names: Record<string, string | null> = {
+      "--g99-bot-face": face,
+      "--g99-bot-id": identity,
+      "--g99-bot-name": JSON.stringify(bot.name),
+      "--g99-screen-title": JSON.stringify(`${bot.name}’s screen`),
     };
+    for (const [name, value] of Object.entries(names)) {
+      if (value) host.style.setProperty(name, value);
+      else host.style.removeProperty(name);
+    }
+    return () => { for (const name of Object.keys(names)) host.style.removeProperty(name); };
   }, [face, identity, bot.name]);
 
   const toggleScreen = (event: MouseEvent<HTMLButtonElement>) => {
