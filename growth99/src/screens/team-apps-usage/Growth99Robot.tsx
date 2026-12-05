@@ -1,6 +1,7 @@
 // Growth99 customization: the design's bot face, a robot head in the bot's identity colour, drawn for every bot without
-// an uploaded picture under the Growth99 skins (Midnight and Daylight). Other skins keep upstream's mascot.
-import { useSyncExternalStore, type ReactElement } from "react";
+// an uploaded picture under the Growth99 skins (Midnight and Daylight), on a circle tinted with that colour. Other
+// skins keep upstream's mascot.
+import { useSyncExternalStore, type CSSProperties, type ReactElement } from "react";
 
 import { avatarMarks } from "@/lib/avatar-marks";
 import type { MausColor } from "@/lib/mascot";
@@ -22,6 +23,8 @@ const IDENTITY: Record<MausColor, string> = {
 };
 
 const VISOR = "#17171A";
+/** The robot fills 72% of its identity-tinted circle (23px in a 32px plate). */
+const ROBOT_SHARE = 0.72;
 const EYE = "#FFFFFF";
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -77,9 +80,10 @@ export function Growth99Robot({ bot, size, label }: { bot: RobotBot; size: numbe
   const fill = robotColor(bot.color, bot.mascotBodyColor);
   const eyes = robotEyes(bot.mascotExpression, bot.name);
   const delay = `${-((hash(bot.name ?? "") % 50) / 10)}s`;
+  const drawn = Math.round(size * ROBOT_SHARE);
   return (
-    <span {...avatarMarks("bot", "mascot")} data-g99-robot={eyes} className="inline-flex shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 40 40" width={size} height={size} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ overflow: "visible" }}>
+    <span {...avatarMarks("bot", "mascot")} data-g99-robot={eyes} className="g99-robot-plate" style={{ width: size, height: size, "--g99-identity": fill } as CSSProperties}>
+      <svg viewBox="0 0 40 40" width={drawn} height={drawn} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true} style={{ overflow: "visible" }}>
         <g dangerouslySetInnerHTML={{ __html: headMarkup(fill) }} />
         <g className="g99-robot-eyes" style={{ animationDelay: delay }} dangerouslySetInnerHTML={{ __html: eyesMarkup(eyes) }} />
       </svg>

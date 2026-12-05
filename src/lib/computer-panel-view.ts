@@ -1,3 +1,5 @@
+import { v6PanelTabs } from "../../growth99/src/chat/panel-tabs"; // growth99: the bot's screen has Routines in Simple mode too
+
 export type ComputerPanelView = "computer" | "android" | "browser" | "routines" | "files" | "data";
 
 type PanelTabsContext = { advanced: boolean; androidConnected: boolean };
@@ -6,7 +8,7 @@ export function computerPanelTabs({ advanced, androidConnected }: PanelTabsConte
   const android = androidConnected ? (["android"] as const) : [];
   return advanced
     ? ["computer", "routines", ...android, "browser", "data"]
-    : ["computer", ...android, "browser", "data", "files"];
+    : v6PanelTabs(["computer", ...android, "browser", "data", "files"]); // growth99: Routines after Screen
 }
 
 export function resolveComputerPanelView(view: ComputerPanelView, context: PanelTabsContext): ComputerPanelView {

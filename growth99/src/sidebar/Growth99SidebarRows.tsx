@@ -1,6 +1,7 @@
-// Growth99 customization: the right-hand column of each bot row in the design (when it last spoke or "Pinned", then an
-// unread count or a status dot) and the "Show all N bots" link under the list. Upstream's rows stay as they are; these
-// pieces are portalled into them, so every upstream row action keeps working.
+// Growth99 customization: what the design adds to each bot row (when it last spoke or "Pinned", the unread count, and a
+// ring around the face: spinning while the bot works, amber while it needs you) and the "Show all N bots" link under
+// the list. Upstream's rows stay as they are; these pieces are portalled into them, so every upstream row action keeps
+// working.
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -23,15 +24,19 @@ export function shortAgo(at: number, now: number): string {
   return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export type RowMark = { kind: "count"; count: number } | { kind: "dot"; tone: "fine" | "needs-you" } | null;
+export type RowMark = { kind: "count"; count: number } | null;
+export type RowRing = "working" | "needs-you" | null;
 
 const NO_QUEUE: Record<string, unknown[]> = {};
 
-export function rowMark(bot: Bot, timed: boolean): RowMark {
+export function rowMark(bot: Bot): RowMark {
+  return botShowsUnread(bot) ? { kind: "count", count: Math.max(1, (bot.tasks ?? []).filter((task) => task.unread).length) } : null;
+}
+
+export function rowRing(bot: Bot): RowRing {
   const { waiting, failed } = sidebarBotStatus(bot, NO_QUEUE);
-  if (botShowsUnread(bot)) return { kind: "count", count: Math.max(1, (bot.tasks ?? []).filter((task) => task.unread).length) };
-  if (waiting || failed) return { kind: "dot", tone: "needs-you" };
-  return timed ? null : { kind: "dot", tone: "fine" };
+  if (waiting || failed) return "needs-you";
+  return bot.busy || bot.activity === "working" ? "working" : null;
 }
 
 function lastSpoke(bot: Bot): number | null {
@@ -40,19 +45,21 @@ function lastSpoke(bot: Bot): number | null {
 }
 
 const RECENT = 24 * 60 * MINUTE;
-const FINE: RowMark = { kind: "dot", tone: "fine" };
 
 const RowMeta = memo(function RowMeta({ pinned, at, alert, now }: { pinned: boolean; at: number | null; alert: RowMark; now: number }) {
   const label = pinned ? "Pinned" : at !== null && now - at < RECENT ? shortAgo(at, now) : null;
-  const mark = alert ?? (label === null ? FINE : null);
-  if (!label && !mark) return null;
+  if (!label && !alert) return null;
   return (
     <span className="g99-row-meta" data-g99-row-meta="">
-      {label && <span className="g99-row-time">{label}</span>}
-      {mark?.kind === "count" && <span className="g99-row-count" aria-label={`${mark.count} unread`}>{mark.count > 99 ? "99+" : mark.count}</span>}
-      {mark?.kind === "dot" && <span className="g99-dot" data-tone={mark.tone === "fine" ? "working" : "needs-you"} aria-label={mark.tone === "fine" ? "Working fine" : "Needs you"} role="img" />}
+      <span className="g99-row-time">{label}</span>
+      {alert && <span className="g99-badge" data-tone="filled" aria-label={`${alert.count} unread`}>{alert.count > 99 ? "99+" : alert.count}</span>}
     </span>
   );
+});
+
+const RowRingMark = memo(function RowRingMark({ ring }: { ring: RowRing }) {
+  if (!ring) return null;
+  return <span className="g99-ring" data-tone={ring} role="img" aria-label={ring === "working" ? "Working" : "Needs you"} />;
 });
 
 const RowPreview = memo(function RowPreview({ text }: { text: string }) {
@@ -97,8 +104,9 @@ export function previewLine(bot: Pick<Bot, "busy" | "messages">): string {
 interface RowFacts {
   pinned: boolean;
   at: number | null;
-  /** The unread count or needs-you dot, which shows whatever the time column says. */
+  /** The unread count, which shows whatever the time column says. */
   alert: RowMark;
+  ring: RowRing;
   preview: string;
 }
 
@@ -113,7 +121,7 @@ const listFacts = new WeakMap<readonly Bot[], ListFacts>();
 function factsOf(bot: Bot): RowFacts {
   let facts = botFacts.get(bot);
   if (!facts) {
-    facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot, true), preview: previewLine(bot) };
+    facts = { pinned: Boolean(bot.pinned), at: lastSpoke(bot), alert: rowMark(bot), ring: rowRing(bot), preview: previewLine(bot) };
     botFacts.set(bot, facts);
   }
   return facts;
@@ -128,10 +136,8 @@ function factsOfList(bots: readonly Bot[]): ListFacts {
   return facts;
 }
 
-const markKey = (mark: RowMark) => (mark ? (mark.kind === "count" ? `count:${mark.count}` : `dot:${mark.tone}`) : "");
-
 const sameFacts = (a: RowFacts, b: RowFacts | undefined) =>
-  a === b || (b !== undefined && a.pinned === b.pinned && a.at === b.at && a.preview === b.preview && markKey(a.alert) === markKey(b.alert));
+  a === b || (b !== undefined && a.pinned === b.pinned && a.at === b.at && a.preview === b.preview && a.ring === b.ring && a.alert?.count === b.alert?.count);
 
 /** Equal when every row would draw the same, so another bot's streamed reply does not redraw the list. */
 export function sameListFacts(a: ListFacts, b: ListFacts): boolean {
@@ -175,6 +181,11 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
       {[...rows].map(([id, { row }]) => {
         const bot = facts.get(id);
         return bot ? createPortal(<RowMeta pinned={bot.pinned} at={bot.at} alert={bot.alert} now={now} />, row, `g99-meta-${id}`) : null;
+      })}
+      {[...rows].map(([id, { row }]) => {
+        const bot = facts.get(id);
+        const face = row.children[0];
+        return bot?.ring && face ? createPortal(<RowRingMark ring={bot.ring} />, face, `g99-ring-${id}`) : null;
       })}
       {[...rows].map(([id, { bare }]) => {
         const bot = facts.get(id);

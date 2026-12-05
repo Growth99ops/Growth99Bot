@@ -65,11 +65,11 @@ export function StuckAutomationRow({ item, face, botName, actions, showTime = fa
   const at = lastProblemAt(item.automation);
   return (
     <div className="g99-home-row" data-g99-stuck={item.automation.id}>
-      {face ? <Face bot={face} size={36} /> : <NoFace />}
+      <span className="g99-face-ring" data-tone="needs-you">{face ? <Face bot={face} size={34} /> : <NoFace />}</span>
       <div className="g99-home-row-text">
         <span className="g99-home-row-title">{item.automation.name}</span>
         <span className="g99-home-row-line">
-          <span className="g99-home-row-warn">{reason}</span>
+          {reason}
           {botName && <> · {botName}</>}
         </span>
       </div>

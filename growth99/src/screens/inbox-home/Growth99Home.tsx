@@ -1,40 +1,37 @@
+// Growth99 customization: Home in the V6 design: the hero (greeting, quick ask, suggestions, the bots working now),
+// the stat strip, what needs you, the latest from your bots, today's scheduled runs and the AI limits. Every figure
+// comes from upstream's own state or routes; spend and limits show only to people allowed to read them.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { InboxRow } from "../../../../shared/inbox";
+import { plainPreviewText } from "../../../../shared/plain-preview";
 import { useAllAutomationActions } from "@/components/automations/app-actions";
 import { forYouCount, inboxFixes, reasonOf, senderLabel } from "@/components/inbox/inbox-view";
-import { useInboxJump } from "@/components/inbox/use-inbox-actions";
-import { botFaces, type AttentionThread, type BotFace } from "@/components/SidebarBotActivity";
-import { lastLine } from "@/components/sidebar-preview";
-import { threadRecency } from "@/components/SidebarThreadRow";
+import { botFaces, type BotFace } from "@/components/SidebarBotActivity";
 import { profileLabel } from "@/components/SidebarProfileMenu";
 import { profileForSession, readSessionState, type SessionState } from "@/lib/session";
-import { localizedTaskTitle } from "@/lib/task-title";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { formatUsd } from "@/lib/usage";
-import { localPeriodRange } from "@/lib/usage-trace";
 import { openInbox, useInboxView } from "@/state/inbox";
 import { sameJson } from "@/state/same-json";
-import { api, openBot, visibleMessages, type Bot } from "@/state/store";
+import { openBot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useTeamPeople } from "@/state/team-people";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { openGrowth99Usage } from "../team-apps-usage/usage-page-state";
+import { previewLine, shortAgo } from "../../sidebar/Growth99SidebarRows";
+import { useProviderLimits } from "../../shell/NavLimits";
+import { providerStatus } from "../../shell/provider-limits";
+import { useSpend } from "../../shell/shell-data";
 import { closeHome, useLeaveOnNavigation } from "./home-state";
-import { NoFace, StuckAutomationRow, useStuckAutomations, type StuckAutomation } from "./needs";
+import { greeting, homeSummary, runsToday, TODAY_WORD, todayTimeline } from "./home-model";
+import { dayAndTime, NoFace, StuckAutomationRow, useStuckAutomations } from "./needs";
 import { Face, QuickAsk } from "./QuickAsk";
 
-const ICONS = {
-  alert: "M12 4l9 16H3z M12 10v4 M12 17h.01",
-  inbox: "M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5",
-  bots: "M6 9h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z M12 9V5 M9 14h.01 M15 14h.01",
-  spend: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
-};
-
-const RECENT_SHOWN = 4;
-const NEEDS_SHOWN = 3;
-const TEAM_SHOWN = 6;
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const NEEDS_SHOWN = 4;
+const LATEST_SHOWN = 4;
+const WORKING_SHOWN = 3;
 
 let lastSession: SessionState | null = null;
 
@@ -51,170 +48,206 @@ function useSessionProfileName(): string | null {
   return profileLabel(known).split(/[\s@]/)[0] ?? null;
 }
 
-interface Spend { usd: number; turns: number }
-
-/** The last answer, so Home opens with it at once instead of the tile appearing when the server replies. */
-let lastSpend: Spend | null = null;
-
-function useMonthSpend(): Spend | null {
-  const [spend, setSpend] = useState<Spend | null>(() => lastSpend);
-  useEffect(() => {
-    let live = true;
-    const range = localPeriodRange("days30");
-    void api(`/api/usage?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&groupBy=bot`)
-      .then((summary: { groups?: Array<{ costUsd: number | null; turns: number }>; total?: { turns: number } }) => {
-        const groups = summary.groups ?? [];
-        const usd = groups.reduce((sum, group) => sum + (Number.isFinite(group.costUsd) ? group.costUsd ?? 0 : 0), 0);
-        lastSpend = { usd, turns: summary.total?.turns ?? groups.reduce((sum, group) => sum + group.turns, 0) };
-        if (live) setSpend(lastSpend);
-      })
-      .catch(() => { lastSpend = null; if (live) setSpend(null); });
-    return () => { live = false; };
-  }, []);
-  return spend;
-}
-
-function Icon({ d, tone }: { d: string; tone: string }) {
-  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" data-tone={tone}><path d={d} /></svg>;
-}
-
-function Stat({ icon, tone, label, value, line, onClick }: { icon: string; tone: string; label: string; value: string; line: string; onClick(): void }) {
+function Card({ title, sub, link, onLink, children }: { title: string; sub?: string; link?: string; onLink?(): void; children: ReactNode }) {
   return (
-    <button type="button" className="g99-home-stat" onClick={onClick}>
-      <span className="g99-home-stat-label"><Icon d={icon} tone={tone} />{label}</span>
-      <span className="g99-home-stat-value">{value}</span>
-      <span className="g99-home-stat-line">{line}</span>
-    </button>
-  );
-}
-
-function Section({ title, link, onLink, children, wide = false }: { title: string; link: string; onLink(): void; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className="g99-home-card" data-wide={wide ? "" : undefined} aria-label={title}>
-      <div className="g99-home-card-head">
-        <h2>{title}</h2>
-        <button type="button" className="g99-link" onClick={onLink}>{link}</button>
+    <section className="g99-card g99-home-card" aria-label={title}>
+      <div className="g99-card-head">
+        <div>
+          <h2>{title}</h2>
+          {sub && <p>{sub}</p>}
+        </div>
+        {link && onLink && <button type="button" className="g99-link" onClick={onLink}>{link}</button>}
       </div>
       {children}
     </section>
   );
 }
 
-type NeedsItem = { kind: "ask"; row: InboxRow } | ({ kind: "automation" } & StuckAutomation);
-
-function teamLine(bot: Bot, instances: Parameters<typeof lastLine>[2]): { tone: string; text: string } {
-  if (bot.activity === "waiting-on-you") return { tone: "warning", text: "Needs you" };
-  if (bot.busy || bot.activity === "working") return { tone: "success", text: "Working" };
-  if (bot.activity === "dead" || bot.activity === "no-signal") return { tone: "warning", text: "Not responding" };
-  if (bot.unread) return { tone: "success", text: "New reply" };
-  return { tone: "success", text: lastLine(bot, visibleMessages(bot), instances, false) || "Ready" };
+function Stat({ dot, label, value, line, onClick }: { dot: string; label: string; value: string; line: string; onClick(): void }) {
+  return (
+    <button type="button" className="g99-home-stat" onClick={onClick}>
+      <span className="g99-home-stat-label"><span className="g99-home-stat-dot" data-tone={dot} aria-hidden="true" />{label}</span>
+      <span className="g99-home-stat-value g99-num">{value}</span>
+      <span className="g99-home-stat-line">{line}</span>
+    </button>
+  );
 }
 
-const lastActive = (bot: Bot): number => Math.max(0, ...(bot.tasks ?? []).filter((task) => (task.updatedAt ?? 0) > task.createdAt).map((task) => threadRecency(task)));
+function timeOf(at: number): string {
+  return new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+
+function latestWhen(at: number, now: number): string {
+  if (now - at < 3_600_000) return `${Math.max(1, Math.round((now - at) / 60_000))} min ago`;
+  return dayAndTime(at, now).replace(/^Today /, "");
+}
 
 export function Growth99Home() {
   useLeaveOnNavigation(closeHome);
   const dispatch = useStoreDispatch();
   const showThreads = useShowThreads();
-  const jump = useInboxJump();
   const actions = useAllAutomationActions();
   const name = useSessionProfileName();
-  const spend = useMonthSpend();
+  const admin = useOwnerOrAdmin() === true;
+  const spend = useSpend();
+  const limits = useProviderLimits(admin);
   const view = useInboxView();
   const team = useTeamPeople();
   const allBots = useStoreSelector((state) => state.bots);
+  const routines = useStoreSelector((state) => state.routines);
+  const runs = useStoreSelector((state) => state.routineRuns);
   const bots = useMemo(() => allBots.filter((bot) => !bot.hidden), [allBots]);
-  const instances = useStoreSelector((state) => state.instances);
   const faces = useMemo(() => botFaces(bots), [bots]);
   const stuck = useStuckAutomations();
+  const [prompt, setPrompt] = useState<{ text: string; at: number } | null>(null);
+  const now = Date.now();
+
   const asks = (view?.rows ?? []).filter((row) => row.tab === "needs-you").sort((a, b) => b.at - a.at);
-  const needs: NeedsItem[] = [...asks.map((row) => ({ kind: "ask" as const, row })), ...stuck.map(({ automation, status }) => ({ kind: "automation" as const, automation, status }))];
+  const latest = (view?.rows ?? []).filter((row) => row.tab !== "needs-you").sort((a, b) => b.at - a.at).slice(0, LATEST_SHOWN);
   const waiting = forYouCount(view) + inboxFixes(team?.needsYou, view).length + stuck.length;
   const unread = (view?.rows ?? []).filter((row) => row.unread).length;
-
-  const recent = useMemo(() => bots.flatMap((bot) => (bot.tasks ?? [])
-    .filter((task) => !task.archivedAt && !task.routineRunId && (task.updatedAt ?? 0) > task.createdAt)
-    .map((task): AttentionThread => ({ kind: "bot", botId: bot.id, botName: bot.name, task: { ...task, queued: false } })))
-    .sort((a, b) => threadRecency(b.task) - threadRecency(a.task)).slice(0, RECENT_SHOWN), [bots]);
-  const busiest = useMemo(() => bots.map((bot) => ({ bot, at: lastActive(bot) })).sort((a, b) => b.at - a.at).slice(0, TEAM_SHOWN).map(({ bot }) => bot), [bots]);
-  const chief = bots.find((bot) => bot.chiefOfStaff) ?? bots[0];
-  const faceOf = (id: string): BotFace | undefined => faces.find((face) => face.id === id);
+  const working = bots.filter((bot) => bot.busy || bot.activity === "working");
+  const today = useMemo(() => runsToday(runs, now), [runs, now]);
+  const timeline = useMemo(() => todayTimeline(routines, runs, now), [routines, runs, now]);
+  const rerun = stuck.filter(({ status }) => status.state === "needs-you" && status.fix === "run");
+  const faceOf = (id: string | undefined): BotFace | undefined => (id ? faces.find((face) => face.id === id) : undefined);
+  const botName = (id: string) => bots.find((bot) => bot.id === id)?.name ?? "";
 
   const go = (run: () => void) => { closeHome(); run(); };
-  const toInbox = () => go(() => openInbox());
+  const toInbox = (reading?: string) => go(() => openInbox(reading ? { reading } : undefined));
   const toAutomations = () => go(() => dispatch({ type: "showRoutines" }));
-
-  const summary = [
-    `${plural(bots.length, "bot is", "bots are")} on your team.`,
-    stuck.length ? `${plural(stuck.length, "automation is", "automations are")} waiting on you.` : waiting ? `${plural(waiting, "thing is", "things are")} waiting on you.` : "Nothing is waiting on you.",
-  ].join(" ");
+  const toUsage = () => go(openGrowth99Usage);
+  const suggestions = [
+    ...(rerun.length ? [{ key: "rerun", text: `Run the ${rerun.length} stopped ${rerun.length === 1 ? "automation" : "automations"} again`, run: () => { for (const item of rerun) void actions.runNow(item.automation); } }] : []),
+    { key: "finished", text: "What finished today?", run: () => setPrompt({ text: "What finished today?", at: Date.now() }) },
+    ...(admin ? [{ key: "limits", text: "Which AI limits are low?", run: toUsage }] : []),
+  ];
 
   return createPortal(
     <div className="g99-home-layer">
       <main className="g99-home" aria-label="Home">
-        <div className="g99-home-scroll">
-          <div className="g99-home-body">
-            <div className="g99-home-hello">
-              {chief && <span className="g99-float"><Face bot={faces.find((face) => face.id === chief.id)!} size={68} /></span>}
+        <div className="g99-home-body">
+          <section className="g99-home-hero">
+            <div className="g99-home-hero-main">
               <div>
-                <h1>{name ? `Welcome back, ${name}` : "Welcome back"}</h1>
-                <p>{summary}</p>
+                <p className="g99-home-date">{new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+                <h1>{name ? `${greeting()}, ${name}` : greeting()}</h1>
+                <p className="g99-home-summary">{homeSummary(working.length, stuck.length, waiting)}</p>
+              </div>
+              <QuickAsk prompt={prompt} />
+              <div className="g99-home-suggestions">
+                {suggestions.map((item) => <button key={item.key} type="button" className="g99-glass-chip" onClick={item.run}>{item.text}</button>)}
               </div>
             </div>
-            <QuickAsk />
-            <div className="g99-home-stats">
-              <Stat icon={ICONS.alert} tone="warning" label="Needs you" value={String(waiting)}
-                line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped finishing` : waiting ? "waiting on your answer" : "all caught up"} onClick={toInbox} />
-              <Stat icon={ICONS.inbox} tone="accent" label="Inbox" value={String(unread)} line="new updates from your bots" onClick={toInbox} />
-              <Stat icon={ICONS.bots} tone="success" label="Bots" value={String(bots.length)} line="across your departments" onClick={() => go(() => dispatch({ type: "showTeamMap" }))} />
-              {spend && <Stat icon={ICONS.spend} tone="purple" label="Spend · 30 days" value={formatUsd(spend.usd) || "$0"} line={plural(spend.turns, "turn", "turns")}
-                onClick={() => go(() => dispatch({ type: "toggleAppSettings", open: true, section: "usage" }))} />}
+            <div className="g99-home-hero-side">
+              <div className="g99-home-working-head">
+                <span><span className="g99-home-live g99-bob" aria-hidden="true" />Working now</span>
+                <button type="button" className="g99-home-hero-link" onClick={() => go(() => dispatch({ type: "showChat" }))}>All bots</button>
+              </div>
+              {working.length === 0 && <p className="g99-home-quiet">No bot is working right now.</p>}
+              {working.slice(0, WORKING_SHOWN).map((bot) => (
+                <button key={bot.id} type="button" className="g99-home-working" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
+                  <span className="g99-home-working-face">{faceOf(bot.id) ? <Face bot={faceOf(bot.id)!} size={30} /> : <NoFace />}</span>
+                  <span className="g99-home-working-text">
+                    <span className="g99-home-working-name">{bot.name}</span>
+                    <span className="g99-home-working-line">{previewLine(bot) === "Working" ? bot.title?.trim() || "Working" : previewLine(bot)}</span>
+                    <span className="g99-home-working-bar" aria-hidden="true"><span /></span>
+                  </span>
+                </button>
+              ))}
             </div>
-            <div className="g99-home-pair">
-              <Section title="Needs you" link="See all" onLink={needs.some((item) => item.kind === "ask") ? toInbox : toAutomations}>
-                {needs.length === 0 && <p className="g99-home-empty">Nothing is waiting on you.</p>}
-                {needs.slice(0, NEEDS_SHOWN).map((item) => item.kind === "ask" ? (
-                  <div key={item.row.id} className="g99-home-row">
-                    {item.row.from.botId && faceOf(item.row.from.botId) ? <Face bot={faceOf(item.row.from.botId)!} size={36} /> : <NoFace />}
-                    <div className="g99-home-row-text">
-                      <span className="g99-home-row-title">{senderLabel(item.row)}</span>
-                      <span className="g99-home-row-warn">{reasonOf(item.row)}</span>
-                    </div>
-                    <button type="button" className="g99-button-warn" onClick={() => go(() => openInbox({ reading: item.row.id }))}>Answer</button>
-                  </div>
-                ) : (
-                  <StuckAutomationRow key={`${item.automation.kind}:${item.automation.id}`} item={item} face={faceOf(item.automation.botId)} actions={actions} />
-                ))}
-              </Section>
-              <Section title="Recent conversations" link="All bots" onLink={() => go(() => dispatch({ type: "showChat" }))}>
-                {recent.length === 0 && <p className="g99-home-empty">No conversations yet.</p>}
-                {recent.map((entry) => entry.kind === "bot" && (
-                  <button key={entry.task.threadId} type="button" className="g99-home-row g99-home-recent" onClick={() => go(() => jump(entry))}>
-                    {faceOf(entry.botId) ? <Face bot={faceOf(entry.botId)!} size={32} /> : <NoFace />}
-                    <span className="g99-home-recent-title">{localizedTaskTitle(entry.task.title)}</span>
-                    <span className="g99-home-recent-bot">{entry.botName}</span>
-                  </button>
-                ))}
-              </Section>
-            </div>
-            <Section title="Your team" link="Open team map" onLink={() => go(() => dispatch({ type: "showTeamMap" }))} wide>
-              <div className="g99-home-team">
-                {busiest.map((bot) => {
-                  const line = teamLine(bot, instances);
-                  return (
-                    <button key={bot.id} type="button" className="g99-home-member" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
-                      <Face bot={faceOf(bot.id)!} size={44} />
-                      <span className="g99-home-member-name">{bot.name}</span>
-                      <span className="g99-home-member-line"><span className="g99-dot" data-tone={line.tone} aria-hidden="true" />{line.text}</span>
+          </section>
+
+          <section className="g99-home-stats" aria-label="Today at a glance">
+            <Stat dot="warning" label="Needs you" value={String(waiting)}
+              line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped` : waiting ? "waiting on your answer" : "all caught up"} onClick={() => toInbox()} />
+            <Stat dot="accent" label="Runs today" value={String(today.total)} line={`${today.finished} finished, ${today.failed} failed`} onClick={toAutomations} />
+            <Stat dot="blue" label="Inbox" value={String(unread)} line="new results from bots" onClick={() => toInbox()} />
+            {spend && <Stat dot="purple" label="Spent today" value={formatUsd(spend.today) || "$0"} line={`${formatUsd(spend.total) || "$0"} in 30 days`} onClick={toUsage} />}
+          </section>
+
+          <div className="g99-home-grid">
+            <div className="g99-home-col" data-wide="">
+              <Card title="Needs you" sub={stuck.length ? "Automations that stopped running" : "Questions and fixes waiting on you"}
+                link={waiting ? `All ${waiting}` : undefined} onLink={asks.length ? () => toInbox() : toAutomations}>
+                <div className="g99-home-rows">
+                  {stuck.length === 0 && asks.length === 0 && <p className="g99-home-empty">Nothing is waiting on you.</p>}
+                  {stuck.slice(0, NEEDS_SHOWN).map((item) => (
+                    <StuckAutomationRow key={`${item.automation.kind}:${item.automation.id}`} item={item} face={faceOf(item.automation.botId)} actions={actions} showTime />
+                  ))}
+                  {asks.slice(0, Math.max(0, NEEDS_SHOWN - stuck.length)).map((row) => <AskRow key={row.id} row={row} face={faceOf(row.from.botId)} onOpen={() => toInbox(row.id)} />)}
+                </div>
+              </Card>
+              <Card title="Latest from your bots" link="Inbox" onLink={() => toInbox()}>
+                <div className="g99-home-latest">
+                  {latest.length === 0 && <p className="g99-home-empty">Nothing new from your bots yet.</p>}
+                  {latest.map((row) => (
+                    <button key={row.id} type="button" className="g99-home-latest-row" onClick={() => toInbox(row.id)}>
+                      {faceOf(row.from.botId) ? <Face bot={faceOf(row.from.botId)!} size={34} /> : <NoFace />}
+                      <span className="g99-home-latest-text">
+                        <span className="g99-home-latest-name">{senderLabel(row)}</span>
+                        <span className="g99-home-latest-line">{plainPreviewText(row.text)}</span>
+                      </span>
+                      <span className="g99-home-time">{latestWhen(row.at, now)}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </Section>
+                  ))}
+                </div>
+              </Card>
+            </div>
+            <div className="g99-home-col">
+              <Card title="Today" sub="Scheduled runs in order" link="Calendar" onLink={() => go(() => dispatch({ type: "showRoutines", view: "calendar" }))}>
+                {timeline.length === 0 ? <p className="g99-home-empty">Nothing is scheduled for today.</p> : (
+                  <ol className="g99-home-timeline">
+                    {timeline.map((item) => (
+                      <li key={item.key} data-state={item.state}>
+                        <span className="g99-home-timeline-time g99-num">{timeOf(item.at)}</span>
+                        <span className="g99-home-timeline-dot" aria-hidden="true" />
+                        <span className="g99-home-timeline-text">
+                          <span className="g99-home-timeline-name">{item.name}</span>
+                          <span className="g99-home-timeline-line">{`${botName(item.botId)}, `}<span className="g99-home-timeline-state">{TODAY_WORD[item.state]}</span></span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Card>
+              {admin && limits.length > 0 && (
+                <Card title="AI limits" sub="Connected providers" link="Usage" onLink={toUsage}>
+                  {limits.slice(0, 4).map((limit) => {
+                    const status = providerStatus(limit);
+                    const line = limit.accounts > 1 && limit.atLimit ? `${limit.atLimit} of ${limit.accounts} accounts at limit`
+                      : limit.low ? `${limit.low.left}% of ${limit.low.label === "5-hour" ? "session" : limit.low.label.toLowerCase()} left` : "Limits not shared";
+                    return (
+                      <div key={limit.key} className="g99-home-limit">
+                        <div className="g99-home-limit-line">
+                          <span className="g99-home-limit-name">{limit.long}</span>
+                          <span className="g99-home-limit-left" data-tone={status.tone}>{line}</span>
+                        </div>
+                        <span className="g99-meter" data-tone={limit.tone} aria-hidden="true"><span style={{ width: `${limit.low?.left ?? 0}%` }} /></span>
+                      </div>
+                    );
+                  })}
+                </Card>
+              )}
+            </div>
           </div>
         </div>
       </main>
     </div>,
     document.body,
+  );
+}
+
+function AskRow({ row, face, onOpen }: { row: InboxRow; face: BotFace | undefined; onOpen(): void }) {
+  return (
+    <div className="g99-home-row">
+      <span className="g99-face-ring" data-tone="needs-you">{face ? <Face bot={face} size={34} /> : <NoFace />}</span>
+      <div className="g99-home-row-text">
+        <span className="g99-home-row-title">{senderLabel(row)}</span>
+        <span className="g99-home-row-line">{reasonOf(row)}</span>
+      </div>
+      <span className="g99-home-time">{shortAgo(row.at, Date.now())}</span>
+      <button type="button" className="g99-btn" onClick={onOpen}>Answer</button>
+    </div>
   );
 }

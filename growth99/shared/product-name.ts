@@ -4,7 +4,7 @@ const UPSTREAM_NAME = /(?<![\w/.@-])(?:Open)?MausBot(?![\w/-]|\.\w)/g;
 const branded = new Map<string, string>();
 
 /** True only under upstream's test suite (growth99/testing/upstream-names.ts), whose assertions name MausBot. */
-const upstreamNames = (): boolean => (globalThis as { __growth99UpstreamNames?: boolean }).__growth99UpstreamNames === true
+export const upstreamNames = (): boolean => (globalThis as { __growth99UpstreamNames?: boolean }).__growth99UpstreamNames === true
   || (typeof process !== "undefined" && process.env?.GROWTH99_UPSTREAM_NAMES === "1");
 
 /** The product name people read: Growth99 Bot. */

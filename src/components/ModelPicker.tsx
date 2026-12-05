@@ -39,7 +39,7 @@ import { usePickerPane } from "@/lib/model-picker-pane";
 import { SimpleModelTrigger } from "./ModelPickerTrigger";
 import { USAGE_WARN_WIDENS, UsageBars, UsageMenuRows } from "./EngineUsage";
 import { PoolMenuLine } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
-import { chatPickSetsDefault } from "../../growth99/src/model-pick"; // growth99: a chat pick sets the bot's model
+import { chatPickSetsDefault } from "../../growth99/src/model-pick"; import { v6PickerWidth } from "../../growth99/src/chat/ModelPickerPanes"; // growth99: a chat pick sets the bot's model; Version 6 model menu
 import { Select } from "./Select";
 
 const COMPACT_MODEL_COUNT = 5;
@@ -244,7 +244,7 @@ export function ModelPicker({
 
   const floating = typeof document !== "undefined";
   const simpleView = !advanced && !fullView;
-  const popoverWidth = simpleView ? SIMPLE_POPOVER_WIDTH : POPOVER_WIDTH;
+  const popoverWidth = simpleView ? v6PickerWidth(SIMPLE_POPOVER_WIDTH) /* growth99: two panes */ : POPOVER_WIDTH;
   useLayoutEffect(() => {
     if (!open) return;
     const place = (event?: Event) => {

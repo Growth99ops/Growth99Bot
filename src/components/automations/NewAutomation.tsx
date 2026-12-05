@@ -8,7 +8,7 @@ import { imeComposing } from "@/lib/send-key";
 import { type Bot } from "@/state/store";
 import { Select } from "../Select";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { NewAutomationBotPicker, NewAutomationHint } from "../../../growth99/src/screens/automations"; // growth99: the fork's customizations (growth99/README.md)
+import { Growth99NewAutomation, NewAutomationBotPicker } from "../../../growth99/src/screens/automations"; // growth99: the fork's customizations (growth99/README.md)
 
 export type SetUpKind = "schedule" | "webhook" | "app";
 
@@ -79,7 +79,7 @@ export function NewAutomation({ initialText = "", preferredBotId, onClose, onSet
           </>
         ) : (
           <>
-            {/* growth99: the Version 1 hint line */}<NewAutomationHint />
+            {/* growth99: the V6 "New automation" box (growth99/README.md) */}<Growth99NewAutomation text={text} onText={setText} bots={bots} botId={botId} onPick={setBotId} onSend={send} onClose={onClose} onYourself={() => setYourself(true)} />
             <textarea autoFocus value={text} onChange={(event) => setText(event.target.value)} rows={3} aria-label={t("automations.newBox.title")} placeholder={t("automations.newBox.placeholder")}
               onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !imeComposing(event.nativeEvent)) { event.preventDefault(); send(); } }}
               className="mt-4 w-full resize-none rounded-xl border border-hairline/60 bg-inset px-3.5 py-3 text-[14px] leading-relaxed text-ink outline-none placeholder:text-ink-tertiary focus:border-accent/70" />
@@ -90,7 +90,7 @@ export function NewAutomation({ initialText = "", preferredBotId, onClose, onSet
                 <Select size="sm" value={botId} onChange={(event) => setBotId(event.target.value)} aria-label={t("automations.newBox.bot")} className="max-w-[220px]">
                   {bots.map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
                 </Select>
-                {/* growth99: the Version 1 bot picker with avatars */}<NewAutomationBotPicker bots={bots} botId={botId} onPick={setBotId} />
+                {/* growth99: the bot picker with faces on phones */}<NewAutomationBotPicker bots={bots} botId={botId} onPick={setBotId} />
               </label>
             )}
             <div className="mt-4 flex items-center justify-between gap-2">

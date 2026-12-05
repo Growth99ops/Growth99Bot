@@ -1,5 +1,6 @@
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
+import { createSettingsOverviewRoutes } from "./settings/overview.ts";
 import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
 import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
@@ -14,6 +15,7 @@ import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profi
 import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
+import { createBotStatsRoutes } from "./bots/stats.ts";
 import { createAccountsUsageRoutes } from "./usage/accounts.ts";
 import { createUsageAccess } from "./usage/access.ts";
 import { createScopedInsightsRoutes } from "./usage/insights.ts";
@@ -107,6 +109,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createLimitsRoutes({ ...deps.usageLimits, limits: new AntigravityLimits({ run: runAgyUsage }) }));
@@ -115,6 +118,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createConnectedToolsMemberView());
+  deps.routes.push(createSettingsOverviewRoutes());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
   deps.routes.push(createAccountPoolRoutes({ dataDir: deps.dataDir, record: deps.record }));

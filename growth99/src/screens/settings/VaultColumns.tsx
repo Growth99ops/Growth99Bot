@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import type { LoginBots, LoginSummary } from "../../../../shared/logins";
 import type { LinkedSecret, VaultSecret } from "../../../../shared/vault";
 import { BotAvatar } from "@/components/Avatar";
-import { t } from "@/lib/i18n";
+import { activeLocale, t } from "@/lib/i18n";
 import { relativeTime } from "@/lib/memory";
 import { listVault } from "@/lib/vault";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
@@ -83,7 +83,36 @@ export function VaultColumns() {
     return () => observer.disconnect();
   }, []);
   if (!items) return null;
-  return <>{rowsFor(elements, items.logins, items.secrets).map((row) => <Columns key={row.item.kind === "login" ? row.item.login.id : row.item.secret.id} row={row} />)}</>;
+  return <>
+    {rowsFor(elements, items.logins, items.secrets).map((row) => <Columns key={row.item.kind === "login" ? row.item.login.id : row.item.secret.id} row={row} />)}
+    <VaultCount logins={items.logins} secrets={items.secrets} />
+  </>;
+}
+
+/** "5 items, 3 with 2-step verification": the Version 6 line under the saved list's title. */
+export function vaultCountLine(logins: readonly LoginSummary[], secrets: readonly unknown[]): string {
+  const total = logins.length + secrets.length;
+  const twoStep = logins.filter((login) => login.hasTotp).length;
+  return `${total} ${total === 1 ? "item" : "items"}${twoStep ? `, ${twoStep} with 2-step verification` : ""}`;
+}
+
+function VaultCount({ logins, secrets }: { logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const head = document.querySelector<HTMLElement>('[data-look="settings"] [data-settings-block="saved-list"] > div:first-child');
+    if (!head) return;
+    const element = document.createElement("p");
+    element.setAttribute("data-g99-vault-count", "");
+    head.appendChild(element);
+    setHost(element);
+    return () => { element.remove(); setHost(null); };
+  }, []);
+  if (!host || !english()) return null;
+  return createPortal(vaultCountLine(logins, secrets), host);
+}
+
+function english(): boolean {
+  return activeLocale().toLowerCase().startsWith("en");
 }
 
 function Columns({ row }: { row: Row }) {
@@ -106,7 +135,7 @@ function Columns({ row }: { row: Row }) {
   const bots = item.kind === "login" ? item.login.bots : item.secret.bots;
   const at = item.kind === "login" ? item.login.lastUsedAt : item.secret.lastUsedAt;
   return <>
-    {createPortal(item.kind === "secret" ? t(sourceKey(item.secret)) : loginLine(item.login), hosts.line)}
+    {createPortal(item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
     {createPortal(<>
       <Who bots={bots} />
       <span data-g99-vault-used="">{at ? t("settings.logins.used", { when: relativeTime(at) }) : t("settings.logins.neverUsed")}</span>
@@ -116,8 +145,13 @@ function Columns({ row }: { row: Row }) {
 
 function loginLine(login: LoginSummary): string {
   const elsewhere = login.hosts.filter((host) => host !== login.site);
-  if (elsewhere.length) return `Login · also signs in on ${elsewhere.join(", ")}`;
+  if (elsewhere.length) return `Login, also works on ${elsewhere.join(", ")}`;
   return login.username ? `Login · ${login.username}` : "Login";
+}
+
+function secretLine(secret: VaultSecret | LinkedSecret): string {
+  const source = t(sourceKey(secret));
+  return english() ? `Key, ${source.charAt(0).toLowerCase()}${source.slice(1)}` : source;
 }
 
 function sourceKey(secret: VaultSecret | LinkedSecret) {
@@ -131,7 +165,7 @@ function sourceKey(secret: VaultSecret | LinkedSecret) {
 
 function Who({ bots }: { bots: LoginBots }) {
   const all = useBotsApartFromTurns();
-  if (bots === "all") return <span data-g99-vault-who="">Shared with bots</span>;
+  if (bots === "all") return <span data-g99-vault-who="">Any bot</span>;
   const chosen = bots.flatMap((id) => all.find((bot) => bot.id === id) ?? []);
   const first = chosen[0];
   if (!first) return <span data-g99-vault-who="">{t("settings.logins.noBots")}</span>;

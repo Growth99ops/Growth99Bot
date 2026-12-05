@@ -1,18 +1,19 @@
-// Growth99 customization: the Team map as the design lays it out: you at the top, each department a card with its bots
-// in a grid, the bots without a department in a column where "asked N times" joins a bot to the bot it asks, a legend,
-// and a zoom pill beside upstream's message bar. Built from upstream's team map data; every action calls upstream's.
-// Shown on desktop under the Growth99 skins while "Show screens" is off; upstream's canvas stays underneath otherwise.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+// Growth99 customization: the Team map as the design draws it (V6 "Team"): you at the top, a line down to the
+// departments, each department a card with its bots as faces (a spinning ring while one works, a full ring while it needs
+// you), a legend, upstream's message bar and a zoom pill. Pressing a bot opens its quick card (TeamBotCard). Built from
+// upstream's team map data; every action calls upstream's. Shown on desktop under the Growth99 skins while "Show screens"
+// is off; upstream's canvas stays underneath otherwise.
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { FolderPlus, MessageSquare, Minus, MoreHorizontal, Plus } from "lucide-react";
 
-import { BotAvatar, InitialsAvatar } from "@/components/Avatar";
-import { ShareTemplateDialog } from "@/components/lazy-screens";
+import { ShareTemplateDialog, TeamLibraryPanel } from "@/components/lazy-screens";
 import type { TeamMapEdge, TeamMapSection } from "@/lib/team-map";
-import { useShowThreads } from "@/lib/thread-preferences";
 import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
-import { openBot, type Bot } from "@/state/store";
-import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { robotColor, useGrowth99Skin } from "./Growth99Robot";
+import type { Bot } from "@/state/store";
+import { useStoreSelector } from "@/state/store-select";
+import { useGrowth99Skin } from "./Growth99Robot";
+import { TeamAvatar, TeamBotCard, teamTone, type TeamTone } from "./TeamBotCard";
 
 export interface TeamMapLink {
   from: string;
@@ -46,7 +47,7 @@ export function teamLinks(bots: readonly Bot[], edges: readonly TeamMapEdge[]): 
   return [...links.values()];
 }
 
-/** A column's order: each bot is followed by the bots it asks, so every link sits between its two bots. */
+/** A column's order: each bot is followed by the bots it asks, so a bot sits next to the bots it hands work to. */
 export function columnOrder(bots: readonly Bot[], links: readonly TeamMapLink[]): Array<{ bot: Bot; link?: TeamMapLink }> {
   const byId = new Map(bots.map((bot) => [bot.id, bot]));
   const placed = new Set<string>();
@@ -66,50 +67,33 @@ export function columnOrder(bots: readonly Bot[], links: readonly TeamMapLink[])
   return out;
 }
 
-function needsYou(bot: Bot): boolean {
-  return bot.activity === "waiting-on-you" || bot.activity === "dead" || bot.activity === "no-signal"
-    || (bot.tasks ?? []).some((task) => task.activity === "waiting-on-you");
+/** "2 working · 3 need you", or "All idle". */
+export function departmentStatus(tones: readonly TeamTone[]): Array<{ tone: TeamTone; text: string }> {
+  const working = tones.filter((tone) => tone === "working").length;
+  const needs = tones.filter((tone) => tone === "needs-you").length;
+  const parts: Array<{ tone: TeamTone; text: string }> = [];
+  if (working) parts.push({ tone: "working", text: `${working} working` });
+  if (needs) parts.push({ tone: "needs-you", text: `${needs} need${needs === 1 ? "s" : ""} you` });
+  return parts.length ? parts : [{ tone: "idle", text: tones.length ? "All idle" : "No bots yet" }];
 }
 
-function linkLabel(link: TeamMapLink): string {
-  if (link.asked > 0) return `asked ${link.asked} ${link.asked === 1 ? "time" : "times"}`;
-  return link.live ? "working on it now" : "work together";
+/** Where the line from you meets each column: the centre of every column of the first row. */
+export function connectorStops(columns: number): number[] {
+  return Array.from({ length: columns }, (_, index) => ((2 * index + 1) / (2 * columns)) * 100);
 }
 
-const ICONS = {
-  share: "M12 15V3 M7 8l5-5 5 5 M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6",
-  more: "M5 12h.01 M12 12h.01 M19 12h.01",
-  down: "M6 9l6 6 6-6",
-  minus: "M5 12h14",
-  plus: "M12 5v14 M5 12h14",
-};
+const COMPOSER = "[data-team-canvas] + div textarea";
 
-function Icon({ d, size = 19 }: { d: string; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
-}
-
-function Dot({ bot }: { bot: Bot }) {
-  const tone = needsYou(bot) ? "needs-you" : "working";
-  return <span className="g99-tm-dot"><span className="g99-dot" data-tone={tone} role="img" aria-label={tone === "working" ? "Working fine" : "Needs you"} /></span>;
-}
-
-function BotTile({ bot, onOpen }: { bot: Bot; onOpen(bot: Bot): void }) {
-  return (
-    <button type="button" className="g99-tm-tile" onClick={() => onOpen(bot)} title={bot.title?.trim() ? `${bot.name} · ${bot.title.trim()}` : bot.name}>
-      <Dot bot={bot} />
-      <BotAvatar bot={bot} size={44} animated={false} label="" />
-      <span className="g99-tm-name" dir="auto">{bot.name}</span>
-    </button>
-  );
-}
-
-function Legend() {
-  return (
-    <>
-      <span className="g99-tm-legend"><span className="g99-dot" data-tone="working" aria-hidden="true" />Working fine</span>
-      <span className="g99-tm-legend"><span className="g99-dot" data-tone="needs-you" aria-hidden="true" />Needs you</span>
-    </>
-  );
+/** Tags a department in upstream's message bar, as typing "@Name " there does. */
+function tagInComposer(name: string) {
+  const box = document.querySelector<HTMLTextAreaElement>(COMPOSER);
+  if (!box) return;
+  const tag = `@${name} `;
+  const value = box.value.includes(tag) ? box.value : `${tag}${box.value}`;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(box, value);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  box.focus();
+  box.setSelectionRange(value.length, value.length);
 }
 
 export interface Growth99TeamMapProps {
@@ -118,17 +102,18 @@ export interface Growth99TeamMapProps {
   screens: boolean;
   canManage: boolean;
   onEditTeam(section: string): void;
+  onNewTeam?(): void;
   onInstructions(section: string, label: string): void;
   onMemory(section: string, label: string): void;
   onDeleteTeam(section: string): void;
 }
 
-function DepartmentMenu({ section, props, onClose }: { section: TeamMapSection<Bot>; props: Growth99TeamMapProps; onClose(): void }) {
+function DepartmentMenu({ section, props, onShare, onClose }: { section: TeamMapSection<Bot>; props: Growth99TeamMapProps; onShare(): void; onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelector("button")?.focus();
     const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) onClose();
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.parentElement?.contains(event.target as Node)) onClose();
     };
     window.addEventListener("keydown", close);
     window.addEventListener("pointerdown", close);
@@ -142,135 +127,195 @@ function DepartmentMenu({ section, props, onClose }: { section: TeamMapSection<B
   );
   return (
     <div ref={ref} role="menu" aria-label={`${section.name} actions`} className="g99-tm-menu">
-      {item("Edit department", () => props.onEditTeam(section.key))}
-      {item("Instructions", () => props.onInstructions(section.key, section.name))}
-      {item("Memory", () => props.onMemory(section.key, section.name))}
-      {item("Delete department", () => props.onDeleteTeam(section.key))}
+      {item(section.key ? "Edit department" : "Add or remove bots", () => props.onEditTeam(section.key))}
+      {section.key && item("Instructions", () => props.onInstructions(section.key, section.name))}
+      {section.key && item("Memory", () => props.onMemory(section.key, section.name))}
+      {section.key && item(`Share ${section.name}`, onShare)}
+      {section.key && item("Delete department", () => props.onDeleteTeam(section.key))}
     </div>
   );
 }
 
-function Department({ section, props, onOpen, onShare }: { section: TeamMapSection<Bot>; props: Growth99TeamMapProps; onOpen(bot: Bot): void; onShare(name: string): void }) {
-  const [menu, setMenu] = useState(false);
-  const bots = [...section.chiefs, ...section.members];
+function BotTile({ bot, lead, open, onToggle, card }: { bot: Bot; lead: boolean; open: boolean; onToggle(): void; card: ReactNode }) {
+  const tone = teamTone(bot);
+  const status = tone === "working" ? "Working" : tone === "needs-you" ? "Needs you" : "Idle";
   return (
-    <section aria-label={`${section.name} department`} className="g99-tm-department">
-      <div className="g99-tm-head">
-        <h2>{section.name}</h2>
-        <span className="g99-chip">Department</span>
-        <span className="g99-tm-grow" />
+    <div className="g99-tm-cell">
+      <button type="button" className="g99-tm-bot" aria-expanded={open} aria-haspopup="dialog" onClick={onToggle} title={`${bot.name}: ${status}`}>
+        <TeamAvatar bot={bot} tone={tone} size="tile" />
+        <span className="g99-tm-name" dir="auto">{bot.name}</span>
+      </button>
+      {lead && <span className="g99-tm-lead">Lead</span>}
+      {open && card}
+    </div>
+  );
+}
+
+function Department({ section, props, label, openId, onToggle, onShare, card }: {
+  section: TeamMapSection<Bot>;
+  props: Growth99TeamMapProps;
+  label: string;
+  openId: string | null;
+  onToggle(bot: Bot): void;
+  onShare(name: string): void;
+  card(bot: Bot, department: string): ReactNode;
+}) {
+  const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
+  const bots = section.key ? [...section.chiefs, ...section.members] : columnOrder([...section.chiefs, ...section.members], []).map(({ bot }) => bot);
+  const chiefs = new Set(section.chiefs.map((bot) => bot.id));
+  return (
+    <section aria-label={`${label} department`} className="g99-tm-dept">
+      <div className="g99-tm-dept-head">
+        <h2>{label} <span className="g99-tm-count">{bots.length}</span></h2>
+        <button type="button" className="g99v-icon-btn" data-size="30" aria-label={`Message ${label}`} title={`Message ${label}`}
+          onClick={() => tagInComposer(section.key ? section.name : "everyone")}><MessageSquare size={19} aria-hidden="true" /></button>
         {props.canManage && (
-          <>
-            <button type="button" className="g99-tm-icon" aria-label={`Share ${section.name}`} onClick={() => onShare(section.key)}><Icon d={ICONS.share} /></button>
-            <span className="g99-tm-menu-anchor">
-              <button type="button" className="g99-tm-icon" aria-label="Department actions" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((open) => !open)}><Icon d={ICONS.more} /></button>
-              {menu && <DepartmentMenu section={section} props={props} onClose={() => setMenu(false)} />}
-            </span>
-          </>
+          <span className="g99-tm-menu-anchor">
+            <button type="button" className="g99v-icon-btn" data-size="30" aria-label={`${label} actions`} title={`${label} actions`}
+              aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((now) => !now)}><MoreHorizontal size={19} aria-hidden="true" /></button>
+            {menu && <DepartmentMenu section={section} props={props} onShare={() => onShare(section.key)} onClose={closeMenu} />}
+          </span>
         )}
       </div>
-      <div className="g99-tm-grid">
-        {bots.map((bot) => <BotTile key={bot.id} bot={bot} onOpen={onOpen} />)}
+      <div className="g99-tm-status">
+        {departmentStatus(bots.map(teamTone)).map((part) => (
+          <span key={part.tone}><span aria-hidden="true" className="g99-tm-dot" data-tone={part.tone} />{part.text}</span>
+        ))}
       </div>
-      <div className="g99-tm-foot">
-        {props.canManage && <button type="button" className="g99-tm-link" onClick={() => props.onEditTeam(section.key)}>{`Add or remove bots in ${section.name}`}</button>}
-        <span className="g99-tm-grow" />
-        <Legend />
+      <div className="g99-tm-bots">
+        {bots.map((bot) => (
+          <BotTile key={bot.id} bot={bot} lead={chiefs.has(bot.id)} open={openId === bot.id} onToggle={() => onToggle(bot)} card={card(bot, section.key ? section.name : "")} />
+        ))}
+        {props.canManage && (
+          <button type="button" className="g99-tm-add" aria-label={`Add a bot to ${label}`} onClick={() => props.onEditTeam(section.key)}>
+            <span aria-hidden="true"><Plus size={18} /></span>
+            Add
+          </button>
+        )}
       </div>
     </section>
   );
 }
 
-function Loose({ section, links, onOpen }: { section: TeamMapSection<Bot>; links: TeamMapLink[]; onOpen(bot: Bot): void }) {
-  const bots = [...section.chiefs, ...section.members];
-  const order = columnOrder(bots, links);
-  const asker = (link: TeamMapLink) => bots.find((bot) => bot.id === link.from);
+function Legend() {
   return (
-    <section aria-label="Bots without a department" className="g99-tm-loose">
-      <h2>No department</h2>
-      {order.map(({ bot, link }) => (
-        <div key={bot.id} className="g99-tm-stack">
-          {link && (
-            <div className="g99-tm-ask" style={{ "--g99-ask": robotColor(asker(link)?.color ?? "blue", asker(link)?.mascotBodyColor) } as CSSProperties}>
-              <span className="g99-tm-ask-line" aria-hidden="true" />
-              <span className="g99-tm-ask-pill">{linkLabel(link)}</span>
-              <Icon d={ICONS.down} size={16} />
-            </div>
-          )}
-          <BotTile bot={bot} onOpen={onOpen} />
-        </div>
-      ))}
-    </section>
+    <div className="g99-tm-legend">
+      <span><span aria-hidden="true" className="g99-tm-dot" data-size="8" data-tone="working" />Working</span>
+      <span><span aria-hidden="true" className="g99-tm-dot" data-size="8" data-tone="needs-you" />Needs you</span>
+      <span><span aria-hidden="true" className="g99-tm-dot" data-size="8" data-tone="idle" />Idle</span>
+    </div>
   );
 }
 
 function Zoom({ zoom, setZoom }: { zoom: number; setZoom(value: number): void }) {
   return (
     <div className="g99-tm-zoom">
-      <button type="button" aria-label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(Math.max(50, zoom - 10))}><Icon d={ICONS.minus} /></button>
-      <span aria-live="polite">{`${zoom}%`}</span>
-      <button type="button" aria-label="Zoom in" disabled={zoom >= 150} onClick={() => setZoom(Math.min(150, zoom + 10))}><Icon d={ICONS.plus} /></button>
+      <button type="button" className="g99v-icon-btn" data-size="30" aria-label="Zoom out" title="Zoom out" disabled={zoom <= 50} onClick={() => setZoom(Math.max(50, zoom - 10))}><Minus size={19} aria-hidden="true" /></button>
+      <span className="g99v-num" aria-live="polite">{`${zoom}%`}</span>
+      <button type="button" className="g99v-icon-btn" data-size="30" aria-label="Zoom in" title="Zoom in" disabled={zoom >= 150} onClick={() => setZoom(Math.min(150, zoom + 10))}><Plus size={19} aria-hidden="true" /></button>
     </div>
   );
 }
 
 function initials(name: string): string {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "Y";
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("").slice(0, 1) || "Y";
 }
 
-function Subtitle({ count, anchor }: { count: number; anchor: Element | null }): ReactNode {
+function Connectors({ columns }: { columns: number }) {
+  if (columns < 1) return null;
+  const stops = connectorStops(columns);
+  const first = stops[0]!, last = stops[stops.length - 1]!;
+  return (
+    <div aria-hidden="true" className="g99-tm-lines">
+      <span className="g99-tm-trunk" />
+      {columns > 1 ? <span className="g99-tm-bracket" style={{ left: `calc(${first}% - 6px)`, right: `calc(${100 - last}% - 6px)` }} />
+        : <span className="g99-tm-drop" style={{ left: "calc(50% - 1px)" }} />}
+      {stops.slice(1, -1).map((stop) => <span key={stop} className="g99-tm-drop" style={{ left: `calc(${stop}% - 1px)` }} />)}
+    </div>
+  );
+}
+
+function Header({ anchor, count, departments, canManage, onNewTeam, onNewBot }: {
+  anchor: Element | null;
+  count: number;
+  departments: number;
+  canManage: boolean;
+  onNewTeam?(): void;
+  onNewBot(): void;
+}) {
   if (!anchor) return null;
-  return createPortal(<p className="g99-tm-subtitle">{`${count} ${count === 1 ? "bot" : "bots"} · Your bots, their departments, and how they work together`}</p>, anchor);
+  const actions = anchor.parentElement?.querySelector(":scope > div:last-child");
+  const bots = `${count} ${count === 1 ? "bot" : "bots"}`;
+  const text = departments
+    ? `You, your ${departments} ${departments === 1 ? "department" : "departments"}, and the ${bots} in them. Click a bot to message it.`
+    : `You and your ${bots}. Click a bot to message it.`;
+  return (
+    <>
+      {createPortal(<p className="g99-tm-subtitle">{text}</p>, anchor)}
+      {canManage && actions && actions !== anchor && createPortal(
+        <span className="g99-tm-head-actions">
+          {onNewTeam && <button type="button" className="g99v-btn" onClick={onNewTeam}><FolderPlus size={16} aria-hidden="true" />New department</button>}
+          <button type="button" className="g99v-btn" data-variant="primary" onClick={onNewBot}><Plus size={16} aria-hidden="true" />New bot</button>
+        </span>,
+        actions,
+      )}
+    </>
+  );
 }
 
 export function Growth99TeamMap(props: Growth99TeamMapProps) {
   const growth99 = useGrowth99Skin();
   const desktop = useMediaQuery(SIDEBAR_INLINE);
-  const dispatch = useStoreDispatch();
-  const showThreads = useShowThreads();
   const name = useStoreSelector((state) => state.config?.profile?.name ?? "");
   const [zoom, setZoom] = useState(100);
   const [sharing, setSharing] = useState<string | null>(null);
+  const [library, setLibrary] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const libraryReturn = useRef<HTMLButtonElement>(null);
   const shown = desktop && !props.screens && growth99;
   const bots = useMemo(() => props.sections.flatMap((section) => [...section.chiefs, ...section.members]), [props.sections]);
-  const links = useMemo(() => teamLinks(bots, props.edges), [bots, props.edges]);
   const departments = props.sections.filter((section) => section.key !== "");
-  const loose = props.sections.find((section) => section.key === "");
-  const columns = departments.length + (loose && (loose.chiefs.length + loose.members.length) ? 1 : 0);
+  const loose = props.sections.find((section) => section.key === "" && section.chiefs.length + section.members.length > 0);
+  const columns = [...departments, ...(loose ? [loose] : [])];
   const heading = host?.closest("main")?.querySelector(":scope > header > div:first-child") ?? null;
-  const open = (bot: Bot) => openBot(dispatch, bot, showThreads);
+  const closeCard = useCallback(() => setOpenId(null), []);
+  const card = (bot: Bot, department: string) => <TeamBotCard bot={bot} department={department} canManage={props.canManage} onClose={closeCard} />;
 
   if (!shown) return <div ref={setHost} hidden />;
   return (
     <div ref={setHost} className="g99-tm" data-g99-team-map="">
-      <Subtitle count={bots.length} anchor={heading} />
-      <div className="g99-tm-scroll">
-        <div className="g99-tm-content" style={{ zoom: zoom / 100 }}>
-          <div className="g99-tm-you">
-            <InitialsAvatar initials={initials(name || "You")} size={40} />
-            <div>
-              <div className="g99-tm-you-name">{name || "You"}</div>
-              <div className="g99-tm-you-role">You</div>
+      <Header anchor={heading} count={bots.length} departments={departments.length} canManage={props.canManage} onNewTeam={props.onNewTeam} onNewBot={() => setLibrary(true)} />
+      <div className="g99-tm-board">
+        <div className="g99-tm-scroll">
+          <div className="g99-tm-content" style={{ zoom: zoom / 100 }}>
+            <div className="g99-tm-you-row">
+              <div className="g99-tm-you">
+                <span aria-hidden="true" className="g99-tm-you-initial">{initials(name || "You")}</span>
+                <span className="g99-tm-you-text">
+                  <span>{name || "You"}</span>
+                  <span>You</span>
+                </span>
+              </div>
+            </div>
+            <Connectors columns={Math.min(columns.length, 4)} />
+            <div className="g99-tm-grid" data-columns={Math.min(Math.max(columns.length, 1), 4)}>
+              {columns.map((section) => (
+                <Department key={section.key || "-general"} section={section} props={props} label={section.key ? section.name : "General"}
+                  openId={openId} onToggle={(bot) => setOpenId((now) => (now === bot.id ? null : bot.id))} onShare={setSharing} card={card} />
+              ))}
             </div>
           </div>
-          {columns > 0 && <span className="g99-tm-trunk" aria-hidden="true" />}
-          {columns > 1 && (
-            <>
-              <span className="g99-tm-bar" aria-hidden="true" style={{ width: columns === 2 ? "58%" : "80%" }} />
-              <span className="g99-tm-drops" aria-hidden="true" style={{ width: columns === 2 ? "58%" : "80%" }}>
-                {Array.from({ length: columns }, (_, index) => <span key={index} />)}
-              </span>
-            </>
-          )}
-          <div className="g99-tm-row">
-            {departments.map((section) => <Department key={section.key} section={section} props={props} onOpen={open} onShare={setSharing} />)}
-            {loose && loose.chiefs.length + loose.members.length > 0 && <Loose section={loose} links={links} onOpen={open} />}
-          </div>
+        </div>
+        <div className="g99-tm-foot">
+          <Legend />
+          <span className="g99-tm-composer-slot" aria-hidden="true" />
+          <Zoom zoom={zoom} setZoom={setZoom} />
         </div>
       </div>
-      <Zoom zoom={zoom} setZoom={setZoom} />
       {sharing !== null && <ShareTemplateDialog target={{ department: sharing }} onClose={() => setSharing(null)} />}
+      {library && <TeamLibraryPanel returnFocusRef={libraryReturn} onClose={() => setLibrary(false)} onImported={() => setLibrary(false)} />}
     </div>
   );
 }

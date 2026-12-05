@@ -1,4 +1,4 @@
-// Growth99 customization: the Version 1 dropdown, a button showing the choice with a menu of options under it.
+// Growth99 customization: the V6 dropdown, a button showing the choice with a menu of options under it.
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "./icons";
@@ -9,13 +9,15 @@ export interface MenuOption {
   icon?: ReactNode;
 }
 
-export function MenuSelect({ label, value, options, onChange, className = "g99-menu-select", children }: {
+export function MenuSelect({ label, value, options, onChange, className = "g99-menu-select", children, trigger }: {
   label: string;
   value: string;
   options: readonly MenuOption[];
   onChange: (value: string) => void;
   className?: string;
   children?: ReactNode;
+  /** Replaces the button's whole content, for a link-like "Change". */
+  trigger?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -39,9 +41,11 @@ export function MenuSelect({ label, value, options, onChange, className = "g99-m
     <div ref={rootRef} className={className} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); } }}>
       <button type="button" aria-label={`${label}: ${chosen?.label ?? ""}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         onClick={() => setOpen((current) => !current)}>
-        {children ?? chosen?.icon}
-        <span className="g99-menu-select-label">{chosen?.label}</span>
-        <Icon name="chevronDown" size={14} />
+        {trigger ?? <>
+          {children ?? chosen?.icon}
+          <span className="g99-menu-select-label">{chosen?.label}</span>
+          <Icon name="chevronDown" size={14} />
+        </>}
       </button>
       {open && (
         <div id={listId} role="listbox" aria-label={label} className="g99-menu-select-list">
