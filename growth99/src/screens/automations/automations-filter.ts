@@ -1,5 +1,5 @@
-// Growth99 customization: the department, bot and kind the Version 1 Automations page shows, shared by its header, its
-// rows and its calendar.
+// Growth99 customization: the department, bot, kind and search words the V6 Automations page shows, shared by its
+// header, its list and its calendar.
 import { useSyncExternalStore } from "react";
 
 import { type Automation } from "@/lib/automations";
@@ -14,14 +14,15 @@ export interface AutomationsFilter {
   department: string;
   botId: string;
   kind: AutomationsKind;
+  query: string;
 }
 
-let filter: AutomationsFilter = { department: ALL, botId: ALL, kind: ALL };
+let filter: AutomationsFilter = { department: ALL, botId: ALL, kind: ALL, query: "" };
 const listeners = new Set<() => void>();
 
 export function setAutomationsFilter(next: Partial<AutomationsFilter>): void {
   const merged = { ...filter, ...next };
-  if (merged.department === filter.department && merged.botId === filter.botId && merged.kind === filter.kind) return;
+  if (merged.department === filter.department && merged.botId === filter.botId && merged.kind === filter.kind && merged.query === filter.query) return;
   filter = merged;
   for (const listener of listeners) listener();
 }
@@ -46,13 +47,3 @@ export function botPasses(bot: Pick<Bot, "id" | "section"> | undefined, { depart
 export function filterAutomations<T extends Pick<Automation, "botId">>(automations: readonly T[], bots: readonly Pick<Bot, "id" | "section">[], current: Pick<AutomationsFilter, "department" | "botId">): T[] {
   return automations.filter((automation) => botPasses(bots.find((bot) => bot.id === automation.botId), current));
 }
-
-let forgetHandler: ((id: string) => void) | null = null;
-
-/** The header owns "Pause all"'s memory; a switch flipped by hand in a row hands that automation back to the person. */
-export function onForgetPausedByAll(handler: (id: string) => void): () => void {
-  forgetHandler = handler;
-  return () => { if (forgetHandler === handler) forgetHandler = null; };
-}
-
-export const forgetPausedByAll = (id: string): void => forgetHandler?.(id);

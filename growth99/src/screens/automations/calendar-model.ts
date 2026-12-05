@@ -1,15 +1,17 @@
-// Growth99 customization: what the Version 1 automations calendar draws. Each enabled schedule is laid over the shown
-// days: a schedule that runs more often than hourly becomes one strip above the grid, and schedules due at the same
-// minute share one block.
+// Growth99 customization: what the V6 automations calendar draws. Each enabled schedule is laid over the shown days on
+// 40px hours: a schedule that runs more often than hourly is left off the grid with a note above it, schedules due at
+// the same minute share one block, and a past block whose run did not finish is marked.
 import type { CalendarCall } from "@/lib/calendar-calls";
-import type { Routine, RoutineSchedule } from "@/lib/routines";
+import { isRoutineProblemRun, type Routine, type RoutineRun, type RoutineSchedule } from "@/lib/routines";
 import { addDays, atLocalTime, packCalendarCollisions, startOfDay } from "@/lib/routine-calendar";
 import { nextCronRuns } from "../../../../shared/routine-schedule";
 
-export const HOUR_PX = 38;
+export const HOUR_PX = 40;
 const MINUTE = 60_000;
-const BLOCK_PX = 40;
-const GROUP_ROW_PX = 24;
+const BLOCK_PX = 32;
+const GROUP_BLOCK_PX = 36;
+/** How far from its slot a scheduled run may start and still be that slot's run. */
+const SAME_SLOT = 15 * MINUTE;
 const CRON_PER_DAY = 24;
 
 export type Occurrence = { at: number; routine: Routine; call?: undefined } | { at: number; call: CalendarCall; routine?: undefined };
@@ -107,10 +109,28 @@ export function dayBlocks(dayOccurrences: readonly Occurrence[]): CalendarBlock[
     at: entries[0]!.at,
     entries,
     top: topOf(entries[0]!.at),
-    height: Math.max(BLOCK_PX, entries.length > 1 ? entries.length * GROUP_ROW_PX : 0),
+    height: entries.length > 1 ? GROUP_BLOCK_PX : BLOCK_PX,
   }));
   const layout = packCalendarCollisions(blocks.map((block) => ({ id: block.id, at: block.at, durationMinutes: (block.height / HOUR_PX) * 60 })));
   return blocks.map((block) => ({ ...block, ...(layout.get(block.id) ?? { column: 0, columns: 1 }) }));
+}
+
+/** A past slot whose run went wrong: its own run, or the one that started within a few minutes of it. */
+export function slotFailed(runs: readonly RoutineRun[], at: number, now = Date.now()): boolean {
+  if (at > now) return false;
+  const run = runs.find((candidate) => !candidate.manual && (candidate.scheduledFor === at || Math.abs((candidate.startedAt ?? candidate.scheduledFor) - at) <= SAME_SLOT));
+  return Boolean(run && isRoutineProblemRun(run));
+}
+
+/** "November 30 to December 6", "December 7 to 13", or one day: "Tuesday, December 1". */
+export function rangeTitle(start: number, days: number): string {
+  const first = new Date(start);
+  if (days === 1) return first.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const last = new Date(start);
+  last.setDate(last.getDate() + days - 1);
+  const month = (date: Date) => date.toLocaleDateString("en-US", { month: "long" });
+  const end = first.getMonth() === last.getMonth() ? `${last.getDate()}` : `${month(last)} ${last.getDate()}`;
+  return `${month(first)} ${first.getDate()} to ${end}`;
 }
 
 const STOP_WORDS = new Set(["a", "an", "and", "the", "for", "of", "to", "on", "in", "&", "-", "·"]);
