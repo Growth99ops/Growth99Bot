@@ -4,6 +4,7 @@
 // languages keep upstream's own words.
 import { useEffect } from "react";
 
+import { productName } from "@/lib/brand";
 import { activeLocale, t } from "@/lib/i18n";
 
 type Rule = { select: string; when: (text: string) => boolean; to: (text: string, element: Element) => string };
@@ -26,7 +27,7 @@ const RULES: Rule[] = [
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.browser.proxyDetail")),
     to: () => "Optional proxy for public websites in the built-in browser." },
-  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.experimental.newBrowserShort", { app: "MausBot" })),
+  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.experimental.newBrowserShort", { app: productName() })),
     to: () => "Sharper pages, uploads, downloads and pop-ups." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.threadCleanup.retention.plain")),
     to: () => t("settings.threadCleanup.retention.short") },

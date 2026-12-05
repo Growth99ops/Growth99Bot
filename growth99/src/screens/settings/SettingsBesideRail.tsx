@@ -10,6 +10,7 @@ import { AttachmentsBar } from "./AttachmentsBar";
 import { DevicesSeen } from "./DevicesSeen";
 import { EventLogFields } from "./EventLogFields";
 import { FoldAfter } from "./FoldAfter";
+import { GeneralPrivacy } from "./GeneralPrivacy";
 import { LearnedAvatars } from "./LearnedAvatars";
 import { NavCounts } from "./NavCounts";
 import { PageCrumb } from "./PageCrumb";
@@ -43,5 +44,6 @@ export function SettingsBesideRail() {
     <FoldAfter />
     <NavCounts />
     <PageCrumb />
+    <GeneralPrivacy />
   </>;
 }
