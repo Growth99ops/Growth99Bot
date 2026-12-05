@@ -703,31 +703,8 @@
   }
 }
 
-/* ---- Inbox: upstream's panel (src/components/inbox/InboxPanel.tsx) as a page on desktop, under the heading and
-   quick ask of growth99/src/screens/inbox-home/Growth99InboxHeader.tsx ---- */
-
-.g99-inbox-head {
-  display: none;
-}
-@media (min-width: 768px) {
-  .g99-inbox-head {
-    position: fixed;
-    top: 9px;
-    left: 77px;
-    right: 9px;
-    z-index: 42;
-    display: flex;
-    flex-direction: column;
-    border-radius: 16px 16px 0 0;
-    background: var(--color-app);
-    font-family: var(--font-sans);
-  }
-  .g99-inbox-ask {
-    width: calc(100% - 56px);
-    max-width: 880px;
-    margin: 0 auto;
-  }
-}
+/* ---- Inbox: upstream's panel (src/components/inbox/InboxPanel.tsx), whose reading view opens in the Inbox page's card
+   (growth99/src/screens/inbox-home/Growth99InboxHeader.tsx) ---- */
 
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
   @media (min-width: 768px) {
