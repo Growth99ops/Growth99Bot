@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import type { InstanceInfo } from "@/state/store";
+import { Switch } from "@/components/SettingsPrimitives";
 import { useStoreSelector } from "@/state/store-select";
 import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
@@ -42,17 +43,17 @@ export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceIn
 
   return (
     <div data-growth99="pool-accounts" className="rounded-xl border border-hairline/50 bg-panel/40 px-3 py-2.5">
-      <label className="flex cursor-pointer items-start gap-3">
+      <div className="flex items-start gap-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-medium text-ink">Pool accounts</span>
+          <span id="g99-pool-accounts" className="block text-[14px] font-medium text-ink">Pool accounts</span>
           <span className="block text-[12px] leading-relaxed text-ink-secondary">
             {otherSignInOfSameSubscription(accounts[0]!, accounts[1]!)
               ? "Bots use one account; another one stands in when it is signed out. This provider does not allow moving between sign-ins of the same plan at a usage limit, so at a limit bots wait or use their backup AIs."
               : `Bots use one account until it reaches a usage limit, then the next one that can run, and go back once the first resets. Every bot on these ${accounts.length} accounts uses the pool; no bot needs its own backups.`}
           </span>
         </span>
-        <input type="checkbox" role="switch" checked={on} disabled={busy} onChange={(event) => void toggle(event.target.checked)} className="mt-1 accent-accent" aria-label="Pool accounts" />
-      </label>
+        <Switch checked={on} disabled={busy} aria-labelledby="g99-pool-accounts" onClick={() => void toggle(!on)} className="mt-0.5" />
+      </div>
       {on && <p className="mt-1 text-[12px] text-ink-secondary">{`Use accounts: fill first, in the order listed above.${inUse ? ` In use now: ${inUse}.` : ""}`}</p>}
       {error && <p role="alert" className="mt-1 text-[12px] text-danger">{error}</p>}
     </div>

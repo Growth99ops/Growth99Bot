@@ -30,7 +30,7 @@ plugged in, and each such place is a short hook marked with a `growth99:` commen
 
 ### Department access (roles)
 
-Admins open **Settings → People → Department access**. There they:
+Admins open **Settings → People → Who sees each department** (the department access card). There they:
 
 - create **roles**: a name and a list of people (email addresses, or `@domain` for everyone at a domain);
 - give each **department** (sidebar section; "General" is the bots with no department) to one or more roles.
@@ -202,11 +202,7 @@ Known differences from the design (kept because closing them would drop an upstr
   own page; there is no "runs out around" projection, no per-key monthly budget and no "step N of about M".
 - Notifications: no Snooze (upstream's feed has none); limit-pool moves are not notifications yet.
 - Inbox: no inline reply and no "closest model at $0.01 a turn" suggestion; Change model is in Automations.
-- Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
-  bots keeps the About me text box and "Your name on this server"; Appearance keeps upstream's extra layout and pinned
-  settings below Threads; AI folds its extra settings (routing, images) under "More AI settings".
-- Settings wording (`growth99/src/screens/settings/SettingsWording.tsx`) shows the design's English labels; other
-  languages keep upstream's text.
+- Settings follow Version 6; see "Settings (Version 6)" below for what it draws and what it keeps.
 - Chat: the model button shows the real model (in Advanced mode it stays in the composer), department headers keep
   upstream's collapse and ⋯ menu, and the call button stays in the composer. In Advanced mode, thread lists, Tools and
   the account row move to the tabs bar and the rail.
@@ -214,6 +210,72 @@ Known differences from the design (kept because closing them would drop an upstr
 
 After an upstream merge, open each page in both themes. If upstream renames a variable, a `data-look` value or an
 attribute, update the stylesheet: the page only falls back to upstream's look, nothing breaks.
+
+### Settings (Version 6)
+
+Settings follows the design canvas's **Version 6** Settings pages (Settings, SetDevices, SetImport, SetData, SetPeople,
+SetFeatures, SetAI, SetYou, SetDesktops, SetGeneral, SetAppearance, Vault) in dark and light, on desktop. It is still
+upstream's Settings: every page, row, fold and action is upstream's, restyled through its `data-*` markers in
+`growth99/src/theme/screens/settings.css`, with a few Growth99 parts drawn into the pages
+(`growth99/src/screens/settings/`, mounted from `SettingsBesideRail.tsx`).
+
+- **Frame.** Settings sits on the frame right of the workspace nav and under the top bar (`--g99-nav-width`, default
+  240px, and `--g99-topbar-height`, default 68px, which the shell may set). The Version 6 colours are set on the
+  settings sheet itself (`[data-settings-sheet]`), so Settings reads them even where the app-wide skin is older. The
+  nav card and the page column scroll as one; a newly opened page starts at its top.
+- **Nav card** (`NavCounts.tsx`): titled Settings, its search, then the pages grouped as This server (Overview, Devices,
+  Import & export, Data, People, Features), Bots and AI (AI, You and your bots, Desktops & browser, Vault, Spending) and
+  This browser (General, Appearance). Devices, People, AI ("5 ready") and Vault show counts read from what Settings
+  already reads. Pages Version 6 leaves out stay after the groups (Your account, and Storage, Installations or Plan where
+  upstream shows them); Privacy is drawn inside General instead (`GeneralPrivacy.tsx`) and still opens from search.
+- **Page header** (`PageCrumb.tsx`): the page's icon in a 46px accent tile, "Settings › Page" and the 28px title; the
+  design's one-line intro on AI, People, Vault, You and your bots, Desktops, General and Appearance (English only, from
+  `SettingsWording.tsx`). Actions sit beside the title through upstream's own header action.
+- **Overview** (`OverviewCards.tsx`): the server's hero (its address, Running, the version and upstream's update action
+  for the super admin only, and "Up for N days" once the server answers `GET /api/growth99/settings/overview`), four
+  tiles (Devices with how many are online, AI providers ready or needing attention, People and admins, Vault items with
+  2-step), Health (the bots' sandbox for the super admin, automations waiting on you, storage, Back up now which opens
+  Import & export) and Address and sign-in (the domain with Change, which goes to upstream's address setting, and how
+  people sign in). Upstream's Updates, In the sidebar and address groups stay below; At a glance is replaced by the tiles.
+- **People** (`PeopleCards.tsx`): Copy invite link beside the title, an Invite someone card and Members as a table:
+  initial, name (your own) or a masked address (`l•••@example.com`, the full address on hover), You, a role menu
+  (Admin / User), devices, last seen, this month's spend and an actions menu (Invite link, Remove). It reads and saves
+  the sign-in lists exactly as upstream's People section does, with upstream's helpers; on a server whose people a
+  portal manages, upstream's section shows instead. Department access is drawn as **Who sees each department** (see
+  "Department access" above): New role in its title row, a lettered tile per department with its bots and who it is
+  given to, then Members see, Roles, Department group chats and Access levels.
+- **AI** (`AiProviders.tsx`): Check again and Add a provider beside the title. Upstream's provider list is drawn as
+  **Connected** (each provider's own mark from upstream's provider icons on a neutral plate, a status pill, how it signs
+  in or its pool, what is left of its tightest limit or how many of its pooled accounts can run, read from the Usage
+  page's limit reads, and Manage) and **Add a provider** tiles with See N more. Manage and Set up open upstream's own
+  folds in place, where the Pool accounts switch and members' accounts are as before.
+- **Vault**: Add to Vault beside the title, the All / Logins / Keys filter, the search, "Saved logins and keys" with its
+  item count, and rows with a tile, the 2-step pill, the item's line, who may use it ("Any bot" or the bot), when it was
+  last used, Change and Delete. Members' Your Vault, the department Vault, Bitwarden, 1Password and the AI and app keys
+  stay as before (the last three under "More: password managers and keys").
+- **Other pages** keep their rows and get the Version 6 rows, switches (40×24), segmented choices, selects, status pills
+  ("Ready", "Not set up", "Needs attention" with the warning Set up), the Online pill, merged cards and empty states.
+
+Kept although Version 6 does not draw them: Features → Department group chats; Appearance → Tab icon, Chat text size and
+the extra layout settings; You and your bots → "Your name on this server" (the Name field saves it for non-owners) and
+Limits; the AI page's Backup model, its "More AI settings" fold and Other services' descriptions; Data → Activity's
+footnote; Devices' empty states; every upstream page outside the design.
+
+Not built, on purpose or open:
+
+- The AI page's "When an account hits its limit: Wait / Next account / Backup AI" choice and Defaults card. Upstream
+  keeps these as separate settings (continue after a limit, the backup model, and each provider's Pool accounts switch,
+  which never rotates sign-ins of one Claude, ChatGPT, Grok or Antigravity plan); merging them into one choice needs the
+  owner's decision. They stay as upstream draws them.
+- Per-key monthly budgets ("$50 monthly budget") do not exist; upstream has one monthly spend limit (Settings →
+  Spending).
+- Overview's Restart, automatic backups ("Last backup today at 3:00 AM") and "Install updates automatically" need new
+  server work and the owner's approval; Back up now opens Import & export, where Export full backup is.
+- "Add a provider" is drawn inside the Connected card, not as its own card below a Defaults card.
+
+The overview route is `GET /api/growth99/settings/overview` (admins) → `{ startedAt }`, in
+`growth99/server/settings/overview.ts`; it is registered in `installGrowth99` with
+`deps.routes.push(createSettingsOverviewRoutes())`. Until then the hero leaves "Up for" out.
 
 ### Product name and people's names
 

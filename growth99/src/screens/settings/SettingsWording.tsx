@@ -4,6 +4,7 @@
 // languages keep upstream's own words.
 import { useEffect } from "react";
 
+import { productName } from "@/lib/brand";
 import { activeLocale, t } from "@/lib/i18n";
 
 type Rule = { select: string; when: (text: string) => boolean; to: (text: string, element: Element) => string };
@@ -14,12 +15,25 @@ const exactly = (value: () => string) => (text: string) => text === value();
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const RULES: Rule[] = [
+  { select: ":scope[data-settings-page-open=\"ai\"] [data-settings-header] > [data-settings-scope]", when: () => true,
+    to: () => "The AI models your bots can use, how much of each is left, and what happens when one runs out." },
+  { select: ":scope[data-settings-page-open=\"people\"] [data-settings-header] > [data-settings-scope]", when: () => true,
+    to: () => "Who can sign in to this server, what each person can do, and which departments they see." },
+  { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-header] > [data-settings-intro]", when: (text) => text === "Passwords and logins your bots can use.",
+    to: () => "Passwords and keys your bots can use. Bots never show them in chat." },
+  { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-block=\"saved-list\"] > div:first-child h3", when: (text) => text === "Saved logins and secrets",
+    to: () => "Saved logins and keys" },
+  { select: ":scope[data-settings-page-open=\"vault\"] button[data-vault-filter]", when: (text) => text === "Keys & secrets", to: () => "Keys" },
+  { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-block=\"saved-list\"] [data-settings-actions] .ui-button", when: (text) => text === "Add", to: () => "Add to Vault" },
+  { select: "li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child > span:nth-child(2)", when: (text) => text === "2FA", to: () => "2-step" },
+  { select: ":scope[data-settings-page-open=\"ai\"] [data-settings-block=\"providers\"] > section > div:first-child h3", when: exactly(() => t("settings.ai.providers")), to: () => "Connected" },
+  { select: "nav button[data-settings-identity][data-settings-page=\"overview\"] > span:nth-child(2)", when: () => true, to: () => "Overview" },
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.browser.proxyDetail")),
     to: () => "Optional proxy for public websites in the built-in browser." },
-  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.experimental.newBrowserShort", { app: "MausBot" })),
+  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.experimental.newBrowserShort", { app: productName() })),
     to: () => "Sharper pages, uploads, downloads and pop-ups." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.threadCleanup.retention.plain")),
     to: () => t("settings.threadCleanup.retention.short") },
