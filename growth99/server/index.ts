@@ -17,6 +17,8 @@ import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 import { createAccountsUsageRoutes } from "./usage/accounts.ts";
 import { createUsageAccess } from "./usage/access.ts";
 import { createScopedInsightsRoutes } from "./usage/insights.ts";
+import { AntigravityLimits, createLimitsRoutes, type LimitsRouteDeps } from "./usage/limits.ts";
+import { runAgyUsage } from "./usage/agy-runner.ts";
 import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
@@ -70,6 +72,8 @@ export interface Growth99Deps {
   botVisible: MemberVaultDeps["botVisible"];
   /** Automations follow their bot's model; `record` writes a Settings → Activity row with no person behind it. */
   automations: Omit<AutomationModelDeps, "store" | "log" | "healEveryMs">;
+  /** The Usage page's Antigravity limits: each account's config and last snapshot. */
+  usageLimits: Pick<LimitsRouteDeps, "configs" | "snapshot">;
 }
 
 export interface Growth99 {
@@ -105,6 +109,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
+  deps.routes.push(createLimitsRoutes({ ...deps.usageLimits, limits: new AntigravityLimits({ run: runAgyUsage }) }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));

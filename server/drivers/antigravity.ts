@@ -51,6 +51,7 @@ import {
   installAntigravityRuntime,
   refuseAntigravityTooOld,
   resolveAntigravityRuntime,
+  AntigravitySetupError,
   type AntigravityRuntime,
 } from "./antigravity-runtime.ts";
 import { acpFileEditWithin } from "./permission-command.ts";
@@ -141,13 +142,13 @@ const loginProcesses = new Map<string, LoginProcesses>();
  * sign-in, and could write it back. Each account's is its own (antigravity-acp.ts starts the CLI so it keeps one per
  * profile). */
 const nativeSigningOut = new Map<string, Promise<void>>();
-const nativeSignOutDone = async (instanceId: string) => {
+export const nativeSignOutDone = async (instanceId: string) => { // growth99: the Usage page's `agy usage` waits for a sign-out too
   for (let running = nativeSigningOut.get(instanceId); running; running = nativeSigningOut.get(instanceId)) await running.catch(() => {});
 };
 
 /** A native process of an account whose sign-in is being removed was let in before that began: it is ended at once,
  * before it can use or write back the old sign-in. */
-function trackNative(instanceId: string, child: ChildProcess): void {
+export function trackNative(instanceId: string, child: ChildProcess): void { // growth99: and is tracked like the driver's own CLI processes
   runtimeProcesses.track(instanceId, child);
   if (nativeSigningOut.has(instanceId)) void killCliTree(child).catch(() => false);
 }
@@ -309,7 +310,7 @@ const support: AcpSupport = {
       if (runtime.harnessPath === null) {
         // A CLI that could not answer leaves `authenticated` out, which no caller reads as signed out.
         const authenticated = await nativeSignedIn(instanceId, runtime, profile).catch(() => undefined);
-        return { state: "available", version: runtime.version, nativeCli: true, ...(authenticated === undefined ? {} : { authenticated }) };
+        return { state: "available", version: runtime.version, nativeCli: true, ...(runtime.source === "path" ? { ownCli: true } : {}), ...(authenticated === undefined ? {} : { authenticated }) };
       }
       return {
         state: "available",
@@ -317,7 +318,7 @@ const support: AcpSupport = {
         authenticated: await antigravityProfileAuthenticated(profile),
       };
     } catch (error) {
-      return { state: "unavailable", reason: error instanceof Error ? error.message : String(error) };
+      return { state: "unavailable", reason: error instanceof Error ? error.message : String(error), ...(error instanceof AntigravitySetupError && error.missing ? { missing: true, ...(error.old ? { oldCli: error.old } : {}) } : {}) };
     }
   },
 
@@ -445,7 +446,7 @@ export const AntigravityDriver: ProviderDriver<AcpConfig> = {
         // The engine updater (or another account's card) is installing a runtime here now.
         if (snapshot.state === "unavailable" && antigravityInstallRunning()) return { ...snapshot, installing: true };
         return snapshot.state === "unavailable" && installFailure
-          ? { ...snapshot, reason: installFailure }
+          ? { ...snapshot, reason: installFailure, missing: undefined, oldCli: undefined }
           : snapshot;
       },
       ...(antigravityManagedInstallAvailable()

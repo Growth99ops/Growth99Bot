@@ -13,7 +13,7 @@ import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, InsightTotals, UsageInsights } from "../../../../shared/usage-insights";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { departmentLabel, useDepartmentAdmin } from "../../me";
-import { AccountLimits } from "./AccountLimits";
+import { AccountLimits, LimitsSummary, useLimitReports } from "./AccountLimits";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 
 type Metric = "cost" | "tokens";
@@ -417,6 +417,7 @@ export function Growth99UsagePage() {
   const version = useLiveVersion();
   const { data, failed } = useInsights(period, version, reader);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
+  const limits = useLimitReports(admin);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -460,13 +461,14 @@ export function Growth99UsagePage() {
         <div className="g99-page-body g99-usage-body">
           {reader === "none" ? <p className="g99-usage-intro">Usage is for admins and department admins.</p> : <>
             <KpiStrip data={data} metric={metric} period={period} failed={failed} />
+            {admin && <LimitsSummary reports={limits} />}
             {allTime || !admin ? data && (
               <div className="g99-usage-row">
                 <DailyChart data={data} metric={metric} />
                 <ProvidersCard data={data} metric={metric} />
               </div>
             ) : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>}
-            {admin && <AccountLimits admin range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
+            {admin && <AccountLimits admin reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
             {reader !== "unknown" && <LimitedBots />}
           </>}
         </div>
