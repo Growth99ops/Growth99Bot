@@ -1412,17 +1412,34 @@
     }
     [data-settings-block="saved-list"] > div:first-child [data-settings-actions] {
       position: absolute;
-      top: -61px;
-      right: 0;
+      top: -91px;
+      right: 4px;
     }
     [data-settings-block="saved-list"]:has(> div > [data-vault-filter], > div > [data-vault-search]) > div:first-child [data-settings-actions] {
-      top: -116px;
+      top: -151px;
     }
     [data-settings-block="saved-list"] [data-settings-actions] > div > .ui-button {
       height: 38px;
+      min-height: 38px;
       border-color: var(--color-accent);
       background: var(--color-accent);
+      box-shadow: var(--g99-set-primary-shadow);
       color: var(--color-accent-ink);
+    }
+    [data-settings-block="saved-list"] [data-settings-actions] > div > .ui-button:enabled:hover {
+      border-color: var(--g99-accent-hover);
+      background: var(--g99-accent-hover);
+    }
+    [data-settings-block="saved-list"] > div:first-child h3 {
+      font-family: var(--g99-set-display);
+      font-size: 19px;
+      line-height: 1.3;
+    }
+    [data-g99-vault-count] {
+      margin: 2px 0 0;
+      color: var(--color-ink-secondary);
+      font-size: 14px;
+      line-height: 21px;
     }
     [data-settings-block="saved-list"] [data-settings-actions] > div > .ui-button::before {
       content: "";
@@ -1437,8 +1454,8 @@
     [data-settings-block="saved-list"] > div:has(> [data-vault-filter], > [data-vault-search]) {
       position: absolute;
       top: -55px;
-      left: 0;
-      right: 0;
+      left: 4px;
+      right: 4px;
       flex-wrap: nowrap;
       gap: 10px;
       padding: 0;
@@ -1449,13 +1466,13 @@
       flex: none;
       gap: 2px;
       padding: 3px;
-      border: 1px solid var(--color-hairline);
-      border-radius: 10px;
-      background: var(--color-frame);
+      border: 0;
+      border-radius: 11px;
+      background: var(--color-raised);
     }
     button[data-vault-filter] {
       flex: none;
-      padding: 6px 12px;
+      padding: 5px 12px;
       border-radius: 8px;
       background: transparent;
       color: var(--color-ink-secondary);
@@ -1464,18 +1481,18 @@
       line-height: 21px;
     }
     button[data-vault-filter][aria-pressed="true"] {
-      background: var(--color-raised);
+      background: var(--color-card);
       color: var(--color-ink);
     }
     input[data-vault-search] {
-      width: 218px;
+      width: 220px;
       max-width: none;
       height: 38px;
       min-height: 38px;
       margin-inline-start: auto;
       padding-inline: 36px 12px;
-      border: 0;
-      border-radius: 10px;
+      border: 1px solid var(--color-hairline);
+      border-radius: 11px;
       background: var(--color-card) var(--g99-vault-search-icon) 12px center / 16px 16px no-repeat;
       box-shadow: none;
       font-size: 14px;
@@ -1490,16 +1507,19 @@
     [data-settings-block="saved-list"] > p:last-child {
       display: none;
     }
+    [data-settings-block="saved-list"] > [data-settings-rows] > ul > li + li {
+      border-top: 1px solid var(--color-hairline);
+    }
     li[data-g99-vault-row] > div:first-child {
       align-items: center;
-      gap: 12px;
-      margin: 0 -12px;
-      padding: 12px;
+      gap: 14px;
+      margin: 0 -8px;
+      padding: 12px 8px;
       border-radius: 12px;
       transition: background-color 0.15s ease;
     }
     li[data-g99-vault-row] > div:first-child:hover {
-      background: var(--color-raised);
+      background: var(--g99-subtle);
     }
     li[data-g99-vault-row] > div:first-child > svg:first-child {
       box-sizing: border-box;
@@ -1507,8 +1527,8 @@
       height: 38px;
       margin: 0;
       padding: 10px;
-      border-radius: 11px;
-      background: var(--color-app);
+      border-radius: 10px;
+      background: var(--g99-subtle);
       color: var(--color-ink-secondary);
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child,
@@ -1519,24 +1539,38 @@
       line-height: 22.5px;
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child > span:nth-child(2) {
-      gap: 0;
-      padding: 0 6px;
-      border: 1px solid color-mix(in srgb, var(--color-success) 53%, transparent);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--color-success);
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 16.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 13px;
+      background: var(--g99-accent-tint);
+      color: var(--color-accent-text);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 19.5px;
+    }
+    li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child > span:nth-child(2)::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      margin: 0 6px 0 0;
+      border-radius: 50%;
+      background: currentColor;
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > :first-child > span:nth-child(2) > svg {
       display: none;
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > :nth-child(n + 2) {
       margin-top: 0;
+      overflow: hidden;
       color: var(--color-ink-secondary);
-      font-size: 13px;
-      line-height: 19.5px;
+      font-size: 14px;
+      line-height: 21px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     li[data-g99-vault-row] > div:first-child > div.min-w-0 > :nth-child(n + 2):not([data-login-held-back], [data-g99-vault-line]) {
       display: none;
@@ -1555,21 +1589,21 @@
     }
     [data-g99-vault-who] {
       display: inline-flex;
-      width: 130px;
+      width: 150px;
       min-width: 0;
       flex: none;
       align-items: center;
       gap: 6px;
       color: var(--color-ink-secondary);
-      font-size: 13px;
-      line-height: 19.5px;
+      font-size: 14px;
+      line-height: 21px;
     }
     [data-g99-vault-used] {
-      width: 96px;
+      width: 130px;
       flex: none;
       color: var(--color-ink-tertiary);
-      font-size: 13px;
-      line-height: 19.5px;
+      font-size: 14px;
+      line-height: 21px;
     }
     li[data-g99-vault-row] > div:first-child > div.shrink-0 {
       gap: 0;
@@ -2072,6 +2106,8 @@
   [data-g99-size="14"]::after { font-size: 14px; }
   [data-g99-size="15"]::after { font-size: 15px; }
   [data-g99-size="16"]::after { font-size: 16px; }
+  [data-g99-size="17"]::after { font-size: 17px; }
+  [data-g99-size="19"]::after { font-size: 19px; }
 }
 
 /* Data → the event-log limits as a number and its unit (growth99/src/screens/settings/EventLogFields.tsx); upstream's
@@ -2656,19 +2692,17 @@
 .g99-vault-heading {
   margin: 0;
   color: var(--color-ink);
-  font: 600 13px/1.4 var(--font-sans);
+  font: 600 15px/1.5 var(--font-sans);
 }
 .g99-vault-list > ul {
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-hairline);
-  border-radius: 12px;
   list-style: none;
 }
 .g99-vault-list > ul > li {
   display: flex;
   flex-direction: column;
-  padding: 8px 12px;
+  padding: 12px 0;
 }
 .g99-vault-list > ul > li + li {
   border-top: 1px solid var(--color-hairline);
@@ -2681,11 +2715,28 @@
 }
 .g99-vault-name {
   color: var(--color-ink);
-  font: 400 14px/1.4 var(--font-sans);
+  font: 600 15px/1.5 var(--font-sans);
 }
 .g99-vault-bots {
   color: var(--color-ink-secondary);
-  font: 400 12px/1.4 var(--font-sans);
+  font: 400 14px/1.45 var(--font-sans);
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"] {
+  .g99-my-vault-field {
+    gap: 6px;
+    font: 600 14px/1.5 var(--font-sans);
+  }
+  .g99-my-vault-field > input {
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--color-card);
+    font: 400 15px/1.4 var(--font-sans);
+  }
+  button[data-g99-text] {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 /* Upstream's version, updates and help (release notes, feedback, About) show only to the super admin
