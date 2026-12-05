@@ -1,25 +1,35 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+// Growth99 customization: the V6 Inbox page on desktop: one card with the list on the left (All / Needs you /
+// Finished) and the chosen line on the right. An automation that stopped shows its last runs and how to get it running;
+// a result shows what the bot said; a question opens upstream's own reading view in the right-hand side.
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import type { InboxRow } from "../../../../shared/inbox";
+import { plainPreviewText } from "../../../../shared/plain-preview";
 import { useAllAutomationActions } from "@/components/automations/app-actions";
+import { FixButton } from "@/components/automations/parts";
 import { headlineOf } from "@/components/inbox/inbox-answer";
 import { inboxFixes, reasonOf, senderLabel } from "@/components/inbox/inbox-view";
 import { useInboxActions } from "@/components/inbox/use-inbox-actions";
 import { botFaces, type BotFace } from "@/components/SidebarBotActivity";
-import { threadUpdatedLabel } from "@/components/SidebarThreadRow";
 import { NeedsYouLine } from "@/components/TeamOwner";
+import { latestRun, plainWhen } from "@/lib/automations";
 import { useSharedClock } from "@/lib/shared-clock";
 import { closeInbox, doneInboxRow, markAllInboxRead, readInboxLine, readInboxRow, useInboxMarkingAll, useInboxPanel, useInboxView } from "@/state/inbox";
 import { sameJson } from "@/state/same-json";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useTeamPeople } from "@/state/team-people";
 import { useLeaveOnNavigation } from "./home-state";
-import { dayAndTime, NoFace, StuckAutomationRow, useStuckAutomations } from "./needs";
-import { Face, QuickAsk } from "./QuickAsk";
+import { dayAndTime, NoFace, shortReason, useStuckAutomations, type StuckAutomation } from "./needs";
+import { Face } from "./QuickAsk";
+import { runStrip } from "./inbox-model";
 
 const CHECK = "M5 12l5 5 9-10";
-const NEEDS_SHOWN = 4;
+
+type Tab = "all" | "needs-you" | "finished";
+type Pick = { kind: "ask"; row: InboxRow } | { kind: "news"; row: InboxRow } | ({ kind: "automation" } & StuckAutomation);
+
+const pickKey = (pick: Pick): string => (pick.kind === "automation" ? `auto:${pick.automation.kind}:${pick.automation.id}` : `${pick.kind}:${pick.row.id}`);
 
 function Head({ unread }: { unread: boolean }) {
   const markingAll = useInboxMarkingAll();
@@ -27,7 +37,7 @@ function Head({ unread }: { unread: boolean }) {
     <header className="g99-page-head">
       <div>
         <h1 className="g99-page-title">Inbox</h1>
-        <p className="g99-page-sub">What your bots finished, and what is waiting on you</p>
+        <p className="g99-page-sub">What your bots finished, and what is waiting on you.</p>
       </div>
       {unread && (
         <button type="button" className="g99-button" onClick={markAllInboxRead} disabled={markingAll}>
@@ -39,47 +49,135 @@ function Head({ unread }: { unread: boolean }) {
   );
 }
 
-function AskRow({ row, face, now }: { row: InboxRow; face: BotFace | undefined; now: number }) {
+function ListRow({ pick, face, selected, now, onPick }: { pick: Pick; face: BotFace | undefined; selected: boolean; now: number; onPick(): void }) {
+  const automation = pick.kind === "automation" ? pick.automation : null;
+  const row = pick.kind === "automation" ? null : pick.row;
+  const title = automation ? automation.name : row!.origin?.title || headlineOf(row!);
+  const at = automation ? (latestRun(automation)?.finishedAt ?? latestRun(automation)?.startedAt ?? 0) : row!.at;
+  const line = automation ? shortReason(pick.kind === "automation" && pick.status.state === "needs-you" ? pick.status.reason ?? "" : "")
+    : pick.kind === "ask" ? reasonOf(row!) : plainPreviewText(row!.text);
+  const who = automation ? face?.name ?? "" : senderLabel(row!);
+  const needs = pick.kind !== "news";
   return (
-    <div className="g99-home-row g99-inbox-row" data-g99-inbox-ask={row.id}>
-      {face ? <Face bot={face} size={36} /> : <NoFace />}
-      <div className="g99-home-row-text">
-        <span className="g99-home-row-title">{headlineOf(row)}</span>
-        <span className="g99-home-row-line"><span className="g99-home-row-warn">{reasonOf(row)}</span> · {senderLabel(row)}</span>
-      </div>
-      <time className="g99-home-row-time" dateTime={new Date(row.at).toISOString()}>{dayAndTime(row.at, now)}</time>
-      <button type="button" className="g99-button-warn" onClick={() => readInboxLine(row.id)}>Answer</button>
-    </div>
-  );
-}
-
-function NewsRow({ row, face, now, lead, onOpen }: { row: InboxRow; face: BotFace | undefined; now: number; lead: boolean; onOpen(row: InboxRow): void }) {
-  const title = row.origin?.title || headlineOf(row);
-  const line = row.kind === "result" ? `${senderLabel(row)} finished this run` : `${senderLabel(row)} · ${reasonOf(row)}`;
-  return (
-    <div className="g99-inbox-news" data-unread={row.unread ? "" : undefined} data-lead={lead ? "" : undefined}>
-      <button type="button" className="g99-home-row g99-inbox-row" onClick={() => onOpen(row)} title={headlineOf(row)}>
-        {face ? <Face bot={face} size={36} /> : <NoFace />}
-        <span className="g99-home-row-text">
-          <span className="g99-home-row-title">{title}</span>
-          <span className="g99-home-row-line">{line}</span>
+    <button type="button" className="g99-inbox-item" aria-current={selected ? "true" : undefined} data-unread={row?.unread ? "" : undefined} onClick={onPick}>
+      <span className="g99-face-ring" data-tone={needs ? "needs-you" : "none"}>{face ? <Face bot={face} size={32} /> : <NoFace />}</span>
+      <span className="g99-inbox-item-text">
+        <span className="g99-inbox-item-top">
+          <span className="g99-inbox-item-title">{title}</span>
+          {at > 0 && <span className="g99-inbox-item-time g99-num">{dayAndTime(at, now).replace(/^Today /, "")}</span>}
         </span>
-        <time className="g99-home-row-time" dateTime={new Date(row.at).toISOString()}>{threadUpdatedLabel(row.at, now)}</time>
-        <span className="g99-inbox-dot" aria-label={row.unread ? "Unread" : undefined} role={row.unread ? "img" : undefined} />
-      </button>
-      {row.tab === "info" && (
-        <button type="button" className="g99-inbox-done" aria-label="Done" title="Done" onClick={() => doneInboxRow(row)}>
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={CHECK} /></svg>
-        </button>
-      )}
+        <span className="g99-inbox-item-line" data-tone={needs ? "warning" : undefined}>{line}</span>
+        {who && <span className="g99-inbox-item-who">{who}</span>}
+      </span>
+    </button>
+  );
+}
+
+function RunStrip({ pick }: { pick: Extract<Pick, { kind: "automation" }> }) {
+  const strip = runStrip(pick.automation.runs);
+  if (!strip.runs.length) return null;
+  return (
+    <div className="g99-inbox-strip-block">
+      <div className="g99-inbox-strip-head">
+        <span>{`Last ${strip.runs.length} ${strip.runs.length === 1 ? "run" : "runs"}`}</span>
+        {strip.stoppedAt && <span>{`Stopped finishing at ${new Date(strip.stoppedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}</span>}
+      </div>
+      <div className="g99-inbox-strip" role="img" aria-label={strip.label}>
+        {strip.runs.map((run) => <span key={run.id} data-ok={run.ok ? "" : undefined} />)}
+      </div>
     </div>
   );
 }
 
-/** The Inbox page from the design, over upstream's inbox panel on desktop: what waits on the person (asks, fixes and the
- * automations that stopped), then what the bots finished. Opening an ask reads it in upstream's panel. */
-function InboxPage() {
+function AutomationDetail({ pick, face, actions }: { pick: Extract<Pick, { kind: "automation" }>; face: BotFace | undefined; actions: ReturnType<typeof useAllAutomationActions> }) {
   const dispatch = useStoreDispatch();
+  const { automation, status } = pick;
+  const last = latestRun(automation);
+  const fix = status.state === "needs-you" ? status.fix : undefined;
+  const when = automation.schedule ? plainWhen(automation.schedule) : "";
+  const meta = [face?.name, when, last ? `Last tried ${dayAndTime(last.finishedAt ?? last.startedAt ?? last.scheduledFor).replace(/^Today /, "today at ")}` : ""].filter(Boolean).join(". ");
+  const edit = () => { closeInbox(); dispatch({ type: "showRoutines" }); };
+  return (
+    <div className="g99-inbox-detail-body">
+      <div className="g99-inbox-detail-head">
+        {face ? <Face bot={face} size={40} /> : <NoFace />}
+        <div className="g99-inbox-detail-title">
+          <h2>{automation.name}</h2>
+          {meta && <p>{meta}</p>}
+        </div>
+        {last?.threadId && <button type="button" className="g99-btn" onClick={() => { closeInbox(); actions.openRun(automation, last); }}>Open chat</button>}
+      </div>
+      {status.reason && <p className="g99-inbox-reason">{status.reason}</p>}
+      <RunStrip pick={pick} />
+      <div className="g99-inbox-steps">
+        <h3>How to get it running</h3>
+        <ol>
+          {fix && fix !== "run" && (
+            <li>
+              <span className="g99-inbox-step-text">Fix what stopped it</span>
+              <span className="g99-home-fix"><FixButton automation={automation} status={status} actions={actions} onEdit={edit} /></span>
+            </li>
+          )}
+          <li>
+            <span className="g99-inbox-step-text">{fix && fix !== "run" ? "Then run it once to check" : "Run it once to check"}</span>
+            <button type="button" className="g99-btn" data-kind="primary" disabled={Boolean(actions.busy)} onClick={() => void actions.runNow(automation)}>Run again</button>
+          </li>
+          <li>
+            <span className="g99-inbox-step-text">Or change its model, schedule or instructions</span>
+            <button type="button" className="g99-btn" onClick={edit}>Open Automations</button>
+          </li>
+        </ol>
+        {actions.error && <p role="alert" className="g99-inbox-error">{actions.error}</p>}
+      </div>
+    </div>
+  );
+}
+
+function NewsDetail({ row, face, onOpenChat }: { row: InboxRow; face: BotFace | undefined; onOpenChat(row: InboxRow): void }) {
+  return (
+    <div className="g99-inbox-detail-body">
+      <div className="g99-inbox-detail-head">
+        {face ? <Face bot={face} size={40} /> : <NoFace />}
+        <div className="g99-inbox-detail-title">
+          <h2>{row.origin?.title || headlineOf(row)}</h2>
+          <p>{`${senderLabel(row)}. ${dayAndTime(row.at)}`}</p>
+        </div>
+        <button type="button" className="g99-btn" onClick={() => onOpenChat(row)}>Open chat</button>
+        {row.tab === "info" && (
+          <button type="button" className="g99-btn g99-tip" data-kind="ghost" data-tip="Done" aria-label="Done" onClick={() => doneInboxRow(row)}>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={CHECK} /></svg>
+          </button>
+        )}
+      </div>
+      <p className="g99-inbox-text">{plainPreviewText(row.text)}</p>
+    </div>
+  );
+}
+
+/** Tells the stylesheet where the card's right-hand side is, so upstream's reading view opens exactly there. */
+function useDetailBox(detail: HTMLElement | null) {
+  useLayoutEffect(() => {
+    if (!detail) return;
+    const root = document.documentElement.style;
+    const write = () => {
+      const box = detail.getBoundingClientRect();
+      root.setProperty("--g99-inbox-detail-top", `${box.top}px`);
+      root.setProperty("--g99-inbox-detail-left", `${box.left}px`);
+      root.setProperty("--g99-inbox-detail-width", `${box.width}px`);
+      root.setProperty("--g99-inbox-detail-height", `${box.height}px`);
+    };
+    write();
+    const observer = new ResizeObserver(write);
+    observer.observe(detail);
+    window.addEventListener("resize", write);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", write);
+    };
+  }, [detail]);
+}
+
+function InboxPage({ reading }: { reading: boolean }) {
   const view = useInboxView();
   const team = useTeamPeople();
   const now = useSharedClock(30_000);
@@ -87,88 +185,106 @@ function InboxPage() {
   const stuck = useStuckAutomations();
   const faces = useStoreSelector((state) => botFaces(state.bots), sameJson);
   const { openInChat } = useInboxActions(view);
+  const [tab, setTab] = useState<Tab>("all");
+  const [chosen, setChosen] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
+  const [detail, setDetail] = useState<HTMLElement | null>(null);
   const page = useRef<HTMLElement>(null);
+  useDetailBox(detail);
   useEffect(() => { page.current?.focus({ preventScroll: true }); }, []);
   const faceOf = (id: string | undefined) => (id ? faces.find((face) => face.id === id) : undefined);
   const rows = [...(view?.rows ?? [])].sort((a, b) => b.at - a.at);
-  const asks = rows.filter((row) => row.tab === "needs-you");
-  const news = rows.filter((row) => row.tab === "info");
-  const done = rows.filter((row) => row.tab === "done");
+  const needs: Pick[] = [
+    ...rows.filter((row) => row.tab === "needs-you").map((row): Pick => ({ kind: "ask", row })),
+    ...stuck.map((item): Pick => ({ kind: "automation", ...item })),
+  ];
+  const finished: Pick[] = rows.filter((row) => row.tab === "info").map((row): Pick => ({ kind: "news", row }));
+  const done: Pick[] = rows.filter((row) => row.tab === "done").map((row): Pick => ({ kind: "news", row }));
   const fixes = inboxFixes(team?.needsYou, view);
-  const waiting = asks.length + fixes.length + stuck.length;
-  const fresh = news.filter((row) => row.unread).length;
-  const leadId = news.find((row) => row.unread)?.id;
-  const moreStuck = stuck.length - NEEDS_SHOWN;
-  const open = (row: InboxRow) => {
-    if (row.replies) { readInboxLine(row.id); return; }
+  const shown = [...(tab !== "finished" ? needs : []), ...(tab !== "needs-you" ? finished : [])];
+  const current = [...needs, ...finished, ...done].find((pick) => pickKey(pick) === chosen) ?? shown[0] ?? null;
+  const choose = (pick: Pick) => {
+    setChosen(pickKey(pick));
+    if (pick.kind === "ask") readInboxLine(pick.row.id);
+    if (pick.kind === "news" && pick.row.unread) readInboxRow(pick.row);
+  };
+  const openChat = (row: InboxRow) => {
     readInboxRow(row);
     openInChat(row);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (event.key !== "Escape" || event.defaultPrevented || reading) return;
     event.preventDefault();
     closeInbox();
   };
+  const counts = { all: needs.length + fixes.length + finished.length, "needs-you": needs.length + fixes.length, finished: finished.length };
 
   return (
-    <section ref={page} tabIndex={-1} className="g99-inbox-page" aria-label="Inbox" onKeyDown={onKeyDown}>
-      <Head unread={rows.some((row) => row.unread)} />
-      <div className="g99-inbox-scroll">
-        <div className="g99-inbox-body">
-          <QuickAsk />
-          {waiting > 0 && (
-            <section className="g99-inbox-section" aria-labelledby="g99-inbox-needs">
-              <h2 id="g99-inbox-needs" data-tone="warning">Needs you <span>{waiting}</span></h2>
-              {asks.map((row) => <AskRow key={row.id} row={row} face={faceOf(row.from.botId)} now={now} />)}
-              {fixes.map((item) => <NeedsYouLine key={`${item.kind}:${item.id}`} item={item} onOpened={closeInbox} />)}
-              {stuck.slice(0, NEEDS_SHOWN).map((item) => {
-                const face = faceOf(item.automation.botId);
-                return <StuckAutomationRow key={`${item.automation.kind}:${item.automation.id}`} item={item} face={face} botName={face?.name} actions={actions} showTime />;
-              })}
-              {moreStuck > 0 && (
-                <button type="button" className="g99-link g99-inbox-more" onClick={() => { closeInbox(); dispatch({ type: "showRoutines" }); }}>
-                  Show {moreStuck} more in Automations
-                </button>
-              )}
-            </section>
-          )}
-          {news.length > 0 && (
-            <section className="g99-inbox-section" aria-labelledby="g99-inbox-finished">
-              <h2 id="g99-inbox-finished">Finished {fresh > 0 && <span>{fresh} new</span>}</h2>
-              {news.map((row) => <NewsRow key={row.id} row={row} face={faceOf(row.from.botId)} now={now} lead={row.id === leadId} onOpen={open} />)}
-            </section>
-          )}
-          {waiting === 0 && news.length === 0 && (
-            <div className="g99-inbox-empty">
-              <p>You're all caught up</p>
-              <p>What your bots finish, and anything they need from you, shows up here.</p>
+    <section ref={page} tabIndex={-1} className="g99-inbox-page" aria-label="Inbox" onKeyDown={onKeyDown} data-reading={reading ? "" : undefined}>
+      <div className="g99-inbox-body">
+        <Head unread={rows.some((row) => row.unread)} />
+        <section className="g99-inbox-card">
+          <div className="g99-inbox-list">
+            <div className="g99-inbox-tabs">
+              <div role="tablist" aria-label="Show">
+                {([["all", "All"], ["needs-you", "Needs you"], ["finished", "Finished"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                    {label}<span className="g99-badge" data-tone={id === "needs-you" ? "warning" : "neutral"}>{counts[id]}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          )}
-          {done.length > 0 && (
-            <section className="g99-inbox-section" aria-label="Done">
-              <button type="button" className="g99-inbox-toggle" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-                Done <span>{done.length}</span>
-              </button>
-              {showDone && done.map((row) => <NewsRow key={row.id} row={row} face={faceOf(row.from.botId)} now={now} lead={false} onOpen={open} />)}
-            </section>
-          )}
-        </div>
+            <div className="g99-inbox-items">
+              {tab !== "finished" && (needs.length > 0 || fixes.length > 0) && <div className="g99-inbox-group">Needs you</div>}
+              {tab !== "finished" && fixes.map((item) => <div key={`${item.kind}:${item.id}`} className="g99-inbox-fix"><NeedsYouLine item={item} onOpened={closeInbox} /></div>)}
+              {tab !== "finished" && needs.map((pick) => (
+                <ListRow key={pickKey(pick)} pick={pick} face={faceOf(pick.kind === "automation" ? pick.automation.botId : pick.row.from.botId)}
+                  selected={current !== null && pickKey(current) === pickKey(pick)} now={now} onPick={() => choose(pick)} />
+              ))}
+              {tab !== "needs-you" && finished.length > 0 && <div className="g99-inbox-group">Finished</div>}
+              {tab !== "needs-you" && finished.map((pick) => (
+                <ListRow key={pickKey(pick)} pick={pick} face={faceOf(pick.kind === "automation" ? pick.automation.botId : pick.row.from.botId)}
+                  selected={current !== null && pickKey(current) === pickKey(pick)} now={now} onPick={() => choose(pick)} />
+              ))}
+              {shown.length === 0 && fixes.length === 0 && (
+                <div className="g99-inbox-empty">
+                  <p>You&apos;re all caught up</p>
+                  <p>What your bots finish, and anything they need from you, shows up here.</p>
+                </div>
+              )}
+              {done.length > 0 && tab !== "needs-you" && (
+                <>
+                  <button type="button" className="g99-inbox-group g99-inbox-toggle" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
+                    {`Done ${done.length}`}
+                  </button>
+                  {showDone && done.map((pick) => (
+                    <ListRow key={pickKey(pick)} pick={pick} face={pick.kind === "automation" ? undefined : faceOf(pick.row.from.botId)}
+                      selected={current !== null && pickKey(current) === pickKey(pick)} now={now} onPick={() => choose(pick)} />
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+          <div ref={setDetail} className="g99-inbox-detail">
+            {!reading && current?.kind === "automation" && <AutomationDetail pick={current} face={faceOf(current.automation.botId)} actions={actions} />}
+            {!reading && current?.kind === "news" && <NewsDetail row={current.row} face={faceOf(current.row.from.botId)} onOpenChat={openChat} />}
+            {!reading && current?.kind === "ask" && (
+              <div className="g99-inbox-detail-body">
+                <p className="g99-inbox-text">{reasonOf(current.row)}</p>
+                <button type="button" className="g99-btn" data-kind="primary" onClick={() => readInboxLine(current.row.id)}>Answer</button>
+              </div>
+            )}
+            {!reading && !current && <p className="g99-inbox-detail-empty">Choose a line to see it here.</p>}
+          </div>
+        </section>
       </div>
     </section>
   );
 }
 
-/** The Inbox page on desktop. While a line is open, upstream's panel shows it under this page's heading. */
+/** The Inbox page on desktop. While a question is open, upstream's panel shows it in the card's right-hand side. */
 export function Growth99InboxHeader() {
-  const view = useInboxView();
   const { reading } = useInboxPanel();
   useLeaveOnNavigation(closeInbox);
-  const unread = view?.rows.some((row) => row.unread) ?? false;
-  return createPortal(
-    reading
-      ? <div className="g99-inbox-head" data-reading=""><Head unread={unread} /></div>
-      : <InboxPage />,
-    document.body,
-  );
+  return createPortal(<InboxPage reading={Boolean(reading)} />, document.body);
 }
