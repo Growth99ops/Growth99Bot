@@ -411,7 +411,7 @@ export function TeamMapPage() {
       </div>}
       <div className="relative flex min-h-0 flex-1">
       <div className="relative flex min-h-0 min-w-0 flex-1">
-      {/* growth99: the design's department grid over the canvas */}<Growth99TeamMap sections={sections} edges={edges} screens={showComputers} canManage={!remoteClient && admin !== false} onEditTeam={(section) => setTeamEditor({ section })} onInstructions={(section, label) => setContextEditor({ section, label })} onMemory={(section, label) => setMemoryEditor({ section, label })} onDeleteTeam={setDeletingTeam} />
+      {/* growth99: the design's department grid over the canvas */}<Growth99TeamMap sections={sections} edges={edges} screens={showComputers} canManage={!remoteClient && admin !== false} onEditTeam={(section) => setTeamEditor({ section })} onNewTeam={() => setTeamEditor({})} onInstructions={(section, label) => setContextEditor({ section, label })} onMemory={(section, label) => setMemoryEditor({ section, label })} onDeleteTeam={setDeletingTeam} />
       <TeamCanvas sections={sections} edges={edges} coordination={mapCoordination} canManage={!remoteClient && admin !== false} onMove={requestMove} taggedBotIds={taggedBotIds} browsingSites={browsingSites} sent={sent} bottomInset={bots.length ? 96 : 0}
         settling={!remoteClient && (!computersChoiceLoaded || (showComputers && !mapComputers.answered))}
         connectedBotIds={state.settingsOpen ? edges.flatMap((edge) => edge.sourceBotId === state.selectedId ? [edge.targetBotId] : edge.targetBotId === state.selectedId ? [edge.sourceBotId] : []) : []}

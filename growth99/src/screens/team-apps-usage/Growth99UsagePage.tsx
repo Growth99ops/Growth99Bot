@@ -1,22 +1,26 @@
-// Growth99 customization: the design's full-page Usage screen, over upstream's own usage data (`/api/usage/insights`,
-// the same reading Settings → Usage charts) and engine limits. Plain English on purpose (growth99/README.md).
+// Growth99 customization: the full-page Usage screen as the design draws it (V6 "Usage and limits"): Spend (the
+// period's total and daily bars, headline numbers, spend by bot and by provider), then "Limits left" with a card per
+// connected AI, the bots waiting on a limit and upstream's own Spending charts. Built on upstream's usage data
+// (`/api/usage/insights`, as Settings → Spending), All time (`/api/growth99/usage/all-time`), department admins'
+// scoped insights (`/api/growth99/usage/insights`) and the limits AccountLimits reads. Plain English on purpose
+// (growth99/README.md).
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Download } from "lucide-react";
 
-import { BotAvatar } from "@/components/Avatar";
-import { providersOf, niceTicks } from "@/components/usage/UsageInsights";
-import { formatTokens, usdText } from "@/lib/usage";
-import { formatCost, formatDuration, localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
-import { useEngineLimits } from "@/lib/limit-resets";
+import { localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
 import { listenLiveFrames } from "@/lib/live-events";
 import { api } from "@/state/store";
-import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import type { InsightBucket, InsightTotals, UsageInsights } from "../../../../shared/usage-insights";
+import { useStoreSelector } from "@/state/store-select";
+import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { departmentLabel, useDepartmentAdmin } from "../../me";
-import { AccountLimits, LimitsSummary, useLimitReports } from "./AccountLimits";
+import { useLimitReports } from "./AccountLimits";
+import { LimitsSection } from "./LimitCards";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
+import { changeText, totalOf, type Metric } from "./usage-spend";
+import { KpiStrip, SpendByBot, SpendByProvider, SpendChartCard } from "./UsageSpend";
+import { WaitingOnLimit } from "./WaitingOnLimit";
 
-type Metric = "cost" | "tokens";
 /** Upstream's periods, plus everything since the first recorded turn (`/api/growth99/usage/all-time`). */
 type Period = UsagePeriod | "allTime";
 const PERIODS: readonly Period[] = [...USAGE_PERIODS, "allTime"];
@@ -32,14 +36,9 @@ const PERIOD_LABEL: Record<Period, string> = {
   allTime: "All time",
 };
 
-const CHART_HEIGHT = 310;
 const LIVE_REFRESH_MS = 4000;
 /** Upstream's Spending sections load when the page opens, not with the app. */
 const SpendingDetail = lazy(() => import("./SpendingDetail").then((module) => ({ default: module.SpendingDetail })));
-
-const tokensOf = (value: { input: number; cachedInput: number; output: number }) => value.input + value.cachedInput + value.output;
-const share = (part: number, whole: number) => whole > 0 ? part / whole : 0;
-const percentText = (value: number) => value > 0 && value < 0.01 ? "Under 1%" : `${Math.round(value * 100)}%`;
 
 function viewerTimeZone(): string {
   try {
@@ -126,291 +125,31 @@ function useInsights(period: Period, version: number, reader: Reader): { data: U
   return { data: state.of === key ? state.data : null, failed: state.failedFor === key };
 }
 
-function bucketLabel(start: string, long = false): string {
-  if (start.length === 7) return new Date(`${start}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
-  if (start.length > 10) {
-    const hour = Number(start.slice(11, 13));
-    return new Date(Date.UTC(2023, 0, 1, hour)).toLocaleTimeString(undefined, { hour: "numeric", timeZone: "UTC" });
-  }
-  return new Date(`${start}T12:00:00Z`).toLocaleDateString(undefined, long
-    ? { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }
-    : { month: "short", day: "numeric", timeZone: "UTC" });
+function jumpTo(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
-const bucketValue = (bucket: InsightBucket, metric: Metric) => metric === "cost" ? bucket.costUsd : tokensOf(bucket);
-const valueText = (metric: Metric, value: number) => metric === "cost" ? formatCost(value) : formatTokens(value);
-const tickText = (metric: Metric, value: number) => metric === "cost" ? (value === 0 ? "$0" : usdText(value, value < 1 ? 2 : 0)) : formatTokens(value);
-
-function Icon({ d, size = 16 }: { d: string; size?: number }) {
+function SpendHeading({ data, metric, period, setMetric }: { data: UsageInsights | null; metric: Metric; period: Period; setMetric(metric: Metric): void }) {
+  const change = data && period !== "allTime" ? changeText(totalOf(data.totals, metric), totalOf(data.previous, metric), data.totals.days, metric) : null;
   return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} />
-    </svg>
-  );
-}
-
-type Tone = "neutral" | "lower-is-better" | "higher-is-better";
-
-interface Kpi {
-  label: string;
-  value: string;
-  now: number | null;
-  before: number | null;
-  tone: Tone;
-  note?: string;
-  spark: number[];
-}
-
-const cacheRate = (value: Pick<InsightTotals, "input" | "cachedInput">) =>
-  value.input + value.cachedInput > 0 ? value.cachedInput / (value.input + value.cachedInput) : null;
-const costPerTurn = (value: { costUsd: number | null; turns: number; unpriced: number }) => {
-  const priced = value.turns - value.unpriced;
-  return priced > 0 && value.costUsd !== null ? value.costUsd / priced : null;
-};
-const turnTime = (value: { durationMs: number; timedTurns: number }) => value.timedTurns ? value.durationMs / value.timedTurns : null;
-
-function periodText(data: UsageInsights, period: Period): string {
-  const day = (date: string) => new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-  if (period === "allTime") return `All time · since ${new Date(`${data.from}T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}`;
-  if (period === "today" || data.from.slice(0, 10) === data.to.slice(0, 10)) return `${PERIOD_LABEL[period]} · ${day(data.from)}`;
-  return `${PERIOD_LABEL[period]} · ${day(data.from)} to ${day(data.to)}`;
-}
-
-function kpisOf(data: UsageInsights, metric: Metric): Kpi[] {
-  const { totals, previous, buckets } = data;
-  const spend = metric === "cost";
-  const total = spend ? totals.costUsd ?? 0 : tokensOf(totals);
-  return [
-    {
-      label: spend ? "Total spend" : "Total tokens",
-      value: spend ? formatCost(totals.costUsd) : formatTokens(total),
-      now: total,
-      before: spend ? previous.costUsd ?? 0 : tokensOf(previous),
-      tone: "lower-is-better",
-      note: spend ? `${formatTokens(tokensOf(totals))} tokens` : `${formatCost(totals.costUsd)} spent`,
-      spark: buckets.map((bucket) => bucketValue(bucket, metric)),
-    },
-    {
-      label: "Turns",
-      value: totals.turns.toLocaleString(),
-      now: totals.turns,
-      before: previous.turns,
-      tone: "neutral",
-      note: `${totals.activeDays} of ${totals.days} days active`,
-      spark: buckets.map((bucket) => bucket.turns),
-    },
-    {
-      label: "Cost per turn",
-      value: formatCost(costPerTurn(totals)),
-      now: costPerTurn(totals),
-      before: costPerTurn(previous),
-      tone: "lower-is-better",
-      note: totals.unpriced ? `${totals.unpriced} turns have no price` : undefined,
-      spark: buckets.map((bucket) => costPerTurn(bucket) ?? 0),
-    },
-    {
-      label: "Cache hit rate",
-      value: cacheRate(totals) === null ? "—" : percentText(cacheRate(totals)!),
-      now: cacheRate(totals),
-      before: cacheRate(previous),
-      tone: "higher-is-better",
-      note: "Input read from the cache",
-      spark: buckets.map((bucket) => cacheRate(bucket) ?? 0),
-    },
-    {
-      label: "Average turn",
-      value: turnTime(totals) === null ? "—" : formatDuration(turnTime(totals)!),
-      now: turnTime(totals),
-      before: turnTime(previous),
-      tone: "lower-is-better",
-      spark: buckets.map((bucket) => turnTime(bucket) ?? 0),
-    },
-  ];
-}
-
-function Sparkline({ values }: { values: number[] }) {
-  const max = Math.max(0, ...values);
-  if (values.length < 2 || max <= 0) return <span aria-hidden="true" className="g99-kpi-spark" />;
-  const points = values.map((value, index) => `${((index / (values.length - 1)) * 100).toFixed(2)},${(26 - (value / max) * 22).toFixed(2)}`);
-  return (
-    <svg aria-hidden="true" className="g99-kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none">
-      <path d={`M0,28L${points.join("L")}L100,28Z`} className="g99-kpi-spark-area" />
-      <path d={`M${points.join("L")}`} className="g99-kpi-spark-line" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
-function Change({ kpi, comparable }: { kpi: Kpi; comparable: boolean }) {
-  const { now, before } = kpi;
-  if (!comparable || now === null || before === null || !(before > 0)) return <span className="g99-kpi-note">{kpi.note ?? "Nothing to compare with"}</span>;
-  const change = (now - before) / before;
-  if (Math.abs(change) < 0.005) return <span className="g99-kpi-change" data-tone="flat">Same as before</span>;
-  const good = kpi.tone === "neutral" ? "flat" : (change < 0) === (kpi.tone === "lower-is-better") ? "good" : "bad";
-  return (
-    <span className="g99-kpi-change" data-tone={good} title="Compared with the same number of days just before">
-      <Icon size={13} d={change > 0 ? "M7 17L17 7 M8 7h9v9" : "M7 7l10 10 M17 8v9H8"} />
-      {`${percentText(Math.abs(change))} vs before`}
-    </span>
-  );
-}
-
-function KpiStrip({ data, metric, period, failed }: { data: UsageInsights | null; metric: Metric; period: Period; failed: boolean }) {
-  if (!data) {
-    return (
-      <section className="g99-kpis" aria-label="Headline numbers" aria-busy={!failed}>
-        <p role={failed ? "alert" : "status"} className="g99-usage-intro g99-kpis-wait">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>
-      </section>
-    );
-  }
-  const comparable = period !== "allTime";
-  const { totals } = data;
-  return (
-    <section className="g99-kpis" aria-labelledby="g99-kpis-title">
-      <div className="g99-kpis-head">
-        <h2 id="g99-kpis-title">{periodText(data, period)}</h2>
-        <dl className="g99-kpis-facts">
-          <div><dt>Tool calls</dt><dd>{totals.tools.toLocaleString()}</dd></div>
-          <div><dt>Errors</dt><dd data-danger={totals.errors > 0 ? "" : undefined}>{totals.errors.toLocaleString()}</dd></div>
-          <div><dt>Reasoning tokens</dt><dd>{formatTokens(totals.reasoning)}</dd></div>
-        </dl>
+    <div id="g99-usage-spend" className="g99-u-section-head">
+      <div>
+        <h2>Spend</h2>
+        <p>{period === "allTime" ? "Every turn since the first one recorded." : change ?? "Nothing to compare with yet."}</p>
       </div>
-      <dl className="g99-kpis-grid">
-        {kpisOf(data, metric).map((kpi, index) => (
-          <div key={kpi.label} className="g99-kpi" data-lead={index === 0 ? "" : undefined}>
-            <dt>{kpi.label}</dt>
-            <dd>
-              <span className="g99-kpi-value">{kpi.value}</span>
-              <Change kpi={kpi} comparable={comparable} />
-              <Sparkline values={kpi.spark} />
-            </dd>
-          </div>
+      <div role="group" aria-label="Measure" className="g99v-seg">
+        {(["cost", "tokens"] as const).map((value) => (
+          <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)}>{value === "cost" ? "Spend" : "Tokens"}</button>
         ))}
-      </dl>
-    </section>
-  );
-}
-
-function ProvidersCard({ data, metric }: { data: UsageInsights; metric: Metric }) {
-  const providers = providersOf(data.models, metric);
-  const providerTotal = providers.reduce((sum, provider) => sum + (metric === "cost" ? provider.costUsd : provider.tokens), 0);
-  return (
-    <section className="g99-usage-card g99-usage-total" aria-labelledby="g99-usage-total">
-      <div className="g99-usage-card-head">
-        <h2 id="g99-usage-total">{metric === "cost" ? "Spend by provider" : "Tokens by provider"}</h2>
       </div>
-      {providers.map((provider) => {
-        const value = metric === "cost" ? provider.costUsd : provider.tokens;
-        const part = share(value, providerTotal);
-        return (
-          <div key={provider.key} className="g99-usage-provider">
-            <div className="g99-usage-provider-head">
-              <span aria-hidden="true" className="g99-dot" style={{ background: provider.color }} />
-              <span className="g99-usage-provider-name">{provider.label}</span>
-              <span className="g99-usage-provider-value">{valueText(metric, value)}</span>
-            </div>
-            <div aria-hidden="true" className="g99-usage-track">
-              <div style={{ width: `${Math.max(part * 100, value > 0 ? 1 : 0)}%`, background: provider.color }} />
-            </div>
-            <span className="g99-usage-caption">
-              {metric === "cost"
-                ? `${percentText(part)} of spend · ${formatTokens(provider.tokens)} tokens`
-                : `${percentText(part)} of tokens · ${formatCost(provider.costUsd)}`}
-            </span>
-          </div>
-        );
-      })}
-      {!providers.length && <span className="g99-usage-caption">Nothing ran in this period.</span>}
-    </section>
+    </div>
   );
-}
-
-function DailyChart({ data, metric }: { data: UsageInsights; metric: Metric }) {
-  const buckets = data.buckets;
-  const max = Math.max(0, ...buckets.map((bucket) => bucketValue(bucket, metric)));
-  const ticks = niceTicks(max);
-  const top = ticks[ticks.length - 1] || 1;
-  const first = buckets[0]?.start, last = buckets[buckets.length - 1]?.start;
-  const middle = buckets[Math.floor(buckets.length / 2)]?.start;
-  const step = data.unit === "hour" ? "Hourly" : first?.length === 7 ? "Monthly" : "Daily";
-  const title = `${step} ${metric === "cost" ? "spend" : "tokens"}`;
-  const span = first && last ? `${bucketLabel(first)} to ${bucketLabel(last)}` : "";
-  return (
-    <section className="g99-usage-card g99-usage-chart-card" aria-labelledby="g99-usage-daily">
-      <div className="g99-usage-card-head">
-        <h2 id="g99-usage-daily">{title}</h2>
-        <span className="g99-usage-caption">{data.unit === "hour" ? bucketLabel(data.from.slice(0, 10), true) : span}</span>
-      </div>
-      <div className="g99-usage-chart" role="img" aria-label={`Bar chart of ${title.toLowerCase()}${span ? ` from ${span}` : ""}. Highest: ${valueText(metric, max)}.`}>
-        <div aria-hidden="true" className="g99-usage-axis" style={{ height: CHART_HEIGHT }}>
-          {[...ticks].reverse().map((tick) => <span key={tick}>{tickText(metric, tick)}</span>)}
-        </div>
-        <div className="g99-usage-plot">
-          <div className="g99-usage-bars" style={{ height: CHART_HEIGHT, backgroundSize: `100% ${CHART_HEIGHT / Math.max(ticks.length - 1, 1)}px` }}>
-            {buckets.map((bucket, index) => {
-              const value = bucketValue(bucket, metric);
-              return (
-                <div key={bucket.start} title={`${bucketLabel(bucket.start, true)}: ${valueText(metric, value)}`}
-                  data-current={index === buckets.length - 1 ? "" : undefined}
-                  style={{ height: `${Math.round((value / top) * CHART_HEIGHT)}px` }} />
-              );
-            })}
-          </div>
-          <div aria-hidden="true" className="g99-usage-xaxis">
-            {first && <span>{bucketLabel(first)}</span>}
-            {middle && buckets.length > 2 && <span>{bucketLabel(middle)}</span>}
-            {last && <span>{bucketLabel(last)}</span>}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function LimitedBots() {
-  const dispatch = useStoreDispatch();
-  const bots = useStoreSelector((state) => state.bots);
-  const held = useStoreSelector((state) => state.config?.heldBots);
-  const limits = useEngineLimits();
-  const blocked = new Set(limits.filter((limit) => limit.blocked).map((limit) => limit.engine));
-  const limited = bots.filter((bot) => !bot.hidden && (held?.includes(bot.id) || (bot.modelSelection?.instanceId && blocked.has(bot.modelSelection.instanceId))));
-  const open = (botId: string) => {
-    closeGrowth99Usage();
-    dispatch({ type: "select", id: botId });
-  };
-  return (
-    <section className="g99-usage-card" aria-labelledby="g99-usage-limits">
-      <div className="g99-usage-card-head">
-        <h2 id="g99-usage-limits">Bots that hit a limit</h2>
-        <button type="button" className="g99-link" onClick={() => { closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true, section: "ai" }); }}>Open AI settings</button>
-      </div>
-      <p className="g99-usage-intro">
-        {limited.length ? "Their runs stop until the limit resets or you choose another AI for them." : "No bot has hit a usage limit. Bots whose AI reaches its limit show here."}
-      </p>
-      {limited.length > 0 && (
-        <div className="g99-usage-bots">
-          {limited.map((bot) => (
-            <button key={bot.id} type="button" className="g99-usage-bot" onClick={() => open(bot.id)}>
-              <BotAvatar bot={bot} size={34} />
-              <span className="g99-usage-bot-text">
-                <span className="g99-usage-bot-name">{bot.name}</span>
-                <span className="g99-usage-bot-state">{held?.includes(bot.id) ? "Out of credit or usage limit" : "Usage limit reached"}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function placeName(): string {
-  const host = typeof window === "undefined" ? "" : window.location.host;
-  return host && window.location.protocol.startsWith("http") ? host : "this server";
 }
 
 export function Growth99UsagePage() {
   const [period, setPeriod] = useState<Period>("days30");
   const [metric, setMetric] = useState<Metric>("cost");
+  const [jump, setJump] = useState<"spend" | "limits">("spend");
   const allTime = period === "allTime";
   const { reader, departments } = useReader();
   const admin = reader === "admin";
@@ -427,52 +166,66 @@ export function Growth99UsagePage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const go = (where: "spend" | "limits") => { setJump(where); jumpTo(where === "spend" ? "g99-usage-spend" : "g99-usage-limits"); };
+  const subtitle = reader === "department"
+    ? `What the bots in ${departments.map(departmentLabel).join(", ")} have used.`
+    : "What your bots have used, and how much of each AI is left.";
+
   return (
-    <main className="g99-page g99-usage" aria-labelledby="g99-usage-title">
-      <div className="g99-page-card">
-        <header className="g99-page-header">
-          <div className="g99-page-heading">
-            <h1 id="g99-usage-title">Usage</h1>
-            <p>{reader === "department" ? `Spending for ${departments.map(departmentLabel).join(", ")}` : `Spending for ${placeName()}`}</p>
-          </div>
-          {(admin || reader === "department") && <div className="g99-page-actions">
-            <label className="g99-select">
+    <main className="g99-u-page" aria-labelledby="g99-usage-title">
+      <header className="g99-u-head">
+        <div className="g99-u-head-text">
+          <h1 id="g99-usage-title">Usage</h1>
+          <p>{subtitle}</p>
+        </div>
+        {(admin || reader === "department") && (
+          <div className="g99-u-head-actions">
+            {admin && (
+              <div role="group" aria-label="Jump to" className="g99v-seg">
+                <a href="#g99-usage-spend" aria-current={jump === "spend"} onClick={(event) => { event.preventDefault(); go("spend"); }}>Spend</a>
+                <a href="#g99-usage-limits" aria-current={jump === "limits"} onClick={(event) => { event.preventDefault(); go("limits"); }}>Limits</a>
+              </div>
+            )}
+            <label className="g99-u-period">
               <span className="sr-only">Period</span>
               <select value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
                 {PERIODS.map((option) => <option key={option} value={option}>{PERIOD_LABEL[option]}</option>)}
               </select>
-              <Icon size={14} d="M6 9l6 6 6-6" />
+              <ChevronDown size={14} aria-hidden="true" />
             </label>
-            <div role="group" aria-label="Measure" className="g99-segmented">
-              {(["cost", "tokens"] as const).map((value) => (
-                <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)}>
-                  {value === "cost" ? "Spend" : "Tokens"}
-                </button>
-              ))}
-            </div>
-            {admin && period !== "allTime" && (
-              <a className="g99-button" href={usageExportHref(range)} download>
-                <Icon d="M12 4v11 M7 10l5 5 5-5 M5 20h14" />
+            {admin && !allTime && (
+              <a className="g99v-btn" href={usageExportHref(range)} download>
+                <Download size={16} aria-hidden="true" />
                 Export CSV
               </a>
             )}
-          </div>}
-        </header>
-        <div className="g99-page-body g99-usage-body">
-          {reader === "none" ? <p className="g99-usage-intro">Usage is for admins and department admins.</p> : <>
-            <KpiStrip data={data} metric={metric} period={period} failed={failed} />
-            {admin && <LimitsSummary reports={limits} />}
-            {allTime || !admin ? data && (
-              <div className="g99-usage-row">
-                <DailyChart data={data} metric={metric} />
-                <ProvidersCard data={data} metric={metric} />
+          </div>
+        )}
+      </header>
+      {reader === "none" ? <p className="g99-u-note">Usage is for admins and department admins.</p> : reader === "unknown" ? null : <>
+        <SpendHeading data={data} metric={metric} period={period} setMetric={setMetric} />
+        {data ? <>
+          <SpendChartCard data={data} metric={metric} allTime={allTime} />
+          <KpiStrip data={data} comparable={!allTime} />
+          <div className="g99-u-columns">
+            <div><SpendByBot data={data} metric={metric} /></div>
+            <div><SpendByProvider data={data} metric={metric} /></div>
+          </div>
+        </> : <p role={failed ? "alert" : "status"} className="g99-u-note">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>}
+        {admin && <LimitsSection reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
+        <WaitingOnLimit />
+        {admin && !allTime && (
+          <div className="g99-u-section">
+            <div className="g99-u-section-head">
+              <div>
+                <h2>More detail</h2>
+                <p>When work happened, tokens by type, cost per turn and spend by person.</p>
               </div>
-            ) : <Suspense fallback={<p role="status" className="g99-usage-intro">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>}
-            {admin && <AccountLimits admin reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
-            {reader !== "unknown" && <LimitedBots />}
-          </>}
-        </div>
-      </div>
+            </div>
+            <Suspense fallback={<p role="status" className="g99-u-note">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>
+          </div>
+        )}
+      </>}
     </main>
   );
 }
