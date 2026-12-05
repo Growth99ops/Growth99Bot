@@ -14,6 +14,13 @@ const exactly = (value: () => string) => (text: string) => text === value();
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const RULES: Rule[] = [
+  { select: ":scope[data-settings-page-open=\"ai\"] [data-settings-header] > [data-settings-scope]", when: () => true,
+    to: () => "The AI models your bots can use, how much of each is left, and what happens when one runs out." },
+  { select: ":scope[data-settings-page-open=\"people\"] [data-settings-header] > [data-settings-scope]", when: () => true,
+    to: () => "Who can sign in to this server, what each person can do, and which departments they see." },
+  { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-header] > [data-settings-intro]", when: (text) => text === "Passwords and logins your bots can use.",
+    to: () => "Passwords and keys your bots can use. Bots never show them in chat." },
+  { select: "nav button[data-settings-identity][data-settings-page=\"overview\"] > span:nth-child(2)", when: () => true, to: () => "Overview" },
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
