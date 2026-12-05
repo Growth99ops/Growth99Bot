@@ -1,19 +1,17 @@
-// Growth99 customization: the design's left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect; then the
-// theme, Settings and the account). Every item opens upstream's own page or panel, so nothing upstream does is lost.
-// Plain English on purpose (growth99/README.md).
+// Growth99 customization: the design's workspace nav (Home, Bots, Inbox, Automations, Team; Apps, Usage, Connect,
+// Settings; the spend and AI limits cards; the account and theme) and, on desktop, the top bar over the main column.
+// Every item opens upstream's own page or panel, so nothing upstream does is lost. Plain English on purpose
+// (growth99/README.md).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
 import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { closeInbox, openInbox, useInboxPanel, useInboxSupport, useInboxView } from "@/state/inbox";
-import { useTeamPeople } from "@/state/team-people";
+import { closeInbox, openInbox, useInboxPanel, useInboxSupport } from "@/state/inbox";
 import { shortcutLabel } from "@/components/ShortcutHint";
-import { profileInitials, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
+import { profileInitials, profileLabel, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { InitialsAvatar } from "@/components/Avatar";
-import { useAppTriggers } from "@/lib/app-triggers";
-import { inboxFixes } from "@/components/inbox/inbox-view";
-import { automationNeedsYou } from "./automations-need-you";
 import { Growth99Logo } from "./Growth99Logo";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
@@ -22,46 +20,43 @@ import { SuperAdminOnly } from "../branding/super-admin-only";
 import { Growth99InboxHeader } from "../screens/inbox-home/Growth99InboxHeader";
 import { Growth99UsageHost } from "../screens/team-apps-usage/Growth99UsagePage";
 import { closeGrowth99Usage, openGrowth99Usage, useGrowth99UsageOpen } from "../screens/team-apps-usage/usage-page-state";
-
-const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-const SMALL = { ...ICON, width: 19, height: 19 };
-
-function Icon({ d, small = false }: { d: string; small?: boolean }) {
-  return <svg aria-hidden="true" {...(small ? SMALL : ICON)}><path d={d} /></svg>;
-}
+import { customTitle, subscribeCustomTitle } from "../custom-title";
+import { useDepartmentAdmin } from "../me";
+import { NavLimits } from "../shell/NavLimits";
+import { NavSpendCard } from "../shell/NavSpendCard";
+import { TopBar } from "../shell/TopBar";
+import { useInboxCount, useNeedsYouCount, useSpendReader } from "../shell/shell-data";
+import { PaletteExtras } from "../shell/PaletteExtras";
 
 const PATHS = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
   bots: "M6 9h12a2 2 0 012 2v6a2 2 0 01-2 2H6a2 2 0 01-2-2v-6a2 2 0 012-2z M12 9V5 M9 14h.01 M15 14h.01",
   inbox: "M3 13l3-8h12l3 8v6H3z M3 13h5l1 3h6l1-3h5",
   automate: "M13 3L5 14h6l-1 7 8-11h-6z",
-  team: "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4",
-  apps: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+  team: "M12 3v5 M5 14v-3h14v3 M12 8v3 M3 14h4v5H3z M10 14h4v5h-4z M17 14h4v5h-4z",
+  apps: "M3 6a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2z M3 9h18 M7 6.5h.01 M10 6.5h.01",
   usage: "M4 20V10 M10 20V4 M16 20v-7 M21 20H3",
   connect: "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z",
+  settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",
   moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
-  settings: "M4 7h10 M18 7h2 M4 17h4 M12 17h8 M14 5v4h4V5z M8 15v4h4v-4z",
+  chevron: "M6 9l6 6 6-6",
 };
 
+function Icon({ d, size = 18 }: { d: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+}
 
-type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage";
+type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage" | "connect" | "settings";
 
-function RailItem({ label, icon, active, onClick, children }: { label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
+function NavItem({ label, icon, active, onClick, children }: { label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
   return (
     <button type="button" className="g99-rail-item" aria-current={active ? "page" : undefined} onClick={onClick}>
       <Icon d={icon} />
-      <span>{label}</span>
+      <span className="g99-rail-label">{label}</span>
       {children}
     </button>
   );
-}
-
-/** Every line still waiting on the person: the asks, and the news they have not read. */
-function useInboxCount(): number {
-  const view = useInboxView();
-  const team = useTeamPeople();
-  return (view?.rows ?? []).filter((row) => row.tab === "needs-you" || row.unread).length + inboxFixes(team?.needsYou, view).length;
 }
 
 function ThemeToggle() {
@@ -71,7 +66,7 @@ function ThemeToggle() {
   return (
     <button type="button" className="g99-rail-button" aria-label={label} title={label}
       onClick={() => applySkinChoice(isDark ? THEME_SKINS.light : THEME_SKINS.dark)}>
-      <Icon d={isDark ? PATHS.sun : PATHS.moon} small />
+      <Icon d={isDark ? PATHS.sun : PATHS.moon} size={17} />
     </button>
   );
 }
@@ -84,34 +79,61 @@ function useNewBotKeys() {
   }, []);
 }
 
-/** Upstream's useAutomationsNeedYou reads the whole store, so another bot's turn would redraw the rail; this selects
- * only the answer, so the rail redraws when the answer changes. */
-function useAutomationsNeedYouNarrow(): boolean {
-  const appTriggers = useAppTriggers();
-  const routinesOnly = typeof window !== "undefined" && window.ogb?.remoteClient?.active === true;
-  const unseenProblem = useStoreSelector((state) => automationNeedsYou({
-    routines: state.routines, webhooks: routinesOnly ? [] : state.webhooks, appTriggers: appTriggers.triggers, runs: state.routineRuns, bots: state.bots,
-  }));
-  return unseenProblem || appTriggers.triggers.some((trigger) => trigger.enabled && trigger.problem);
+function useRole(): string {
+  const admin = useOwnerOrAdmin();
+  const departments = useDepartmentAdmin();
+  if (admin) return "Admin";
+  if (departments?.length) return "Department admin";
+  return admin === null ? "" : "Member";
 }
 
-/** Upstream's account menu reads the whole store, so it would redraw on every bot's turn; the rail shows the person's
- * initial until a pointer or keyboard reaches it, then mounts upstream's menu (opening it when that was a click). */
-function RailAccount() {
+/** Upstream's account menu reads the whole store, so it would redraw on every bot's turn; the nav shows the person
+ * until a pointer or keyboard reaches the row, then mounts upstream's menu (opening it when that was a click). */
+function NavAccount() {
   const [live, setLive] = useState<"idle" | "warm" | "open">("idle");
   const holder = useRef<HTMLDivElement>(null);
-  const initials = useStoreSelector((state) => profileInitials(state.config?.profile));
+  const profile = useStoreSelector((state) => state.config?.profile);
+  const initials = profileInitials(profile);
+  const name = profileLabel(profile);
+  const role = useRole();
+  const openMenu = () => holder.current?.querySelector<HTMLButtonElement>(".g99-rail-account button")?.click();
   useEffect(() => {
-    if (live === "open") holder.current?.querySelector("button")?.click();
+    if (live === "open") openMenu();
   }, [live]);
-  if (live !== "idle") return <div ref={holder} className="g99-rail-account"><SidebarProfileMenu iconOnly rail /></div>;
   return (
-    <div className="g99-rail-account">
-      <button type="button" aria-label="You, account menu" className="g99-rail-account-idle"
-        onPointerEnter={() => setLive("warm")} onFocus={() => setLive("warm")} onClick={() => setLive("open")}>
-        <InitialsAvatar initials={initials} size={32} fontSize={13} />
-      </button>
+    <div ref={holder} className="g99-nav-account-row">
+      {live === "idle" ? (
+        <div className="g99-rail-account">
+          <button type="button" aria-label="You, account menu" className="g99-rail-account-idle"
+            onPointerEnter={() => setLive("warm")} onFocus={() => setLive("warm")} onClick={() => setLive("open")}>
+            <InitialsAvatar initials={initials} size={32} fontSize={14} />
+          </button>
+        </div>
+      ) : (
+        <div className="g99-rail-account"><SidebarProfileMenu iconOnly rail /></div>
+      )}
+      <span className="g99-nav-account-text" aria-hidden="true" onClick={() => (live === "idle" ? setLive("open") : openMenu())}
+        onPointerEnter={() => live === "idle" && setLive("warm")}>
+        <span className="g99-nav-account-name">{name}</span>
+        {role && <span className="g99-nav-account-role">{role}</span>}
+      </span>
+      <ThemeToggle />
     </div>
+  );
+}
+
+function Brand({ onClick }: { onClick(): void }) {
+  const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
+  const host = typeof location === "undefined" ? "" : location.host;
+  return (
+    <button type="button" className="g99-rail-logo g99-nav-brand" aria-label={`${title} home`} onClick={onClick}>
+      <Growth99Logo size={34} />
+      <span className="g99-nav-brand-text">
+        <span className="g99-nav-brand-name">{title}</span>
+        {host && <span className="g99-nav-brand-host">{host}</span>}
+      </span>
+      <Icon d={PATHS.chevron} size={14} />
+    </button>
   );
 }
 
@@ -119,53 +141,64 @@ export function Growth99Rail() {
   useNewBotKeys();
   const dispatch = useStoreDispatch();
   const view = useStoreSelector((state) => state.activeView);
+  const settingsOpen = useStoreSelector((state) => state.appSettingsOpen);
   const { open: inboxOpen } = useInboxPanel();
   const inbox = useInboxSupport() !== "no";
-  const count = useInboxCount();
+  const inboxCount = useInboxCount();
+  const needs = useNeedsYouCount();
   const homeOpen = useHomeOpen();
   const usageOpen = useGrowth99UsageOpen();
   const pluginsOpen = useStoreSelector((state) => state.pluginsOpen);
   const desktop = useMediaQuery(SIDEBAR_INLINE);
-  const at: Place | null = usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : view === "chat" ? "bots" : null;
+  const reader = useSpendReader();
+  const at: Place | null = settingsOpen ? "settings" : usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : pluginsOpen ? "connect"
+    : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : view === "chat" ? "bots" : null;
+  const leave = () => {
+    if (pluginsOpen) dispatch({ type: "togglePlugins", open: false });
+  };
   const go = (place: Place) => {
     if (place !== "inbox" && inboxOpen) closeInbox();
     if (place !== "usage") closeGrowth99Usage();
+    if (place !== "connect") leave();
     if (place === "home") return openHome();
     closeHome();
-    if (place === "usage") return openGrowth99Usage();
     switch (place) {
+      case "usage": return openGrowth99Usage();
       case "bots": return dispatch({ type: "showChat" });
       case "inbox": return inboxOpen ? closeInbox() : openInbox();
       case "automate": return dispatch({ type: "showRoutines" });
       case "team": return dispatch({ type: "showTeamMap" });
       case "apps": return dispatch({ type: "showPublishedApps" });
+      case "connect": return dispatch({ type: "togglePlugins", open: true });
+      case "settings": return dispatch({ type: "toggleAppSettings", open: true });
     }
   };
-  const routinesNeedYou = useAutomationsNeedYouNarrow();
 
   return (
     <nav aria-label="Workspace" data-growth99-rail="" className="g99-rail">
-      <button type="button" className="g99-rail-logo" aria-label="Growth99 home" onClick={() => go("home")}><Growth99Logo /></button>
-      <RailItem label="Home" icon={PATHS.home} active={at === "home"} onClick={() => go("home")} />
-      <RailItem label="Bots" icon={PATHS.bots} active={at === "bots"} onClick={() => go("bots")} />
+      <Brand onClick={() => go("home")} />
+      <NavItem label="Home" icon={PATHS.home} active={at === "home"} onClick={() => go("home")} />
+      <NavItem label="Bots" icon={PATHS.bots} active={at === "bots"} onClick={() => go("bots")} />
       {inbox && (
-        <RailItem label="Inbox" icon={PATHS.inbox} active={at === "inbox"} onClick={() => go("inbox")}>
-          {count > 0 && <span className="g99-rail-badge" aria-label={`${count} waiting`}>{count > 99 ? "99+" : count}</span>}
-        </RailItem>
+        <NavItem label="Inbox" icon={PATHS.inbox} active={at === "inbox"} onClick={() => go("inbox")}>
+          {inboxCount > 0 && <span className="g99-badge" aria-label={`${inboxCount} waiting`}>{inboxCount > 99 ? "99+" : inboxCount}</span>}
+        </NavItem>
       )}
-      <RailItem label="Automate" icon={PATHS.automate} active={at === "automate"} onClick={() => go("automate")}>
-        {routinesNeedYou && <span className="g99-rail-dot" aria-label="An automation needs you" />}
-      </RailItem>
-      <RailItem label="Team" icon={PATHS.team} active={at === "team"} onClick={() => go("team")} />
-      <RailItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
-      <RailItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
-      <RailItem label="Connect" icon={PATHS.connect} active={pluginsOpen} onClick={() => dispatch({ type: "togglePlugins", open: true })} />
+      <NavItem label="Automations" icon={PATHS.automate} active={at === "automate"} onClick={() => go("automate")}>
+        {needs.automations > 0 && <span className="g99-badge" data-tone="warning" aria-label={`${needs.automations} need you`}>{needs.automations > 99 ? "99+" : needs.automations}</span>}
+      </NavItem>
+      <NavItem label="Team" icon={PATHS.team} active={at === "team"} onClick={() => go("team")} />
+      <div role="separator" className="g99-nav-separator" />
+      <NavItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
+      <NavItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
+      <NavItem label="Connect" icon={PATHS.connect} active={at === "connect"} onClick={() => go("connect")} />
+      <NavItem label="Settings" icon={PATHS.settings} active={at === "settings"} onClick={() => go("settings")} />
       <div className="g99-rail-spacer" />
-      <ThemeToggle />
-      <button type="button" className="g99-rail-button" aria-label="Settings" title="Settings" onClick={() => { closeHome(); closeGrowth99Usage(); dispatch({ type: "toggleAppSettings", open: true }); }}>
-        <Icon d={PATHS.settings} small />
-      </button>
-      <RailAccount />
+      {desktop && (reader === "admin" || reader === "department") && <NavSpendCard onOpen={() => go("usage")} />}
+      {desktop && reader === "admin" && <NavLimits onOpen={() => go("usage")} />}
+      <NavAccount />
+      {desktop && <TopBar leave={leave} />}
+      {desktop && <PaletteExtras />}
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
       <Growth99UsageHost />

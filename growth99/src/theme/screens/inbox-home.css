@@ -137,72 +137,6 @@
   }
 }
 
-/* The rail (growth99/src/rail/Growth99Rail.tsx) as the design draws it in both skins. */
-:root:is([data-skin="midnight"], [data-skin="daylight"]) {
-  & .g99-rail-logo { margin-bottom: 12px; }
-  & .g99-rail-item {
-    color: var(--color-ink-tertiary);
-    line-height: 1.5;
-  }
-  & .g99-rail-item[aria-current="page"],
-  & .g99-rail-item:hover {
-    color: var(--color-ink);
-  }
-  & .g99-rail-badge {
-    top: 0;
-    left: auto;
-    right: 9px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-  }
-  & .g99-rail-dot {
-    top: 4px;
-    left: auto;
-    right: 16px;
-  }
-  & .g99-rail-dot::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: inherit;
-    animation: g99-ring 1.8s ease-out infinite;
-  }
-  & .g99-rail-account button > span {
-    width: 32px;
-    height: 32px;
-    border: 0;
-    background: transparent;
-  }
-  & .g99-rail-account [data-avatar="initials"] {
-    width: 32px;
-    height: 32px;
-    box-sizing: border-box;
-    border: 1px solid var(--color-hairline);
-    background: var(--color-raised);
-    color: var(--color-ink);
-    font: 600 13px var(--font-sans);
-  }
-}
-:root[data-skin="daylight"] {
-  --g99-logo: #2F5BD8;
-}
-:root[data-skin="daylight"] .g99-rail-item[aria-current="page"] {
-  background: var(--color-app);
-}
-:root[data-skin="daylight"] .g99-rail-item:hover {
-  background: var(--color-raised);
-}
-@keyframes g99-ring {
-  0% { transform: scale(1); opacity: 0.7; }
-  100% { transform: scale(2.8); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .g99-rail-dot::after { animation: none; }
-}
-
 /* The quick ask: a bot, the task, Send. */
 .g99-ask {
   display: flex;
@@ -1945,14 +1879,4 @@ svg[data-tone="purple"] { color: var(--identity-purple, #a78bfa); }
       overflow-y: auto;
     }
   }
-}
-
-/* The rail's account button before upstream's menu mounts (growth99/src/rail/Growth99Rail.tsx, RailAccount). */
-.g99-rail-account-idle {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
 }

@@ -1,26 +1,30 @@
-// Growth99 customization: the top of the bot list in the Growth99 design: the workspace's name, a search field and the
-// All / Unread / Needs you filters. Search opens upstream's own search; a filter hides the other bots' rows through a
-// rule written for the rows upstream already marks with their bot's id. Plain English on purpose (growth99/README.md).
-import { useState, useSyncExternalStore } from "react";
+// Growth99 customization: the top of the bot list in the Growth99 design: "Bots" with how many, a + for upstream's own
+// new menu, and the All / Needs you / Working / Unread filters. Search lives in the top bar (upstream's palette); a
+// filter hides the other bots' rows through a rule written for the rows upstream already marks with their bot's id.
+// Plain English on purpose (growth99/README.md).
+import { useState } from "react";
 
-import { openCommandPalette } from "@/components/CommandPalette";
-import { useStoreSelector } from "@/state/store-select";
-import { customTitle, subscribeCustomTitle } from "../custom-title";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { openNewMenu } from "../shell/TopBar";
 import { DepartmentNewBot } from "./DepartmentNewBot";
 import { Growth99SidebarRows } from "./Growth99SidebarRows";
 import { GroupChatVisibility } from "./group-chat-visibility";
 
-export type BotFilter = "all" | "unread" | "needs-you";
+export type BotFilter = "all" | "needs-you" | "working" | "unread";
 
 interface FilterBot {
   id: string;
   unread?: boolean;
+  busy?: boolean;
+  activity?: string;
+  hidden?: boolean;
   tasks?: ReadonlyArray<{ activity?: string }>;
 }
 
 export function botMatches(bot: FilterBot, filter: BotFilter): boolean {
   if (filter === "unread") return Boolean(bot.unread);
-  if (filter === "needs-you") return (bot.tasks ?? []).some((task) => task.activity === "waiting-on-you");
+  if (filter === "needs-you") return bot.activity === "waiting-on-you" || (bot.tasks ?? []).some((task) => task.activity === "waiting-on-you");
+  if (filter === "working") return Boolean(bot.busy) || bot.activity === "working";
   return true;
 }
 
@@ -36,42 +40,40 @@ export function hiddenRowsCss(bots: readonly FilterBot[], filter: BotFilter): st
   return `${[`[data-look="sidebar"] .group:has(> :is(${hidden.join(", ")}))`, ...tiles].join(",\n")} { display: none; }`;
 }
 
-const FILTERS: ReadonlyArray<{ id: BotFilter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "unread", label: "Unread" },
-  { id: "needs-you", label: "Needs you" },
+const FILTERS: ReadonlyArray<{ id: BotFilter; label: string; empty: string }> = [
+  { id: "all", label: "All", empty: "" },
+  { id: "needs-you", label: "Needs you", empty: "No bot is waiting on you." },
+  { id: "working", label: "Working", empty: "No bot is working right now." },
+  { id: "unread", label: "Unread", empty: "Nothing unread." },
 ];
 
-function openAccountMenu() {
-  document.querySelector<HTMLButtonElement>("[data-growth99-rail] .g99-rail-account button")?.click();
-}
+const PLUS = "M12 5v14 M5 12h14";
 
 export function Growth99SidebarHeader() {
+  const dispatch = useStoreDispatch();
   const [filter, setFilter] = useState<BotFilter>("all");
   const css = useStoreSelector((state) => hiddenRowsCss(state.bots, filter));
-  const empty = useStoreSelector((state) => filter !== "all" && !state.bots.some((bot) => botMatches(bot, filter)));
-  const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
+  const empty = useStoreSelector((state) => filter !== "all" && !state.bots.some((bot) => !bot.hidden && botMatches(bot, filter)));
+  const count = useStoreSelector((state) => state.bots.filter((bot) => !bot.hidden && !bot.sidebarHidden).length);
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
 
   return (
     <div ref={setAnchor} data-growth99-sidebar-header="" className="g99-sidebar-header">
-      <button type="button" className="g99-sidebar-title" aria-label={`Switch workspace, ${title}`} onClick={openAccountMenu}>
-        <span>{title}</span>
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-      </button>
-      <button type="button" className="g99-search" onClick={() => openCommandPalette()} aria-label="Search bots and chats">
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4" /></svg>
-        <span>Search</span>
-      </button>
-      <DepartmentNewBot />
-      <div role="tablist" aria-label="Show bots" className="g99-filters">
-        {FILTERS.map((item) => (
-          <button key={item.id} type="button" role="tab" aria-selected={filter === item.id} className="g99-filter" onClick={() => setFilter(item.id)}>
-            {item.label}
-          </button>
-        ))}
+      <div className="g99-sidebar-title-row">
+        <h1 className="g99-sidebar-title">Bots<span className="g99-sidebar-count g99-num">{count}</span></h1>
+        <button type="button" className="g99-btn g99-tip g99-sidebar-new" data-kind="ghost" data-tip="New bot" aria-label="New bot" onClick={() => openNewMenu(dispatch)}>
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PLUS} /></svg>
+        </button>
       </div>
-      {empty && <p className="g99-filter-empty">{filter === "unread" ? "Nothing unread." : "No bot is waiting on you."}</p>}
+      <DepartmentNewBot />
+      <div className="g99-filters">
+        <div role="group" aria-label="Filter bots" className="g99-seg">
+          {FILTERS.map((item) => (
+            <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
+          ))}
+        </div>
+      </div>
+      {empty && <p className="g99-filter-empty">{FILTERS.find((item) => item.id === filter)?.empty}</p>}
       {css && <style>{css}</style>}
       <GroupChatVisibility />
       <Growth99SidebarRows anchor={anchor} />
