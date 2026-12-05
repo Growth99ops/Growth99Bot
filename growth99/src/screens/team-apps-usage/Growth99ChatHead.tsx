@@ -1,10 +1,9 @@
 // Growth99 customization: the top of the chat card in the design (Version 6): the bot on its plate with the working
 // ring, its name and what it is doing, where it works, its screen, a call and its profile. While the bot's screen is
 // open the header is compact: the screen and profile as icons. Upstream's header band under it keeps the thread tabs
-// and the chat's other controls; the composer's Skills chip is added from here too.
-import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { createPortal } from "react-dom";
-import { ChevronDown, Monitor, Phone, Sparkle, UserRound, Zap } from "lucide-react";
+// and the chat's other controls.
+import { useEffect, useRef, type MouseEvent } from "react";
+import { ChevronDown, Monitor, Phone, Sparkle, UserRound } from "lucide-react";
 
 import { useDesktopCapabilities } from "@/components/DesktopCapabilities";
 import { openComputerPanelOn, rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
@@ -12,7 +11,6 @@ import { worksOnSimpleLabel } from "@/lib/place-view";
 import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BotPlate } from "../../chat/BotPlate";
-import { openSlashMenu } from "../../chat/composer-skills";
 import { SAFE_ID, statusOf } from "./bot-status";
 import { Growth99ProfileHost } from "./Growth99ProfileHost";
 import { robotColor, robotImage } from "./Growth99Robot";
@@ -41,44 +39,19 @@ export function chatHeadLine(bot: Bot, compact: boolean): string {
   return about && !compact ? `${status.text} · ${about}` : status.text;
 }
 
-function useComposerTools(main: HTMLElement | null): HTMLElement | null {
-  const [tools, setTools] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!main) return;
-    const find = () => setTools(main.querySelector<HTMLElement>('[data-look="composer"] [data-composer-tools]'));
-    find();
-    const observer = new MutationObserver(find);
-    observer.observe(main, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [main]);
-  return tools;
-}
-
-function SkillsChip({ main }: { main: HTMLElement }) {
-  return (
-    <button type="button" className="g99-composer-chip" data-g99-skills-chip=""
-      onClick={() => openSlashMenu(main.querySelector<HTMLTextAreaElement>('[data-look="composer"] textarea'))}>
-      <Zap size={13} aria-hidden="true" />Skills
-    </button>
-  );
-}
-
 export function Growth99ChatHead({ bot }: { bot: Bot }) {
   const dispatch = useStoreDispatch();
   const { panelOpen, screenOpen } = useStoreSelector((state) => ({ panelOpen: state.settingsOpen, screenOpen: state.computerOpen }));
-  const { capabilities } = useDesktopCapabilities();
+  const platform = useDesktopCapabilities().capabilities?.host?.platform ?? "other";
   const status = statusOf(bot);
   const toggleProfile = () => dispatch({ type: "toggleSettings", open: !panelOpen });
   const face = SAFE_ID.test(bot.id) && !bot.avatarUrl ? robotImage(bot) : null;
   const identity = robotColor(bot.color, bot.mascotBodyColor);
   const root = useRef<HTMLDivElement>(null);
-  const [main, setMain] = useState<HTMLElement | null>(null);
-  const tools = useComposerTools(main);
   // Set after render, not in the markup: upstream's chat tests require no inline data: images in the chat's HTML. Set on
   // the chat's parent so the bot's screen beside it reads them too.
   useEffect(() => {
     const found = root.current?.closest<HTMLElement>('main[data-look="chat"]') ?? null;
-    setMain(found);
     const host = found?.parentElement ?? found;
     if (!host) return;
     const names: Record<string, string | null> = {
@@ -98,9 +71,9 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
     if (!screenOpen) rememberComputerPanelOpen({ botId: bot.id, opener: event.currentTarget, tabs: event.detail === 0 });
     dispatch({ type: "toggleComputer" });
   };
-  const where = worksOnSimpleLabel(bot.computer, capabilities.host.platform);
+  const where = worksOnSimpleLabel(bot.computer, platform);
   const screenLabel = screenOpen ? "Hide the bot’s screen" : "Show the bot’s screen";
-  const startCall = () => main?.querySelector<HTMLButtonElement>('[data-look="composer"] [data-call-button="composer"]')?.click();
+  const startCall = () => root.current?.closest("main")?.querySelector<HTMLButtonElement>('[data-look="composer"] [data-call-button="composer"]')?.click();
 
   return (
     <div ref={root} className="g99-chathead" data-g99-chathead={bot.id} data-compact={screenOpen || undefined}>
@@ -133,7 +106,6 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
       ) : (
         <button type="button" className="g99-chathead-profile" aria-expanded={panelOpen} onClick={toggleProfile}>Profile</button>
       )}
-      {tools && main && createPortal(<SkillsChip main={main} />, tools)}
     </div>
   );
 }

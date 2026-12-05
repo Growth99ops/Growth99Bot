@@ -311,7 +311,7 @@ const TABS: Array<{ label: string; section?: BotSettingsSection }> = [
 export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) {
   const dispatch = useStoreDispatch();
   const { config, instances, bots, routines } = useStoreSelector((state) => ({ config: state.config, instances: state.instances, bots: state.bots, routines: state.routines }), sameFields);
-  const { capabilities } = useDesktopCapabilities();
+  const platform = useDesktopCapabilities().capabilities?.host?.platform ?? "other";
   const admin = useOwnerOrAdmin();
   const { skills, loading } = useManagedSkills(bot);
   const footprint = useBotFootprint(bot);
@@ -359,7 +359,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
               {department && <span className="g99-bp-chip"><Users size={14} aria-hidden="true" />{department}</span>}
               {lead && <span className="g99-bp-chip"><ChevronRight size={14} aria-hidden="true" />{`Reports to ${lead.name}`}</span>}
               <span className="g99-bp-chip"><Sparkle size={14} aria-hidden="true" />{model}</span>
-              <span className="g99-bp-chip"><Globe size={14} aria-hidden="true" />{`Works on: ${worksOnSimpleLabel(bot.computer, capabilities.host.platform)}`}</span>
+              <span className="g99-bp-chip"><Globe size={14} aria-hidden="true" />{`Works on: ${worksOnSimpleLabel(bot.computer, platform)}`}</span>
             </div>
           </div>
           <div className="g99-bp-actions">
