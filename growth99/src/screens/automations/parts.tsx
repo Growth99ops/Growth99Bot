@@ -25,8 +25,8 @@ const PLATE = { row: { robot: 22 }, head: { robot: 27 }, pick: { robot: 20 } } a
 export function BotPlate({ bot, size, ring }: { bot: BotApartFromTurns | undefined; size: keyof typeof PLATE; ring?: boolean }) {
   const identity = bot ? robotColor(bot.color, bot.mascotBodyColor) : "transparent";
   return (
-    <span className="g99-plate" data-size={size} data-ring={ring ? "" : undefined} style={{ "--g99-plate-identity": identity } as CSSProperties} aria-hidden="true">
-      <span className="g99-plate-face">{bot ? <BotAvatar bot={bot} size={PLATE[size].robot} /> : null}</span>
+    <span className="g99-auto-plate" data-size={size} data-ring={ring ? "" : undefined} style={{ "--g99-auto-plate-identity": identity } as CSSProperties} aria-hidden="true">
+      <span className="g99-auto-plate-face">{bot ? <BotAvatar bot={bot} size={PLATE[size].robot} /> : null}</span>
     </span>
   );
 }

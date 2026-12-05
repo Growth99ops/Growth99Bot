@@ -100,7 +100,7 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
         <span className="g99-auto-grow" />
         <span className="g99-auto-total" aria-live="polite">{listed.length === 1 ? "1 automation" : `${listed.length} automations`}</span>
         {pauseAll.offer && (
-          <button type="button" className="g99-btn" data-size="sm" data-g99-set-all="" disabled={actions.busy !== null} onClick={() => void pauseAll.run()}>
+          <button type="button" className="g99-auto-btn" data-size="sm" data-g99-set-all="" disabled={actions.busy !== null} onClick={() => void pauseAll.run()}>
             <Icon name={pauseAll.offer === "pause" ? "pause" : "play"} size={15} />
             {pauseAll.offer === "pause" ? "Pause all" : "Resume all"}
           </button>
@@ -117,7 +117,7 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
       {listed.length === 0 ? (
         <p className="g99-auto-none">
           {searching ? `Nothing matches “${filter.query.trim()}”.` : NOTHING_LISTED[filter.kind]}
-          {(filter.kind !== ALL || searching) && <button type="button" className="g99-link" onClick={() => setAutomationsFilter({ kind: ALL, query: "" })}>Show all</button>}
+          {(filter.kind !== ALL || searching) && <button type="button" className="g99-auto-link" onClick={() => setAutomationsFilter({ kind: ALL, query: "" })}>Show all</button>}
         </p>
       ) : byGroup.map((group, index) => {
         const open = !folded.has(group.key);
@@ -130,12 +130,12 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
               <button type="button" className="g99-auto-fold" aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} ${group.title}`} onClick={() => toggleGroup(group.key)}>
                 <Icon name={open ? "chevronDown" : "chevronRight"} size={14} />
               </button>
-              <span aria-hidden="true" className="g99-dot" data-tone={group.key} />
+              <span aria-hidden="true" className="g99-auto-dot" data-tone={group.key} />
               <h2>{group.title}</h2>
               <span className="g99-auto-group-count">{group.rows.length}</span>
               <span className="g99-auto-grow" />
               {group.key === "needs-you" && toRerun.length > 0 && (
-                <button type="button" className="g99-link" disabled={rerunning || actions.busy !== null} onClick={() => void runAllAgain()}>
+                <button type="button" className="g99-auto-link" disabled={rerunning || actions.busy !== null} onClick={() => void runAllAgain()}>
                   {rerunning ? "Running them again…" : toRerun.length === 1 ? "Run it again" : "Run all again"}
                 </button>
               )}
@@ -151,7 +151,7 @@ export function AutomationRows({ automations, actions, openId, onOpen, onEdit, o
               </ul>
             )}
             {open && fold && (
-              <button type="button" className="g99-link g99-auto-more-rows" onClick={() => setFineOpen(true)}>
+              <button type="button" className="g99-auto-link g99-auto-more-rows" onClick={() => setFineOpen(true)}>
                 Show {group.rows.length - FINE_SHOWN} more<Icon name="chevronDown" size={13} />
               </button>
             )}
@@ -192,28 +192,28 @@ function AutomationRow({ automation, actions, narrow, open, botName, pausedAt, o
           <button type="button" className="g99-auto-open" onClick={onOpen}>{title}</button>
           <span className="g99-auto-bot">
             {botName}
-            {automation.readsAndDrafts && <span className="g99-tag">Reads and drafts only</span>}
+            {automation.readsAndDrafts && <span className="g99-auto-tag">Reads and drafts only</span>}
           </span>
         </span>
       </span>
       {!narrow && <span className="g99-auto-when" title={whenText(automation)}>{whenText(automation)}</span>}
       <span className="g99-auto-last" data-tone={last.tone}>
-        <span aria-hidden="true" className="g99-dot" data-tone={last.tone} />
+        <span aria-hidden="true" className="g99-auto-dot" data-tone={last.tone} />
         <span className="g99-auto-last-text">{error || last.text}</span>
-        {!!automation.noStartStreak && <span className="g99-sr">{`Its computer didn’t start the last ${automation.noStartStreak} times`}</span>}
+        {!!automation.noStartStreak && <span className="g99-auto-sr">{`Its computer didn’t start the last ${automation.noStartStreak} times`}</span>}
       </span>
       <span className="g99-auto-action">
-        {fix && <button type="button" className="g99-btn" data-size="sm" disabled={Boolean(actions.busy)} onClick={fix.run}>{fix.label}</button>}
+        {fix && <button type="button" className="g99-auto-btn" data-size="sm" disabled={Boolean(actions.busy)} onClick={fix.run}>{fix.label}</button>}
       </span>
       {!narrow && (
         <span className="g99-auto-toggle">
           {status.state !== "done"
-            ? <button type="button" role="switch" className="g99-switch" aria-checked={automation.enabled} disabled={switchBusy} aria-label={`Turn ${title} on or off`} onClick={onSwitch}><span /></button>
+            ? <button type="button" role="switch" className="g99-auto-switch" aria-checked={automation.enabled} disabled={switchBusy} aria-label={`Turn ${title} on or off`} onClick={onSwitch}><span /></button>
             : <span className="g99-auto-finished">Done</span>}
         </span>
       )}
       {!narrow && (
-        <button type="button" className="g99-icon-btn" data-size="30" aria-label={`More for ${title}`} title={`More for ${title}`} onClick={onOpen}>
+        <button type="button" className="g99-auto-icon" data-size="30" aria-label={`More for ${title}`} title={`More for ${title}`} onClick={onOpen}>
           <Icon name="more" size={19} />
         </button>
       )}

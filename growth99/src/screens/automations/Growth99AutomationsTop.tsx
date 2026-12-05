@@ -77,11 +77,11 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
             <MenuSelect label="Department" value={filter.department} options={departmentOptions}
               onChange={(department) => setAutomationsFilter({ department, botId: ALL })} />
           )}
-          <div role="group" aria-label="View" className="g99-seg">
+          <div role="group" aria-label="View" className="g99-auto-seg">
             <button type="button" aria-pressed={view === "list"} onClick={() => show("list")}>List</button>
             <button type="button" aria-pressed={view === "calendar"} onClick={() => show("calendar")}>Calendar</button>
           </div>
-          <button type="button" className="g99-btn" data-variant="primary" onClick={onNew}><Icon name="plus" size={16} />New automation</button>
+          <button type="button" className="g99-auto-btn" data-variant="primary" onClick={onNew}><Icon name="plus" size={16} />New automation</button>
         </div>
       </header>
       {view === "calendar" && (
@@ -91,7 +91,7 @@ export function Growth99AutomationsTop({ view, all, actions, openId, onOpen, onN
         </>
       )}
       {open && (
-        <div className="g99-side-slot" data-view={view}>
+        <div className="g99-auto-side-slot" data-view={view}>
           <AutomationSide key={open.id} automation={open} actions={actions} onClose={() => onOpen(null)}
             onEdit={() => onEdit?.(open)} />
         </div>

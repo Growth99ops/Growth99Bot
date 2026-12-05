@@ -4,7 +4,7 @@ import type { RunStripModel } from "./automation-row-model";
 
 export function RunStrip({ strip }: { strip: RunStripModel }) {
   return (
-    <div role="img" aria-label={strip.label} className="g99-strip">
+    <div role="img" aria-label={strip.label} className="g99-auto-strip">
       {strip.marks.map((mark, index) => <span key={index} data-mark={mark} />)}
     </div>
   );

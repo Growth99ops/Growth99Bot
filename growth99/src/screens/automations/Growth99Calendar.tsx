@@ -129,19 +129,19 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
   return (
     <section className="g99-cal" data-g99-calendar="" aria-label={`${days === 7 ? "Week" : "Day"} of ${rangeTitle(rangeStart, days)}`}>
       <div className="g99-cal-toolbar">
-        <button type="button" className="g99-icon-btn" data-size="34" aria-label={days === 7 ? "Previous week" : "Previous day"} title={days === 7 ? "Previous week" : "Previous day"} onClick={() => step(-1)}><Icon name="chevronLeft" size={19} /></button>
-        <button type="button" className="g99-icon-btn" data-size="34" aria-label={days === 7 ? "Next week" : "Next day"} title={days === 7 ? "Next week" : "Next day"} onClick={() => step(1)}><Icon name="chevronRight" size={19} /></button>
+        <button type="button" className="g99-auto-icon" data-size="34" aria-label={days === 7 ? "Previous week" : "Previous day"} title={days === 7 ? "Previous week" : "Previous day"} onClick={() => step(-1)}><Icon name="chevronLeft" size={19} /></button>
+        <button type="button" className="g99-auto-icon" data-size="34" aria-label={days === 7 ? "Next week" : "Next day"} title={days === 7 ? "Next week" : "Next day"} onClick={() => step(1)}><Icon name="chevronRight" size={19} /></button>
         <h2 aria-live="polite">{rangeTitle(rangeStart, days)}</h2>
-        <button type="button" className="g99-btn" onClick={() => moveTo(Date.now())}>Today</button>
-        <div role="group" aria-label="Calendar view" className="g99-seg">
+        <button type="button" className="g99-auto-btn" onClick={() => moveTo(Date.now())}>Today</button>
+        <div role="group" aria-label="Calendar view" className="g99-auto-seg">
           <button type="button" aria-pressed={days === 1} onClick={() => setDays(1)}>Day</button>
           <button type="button" aria-pressed={days === 7} onClick={() => setDays(7)}>Week</button>
         </div>
-        <button type="button" className="g99-icon-btn" data-size="34" aria-pressed={sideOpen} aria-label="Month and bots" title="Month and bots" onClick={() => setSideOpen((open) => !open)}><Icon name="calendar" size={18} /></button>
+        <button type="button" className="g99-auto-icon" data-size="34" aria-pressed={sideOpen} aria-label="Month and bots" title="Month and bots" onClick={() => setSideOpen((open) => !open)}><Icon name="calendar" size={18} /></button>
         <span className="g99-auto-grow" />
         <span className="g99-cal-legend">
-          <span><span aria-hidden="true" className="g99-dot" data-tone="danger" />Didn’t finish</span>
-          <span><span aria-hidden="true" className="g99-dot" data-tone="accent" />Scheduled</span>
+          <span><span aria-hidden="true" className="g99-auto-dot" data-tone="danger" />Didn’t finish</span>
+          <span><span aria-hidden="true" className="g99-auto-dot" data-tone="accent" />Scheduled</span>
         </span>
         {error && <button type="button" role="alert" className="g99-cal-error" onClick={() => setError("")}>{error}</button>}
       </div>
@@ -164,8 +164,8 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
             <div className="g99-cal-month-head">
               <h3>{new Date(month).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h3>
               <span>
-                <button type="button" className="g99-icon-btn" data-size="30" aria-label="Previous month" onClick={() => shiftMonth(-1)}><Icon name="chevronLeft" size={17} /></button>
-                <button type="button" className="g99-icon-btn" data-size="30" aria-label="Next month" onClick={() => shiftMonth(1)}><Icon name="chevronRight" size={17} /></button>
+                <button type="button" className="g99-auto-icon" data-size="30" aria-label="Previous month" onClick={() => shiftMonth(-1)}><Icon name="chevronLeft" size={17} /></button>
+                <button type="button" className="g99-auto-icon" data-size="30" aria-label="Next month" onClick={() => shiftMonth(1)}><Icon name="chevronRight" size={17} /></button>
               </span>
             </div>
             <div className="g99-cal-month" role="grid" aria-label="Month">

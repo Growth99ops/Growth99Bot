@@ -56,7 +56,7 @@ export function Growth99NewAutomation({ text, onText, bots, botId, onPick, onSen
           <h2>New automation</h2>
           <p>Say what should happen and when. The bot works out the schedule.</p>
         </div>
-        <button type="button" className="g99-icon-btn" data-size="36" aria-label="Close" title="Close" onClick={onClose}><Icon name="close" size={19} /></button>
+        <button type="button" className="g99-auto-icon" data-size="36" aria-label="Close" title="Close" onClick={onClose}><Icon name="close" size={19} /></button>
       </div>
       <label className="g99-newauto-field">
         <span>What should happen?</span>
@@ -73,7 +73,7 @@ export function Growth99NewAutomation({ text, onText, bots, botId, onPick, onSen
             onChange={(id) => { setPicked(true); onPick(id); }}
             options={bots.map((candidate) => ({ value: candidate.id, label: candidate.name, icon: <BotAvatar bot={candidate} size={22} /> }))}>
             {bot && (
-              <span className="g99-newauto-face" aria-hidden="true" style={{ "--g99-plate-identity": robotColor(bot.color, bot.mascotBodyColor) } as CSSProperties}>
+              <span className="g99-newauto-face" aria-hidden="true" style={{ "--g99-auto-plate-identity": robotColor(bot.color, bot.mascotBodyColor) } as CSSProperties}>
                 <BotAvatar bot={bot} size={20} />
               </span>
             )}
@@ -92,10 +92,10 @@ export function Growth99NewAutomation({ text, onText, bots, botId, onPick, onSen
         </div>
       )}
       <div className="g99-newauto-foot">
-        <button type="button" className="g99-link" onClick={onYourself}>Set the schedule myself</button>
+        <button type="button" className="g99-auto-link" onClick={onYourself}>Set the schedule myself</button>
         <span>
-          <button type="button" className="g99-btn" onClick={onClose}>Cancel</button>
-          <button type="button" className="g99-btn" data-variant="primary" disabled={!text.trim() || !bot} onClick={onSend}>Create automation</button>
+          <button type="button" className="g99-auto-btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="g99-auto-btn" data-variant="primary" disabled={!text.trim() || !bot} onClick={onSend}>Create automation</button>
         </span>
       </div>
     </div>
