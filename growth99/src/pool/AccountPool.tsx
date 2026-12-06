@@ -1,7 +1,7 @@
 // Growth99 customization: pool a provider's accounts (Settings → AI, on the provider's accounts card), and show the pool
 // in the chat's model menu. The server does the switching (growth99/server/account-pool/pool.ts); this is the switch and
 // the line that says which account is in use.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import type { InstanceInfo } from "@/state/store";
 import { Switch } from "@/components/SettingsPrimitives";
@@ -60,9 +60,20 @@ export function PoolAccountsSwitch({ accounts }: { accounts: readonly InstanceIn
   );
 }
 
-/** In the chat's model menu, a pooled provider shows once: "Pool of 4 accounts · ted@… in use" above the account the
- * thread is on (or the provider's first account), with its other accounts' groups hidden; the server moves between
- * them. "Pick one account" lists every account and keeps the bot on the one picked, until "Use the whole pool". */
+/** The model menu's providers with each pooled provider once (see `pooledDuplicates`), unless the bot is kept on one
+ * account. Upstream's menu, its Advanced rail and the Version 6 panes all list these. */
+export function usePooledPicker(listed: InstanceInfo[], botId: string, inUse: string): InstanceInfo[] {
+  const settings = useAccountPool();
+  return useMemo(() => {
+    if (settings.pinned?.[botId] === true) return listed;
+    const hidden = new Set(pooledDuplicates(listed, settings, inUse));
+    return hidden.size ? listed.filter((instance) => !hidden.has(instance.instanceId)) : listed;
+  }, [listed, settings, botId, inUse]);
+}
+
+/** In the chat's model menu, a pooled provider shows once and this line says so: "Pool of 4 accounts · ted@… in use";
+ * the server moves between them. "Pick one account" lists every account and keeps the bot on the one picked, until
+ * "Use the whole pool". */
 export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId: string }) {
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
@@ -70,9 +81,7 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
   const admin = useOwnerOrAdmin() !== false;
   const active = instances.find((instance) => instance.instanceId === instanceId);
   const pinned = settings.pinned?.[botId] === true;
-  const hidden = pinned ? [] : pooledDuplicates(instances, settings, instanceId);
   const pool = active && poolOn(settings, active.driverKind) ? instances.filter((instance) => instance.driverKind === active.driverKind) : [];
-  const css = hidden.length ? `${hidden.map((id) => `[data-simple-provider="${id.replace(/["\\]/g, "")}"]`).join(",\n")} { display: none !important; }` : "";
   const pin = async (next: boolean) => {
     setBusy(true);
     try {
@@ -85,7 +94,6 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
   };
   return (
     <>
-      {css && <style data-growth99="pool-menu">{css}</style>}
       {active && pool.length > 1 && (
         <div data-growth99="pool-line" className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px] text-ink-secondary">
           <span className="min-w-0 flex-1 truncate" title={pool.map(accountLabel).join("\n")}>
@@ -101,18 +109,53 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
   );
 }
 
-/** The accounts of pooled providers the menu leaves out: all but one per provider, keeping the one in use. */
-export function pooledDuplicates(instances: readonly Pick<InstanceInfo, "instanceId" | "driverKind">[], settings: PoolSettings, inUse: string): string[] {
-  const byProvider = new Map<string, string[]>();
+/** How a pooled provider's one entry in the model menu reads: "Antigravity · Pool of 3 accounts" and how the server moves
+ * between them. Null for a provider the menu lists account by account (not pooled, or the bot is kept on one). */
+export function poolEntryWords(
+  group: { instance: Pick<InstanceInfo, "instanceId" | "driverKind">; provider: string },
+  groups: readonly { instance: Pick<InstanceInfo, "driverKind"> }[],
+  instances: readonly Pick<InstanceInfo, "instanceId" | "driverKind">[],
+  settings: PoolSettings,
+): { label: string; heading: string; line: string; how: string } | null {
+  const driver = group.instance.driverKind;
+  if (!poolOn(settings, driver) || groups.filter((other) => other.instance.driverKind === driver).length !== 1) return null;
+  const accounts = instances.filter((instance) => instance.driverKind === driver);
+  if (accounts.length < 2) return null;
+  const line = `Pool of ${accounts.length} accounts`;
+  const other = accounts.find((account) => account.instanceId !== group.instance.instanceId)!;
+  return {
+    label: group.provider,
+    heading: `${group.provider} · ${line}`,
+    line,
+    how: otherSignInOfSameSubscription(group.instance, other)
+      ? "One shared entry: the server uses one account and another stands in while it is signed out."
+      : "One shared entry: the server moves to the next account when one reaches its usage limit.",
+  };
+}
+
+type PoolAccount =Pick<InstanceInfo, "instanceId" | "driverKind"> & { snapshot?: { authenticated?: boolean; state?: string } };
+
+const canRun = (account: PoolAccount) => account.snapshot?.authenticated === true && account.snapshot.state !== "unavailable";
+
+/** The account a pooled provider's one entry stands for: the one in use while it is signed in, else the first signed-in
+ * account, so a signed-out account never makes the whole pool read "Sign in". */
+export function poolEntry<T extends PoolAccount>(accounts: readonly T[], inUse: string): T | undefined {
+  const current = accounts.find((account) => account.instanceId === inUse);
+  return (current && canRun(current) ? current : undefined) ?? accounts.find(canRun) ?? current ?? accounts[0];
+}
+
+/** The accounts of pooled providers the menu leaves out: all but one per provider (`poolEntry`). */
+export function pooledDuplicates(instances: readonly PoolAccount[], settings: PoolSettings, inUse: string): string[] {
+  const byProvider = new Map<string, PoolAccount[]>();
   for (const instance of instances) {
     if (!poolOn(settings, instance.driverKind)) continue;
-    byProvider.set(instance.driverKind, [...(byProvider.get(instance.driverKind) ?? []), instance.instanceId]);
+    byProvider.set(instance.driverKind, [...(byProvider.get(instance.driverKind) ?? []), instance]);
   }
   const hidden: string[] = [];
-  for (const ids of byProvider.values()) {
-    if (ids.length < 2) continue;
-    const kept = ids.includes(inUse) ? inUse : ids[0];
-    hidden.push(...ids.filter((id) => id !== kept));
+  for (const accounts of byProvider.values()) {
+    if (accounts.length < 2) continue;
+    const kept = poolEntry(accounts, inUse)?.instanceId;
+    hidden.push(...accounts.filter((account) => account.instanceId !== kept).map((account) => account.instanceId));
   }
   return hidden;
 }

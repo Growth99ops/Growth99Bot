@@ -12,7 +12,8 @@ import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import { poolOn, useAccountPool } from "../../pool/pool-settings";
 import { useLimitReports } from "../team-apps-usage/AccountLimits";
-import { mergeRows, metersOf, meterName, tightest, toneOf, usageElsewhere, type LeftTone, type PlanProvider } from "../team-apps-usage/limits-left";
+import { HideUnusedButton } from "./HideUnusedProviders";
+import { claudeTokenSignIn, mergeRows, metersOf, meterName, tightest, toneOf, usageElsewhere, type LeftTone, type PlanProvider } from "../team-apps-usage/limits-left";
 
 const ROWS = '[data-settings-block="providers"] [data-simple-engine]';
 
@@ -47,6 +48,7 @@ export function providerSummary(accounts: readonly InstanceInfo[], pooled: boole
   const row = limits.get(first.instanceId);
   const meter = row ? tightest(metersOf(row)) : undefined;
   if (meter) return { pill, line, left: { text: `${meter.left}% of ${meterName(meter).toLowerCase()} left`, percent: meter.left, tone: toneOf(meter.left) } };
+  if (claudeTokenSignIn(first)) return { pill, line: "Signed in with a token from the server's environment", left: { text: "Limits not shared for a token sign-in", percent: null, tone: "ok" } };
   const elsewhere = accounts.some(ready) ? usageElsewhere(first) : null;
   return { pill, line, left: elsewhere ? { text: elsewhere.text, percent: null, tone: "ok" } : null };
 }
@@ -102,6 +104,7 @@ export function AiProviders() {
     };
     setHeaderAction(<>
       <button type="button" className="ui-button" onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Check again</button>
+      <HideUnusedButton />
       <button type="button" className="ui-button ui-button-primary" onClick={add}><Plus size={16} aria-hidden="true" />Add a provider</button>
     </>);
     return () => setHeaderAction(null);

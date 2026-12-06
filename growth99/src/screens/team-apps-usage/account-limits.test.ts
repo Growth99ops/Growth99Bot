@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceInfo } from "@/state/store";
 import { connected, groupByProvider, usageLine } from "./AccountLimits";
-import { byMostConstrained, limitsLabel, mergeRows, metersOf, meterText, toneOf, usageElsewhere, whyNoLimits, type Meter, type PlanProvider } from "./limits-left";
+import { byMostConstrained, CLAUDE_TOKEN_LIMITS, limitsLabel, mergeRows, metersOf, meterText, toneOf, usageElsewhere, whyNoLimits, type Meter, type PlanProvider } from "./limits-left";
 
 const instance = (instanceId: string, driverKind: string, snapshot: Partial<InstanceInfo["snapshot"]>): InstanceInfo =>
   ({ instanceId, driverKind, displayName: "", snapshot: { state: "available", ...snapshot } } as unknown as InstanceInfo);
@@ -75,6 +75,15 @@ describe("Usage limits left", () => {
     const state = { reading: false, antigravityReading: false, antigravityFailed: false };
     expect(whyNoLimits(claude, row({ ok: false, error: "Sign in again in Claude" }), state)).toBe("Sign in again in Settings → AI → Claude to see its limits.");
     expect(whyNoLimits(instance("a", "antigravityAgent", { authenticated: true }), undefined, { ...state, antigravityReading: true })).toBe("Reading limits…");
+  });
+
+  it("tells how to see the limits of a Claude signed in with a token from the server's environment, not as a failure", () => {
+    const token = instance("c", "claudeAgent", { authenticated: true, account: { method: "token" } } as Partial<InstanceInfo["snapshot"]>);
+    const state = { reading: false, antigravityReading: false, antigravityFailed: false };
+    expect(whyNoLimits(token, row({ ok: false, error: "Sign in again in Claude Code" }), state)).toBe(CLAUDE_TOKEN_LIMITS);
+    expect(whyNoLimits(token, undefined, state)).toBe(CLAUDE_TOKEN_LIMITS);
+    expect(CLAUDE_TOKEN_LIMITS).toContain("Settings → AI → Claude");
+    expect(CLAUDE_TOKEN_LIMITS).not.toMatch(/couldn't|failed|error/iu);
   });
 
   it("links Grok Build's usage to Cursor's dashboard", () => {

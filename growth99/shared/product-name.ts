@@ -25,6 +25,8 @@ export function rebrand(text: string): string {
 /** Upstream sentences that read as a dead end on this server, in Growth99's words (English only). */
 const GROWTH99_WORDING = new Map([
   ["Only an admin of this installation can connect apps here.", "An admin connects apps for everyone here. Ask an admin to connect this one."],
+  ["Signed in with a token from your environment. Plan usage isn't available with this kind of sign-in.",
+    "Signed in with a token from the server's environment (CLAUDE_CODE_OAUTH_TOKEN). Claude shares no plan limits for this kind of sign-in; its bots still run. To see limits, add a Claude account here and sign it in, or start the server without that token and sign in here."],
 ]);
 
 export function growth99Branded(text: string): string {

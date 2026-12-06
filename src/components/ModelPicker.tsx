@@ -38,7 +38,7 @@ import { useAiSwitch } from "@/lib/ai-switch";
 import { usePickerPane } from "@/lib/model-picker-pane";
 import { SimpleModelTrigger } from "./ModelPickerTrigger";
 import { USAGE_WARN_WIDENS, UsageBars, UsageMenuRows } from "./EngineUsage";
-import { PoolMenuLine } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
+import { PoolMenuLine, usePooledPicker } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
 import { chatPickSetsDefault } from "../../growth99/src/model-pick"; import { v6PickerWidth } from "../../growth99/src/chat/ModelPickerPanes"; // growth99: a chat pick sets the bot's model; Version 6 model menu
 import { Select } from "./Select";
 
@@ -286,7 +286,7 @@ export function ModelPicker({
   const refocusAfterPick = useRefocusAfterPick(menuRef, open, selection, query);
   const instances = withTypedModels(state.instances, selection, query);
   const active = instances.find((instance) => instance.instanceId === selection.instanceId);
-  const pickerInstances = configuredModelInstances(instances, selection.instanceId);
+  const pickerInstances = usePooledPicker(configuredModelInstances(instances, selection.instanceId), bot.id, selection.instanceId); // growth99: a pooled provider is one entry
   const selectedVariantLabel = selection.variant === undefined ? undefined : variantLabel(
     active?.models.options.find((option) => option.id === selection.model)?.variants?.find((option) => option.id === selection.variant)
       ?? { id: selection.variant, label: selection.variant },
