@@ -1,7 +1,7 @@
 // Growth99 customization: the design's workspace nav (Home, Bots, Inbox, Automations, Team; Apps, Usage, Connect,
 // Settings; the spend and AI limits cards; the account and theme) and, on desktop, the top bar over the main column.
-// Every item opens upstream's own page or panel, so nothing upstream does is lost. Plain English on purpose
-// (growth99/README.md).
+// Every item opens upstream's own page or panel, so nothing upstream does is lost. On desktop it folds to an icon
+// rail. Plain English on purpose (growth99/README.md).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { applySkinChoice, readSkin, subscribeSkin, THEME_SKINS } from "@/lib/skins";
@@ -28,6 +28,8 @@ import { TopBar } from "../shell/TopBar";
 import { useInboxCount, useNeedsYouCount, useSpendReader } from "../shell/shell-data";
 import { PaletteExtras } from "../shell/PaletteExtras";
 import { useFullPageMark } from "../shell/full-page";
+import { useNavCollapsed } from "../shell/nav-collapse";
+import { RailTips } from "../shell/RailTips";
 
 const PATHS = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
@@ -42,17 +44,21 @@ const PATHS = {
   sun: "M12 17a5 5 0 100-10 5 5 0 000 10z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4",
   moon: "M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z",
   chevron: "M6 9l6 6 6-6",
+  fold: "M4 5h16v14H4z M9 5v14 M15.5 10l-2 2 2 2",
+  unfold: "M4 5h16v14H4z M9 5v14 M13.5 10l2 2-2 2",
 };
 
 function Icon({ d, size = 18 }: { d: string; size?: number }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
+const NAV_ID = "g99-workspace-nav";
+
 type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage" | "connect" | "settings";
 
 function NavItem({ label, icon, active, onClick, children }: { label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
   return (
-    <button type="button" className="g99-rail-item" aria-current={active ? "page" : undefined} onClick={onClick}>
+    <button type="button" className="g99-rail-item" data-nav-tip={label} aria-current={active ? "page" : undefined} onClick={onClick}>
       <Icon d={icon} />
       <span className="g99-rail-label">{label}</span>
       {children}
@@ -123,18 +129,25 @@ function NavAccount() {
   );
 }
 
-function Brand({ onClick }: { onClick(): void }) {
+function Brand({ onClick, collapsed, onCollapse }: { onClick(): void; collapsed: boolean; onCollapse(collapsed: boolean): void }) {
   const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
   const host = typeof location === "undefined" ? "" : location.host;
+  const label = collapsed ? "Expand menu" : "Collapse menu";
   return (
-    <button type="button" className="g99-rail-logo g99-nav-brand" aria-label={`${title} home`} onClick={onClick}>
-      <Growth99Logo size={34} />
-      <span className="g99-nav-brand-text">
-        <span className="g99-nav-brand-name">{title}</span>
-        {host && <span className="g99-nav-brand-host">{host}</span>}
-      </span>
-      <Icon d={PATHS.chevron} size={14} />
-    </button>
+    <div className="g99-nav-brand-row">
+      <button type="button" className="g99-rail-logo g99-nav-brand" data-nav-tip={title} aria-label={`${title} home`} onClick={onClick}>
+        <Growth99Logo size={34} />
+        <span className="g99-nav-brand-text">
+          <span className="g99-nav-brand-name">{title}</span>
+          {host && <span className="g99-nav-brand-host">{host}</span>}
+        </span>
+        <Icon d={PATHS.chevron} size={14} />
+      </button>
+      <button type="button" className="g99-rail-button g99-nav-fold" data-nav-tip={label} data-nav-tip-always=""
+        aria-label={label} aria-expanded={!collapsed} aria-controls={NAV_ID} onClick={() => onCollapse(!collapsed)}>
+        <Icon d={collapsed ? PATHS.unfold : PATHS.fold} size={17} />
+      </button>
+    </div>
   );
 }
 
@@ -153,6 +166,8 @@ export function Growth99Rail() {
   const pluginsOpen = useStoreSelector((state) => state.pluginsOpen);
   const desktop = useMediaQuery(SIDEBAR_INLINE);
   const reader = useSpendReader();
+  const [collapsed, setCollapsed] = useNavCollapsed();
+  const navRef = useRef<HTMLElement>(null);
   const at: Place | null = settingsOpen ? "settings" : usageOpen ? "usage" : homeOpen ? "home" : inboxOpen ? "inbox" : pluginsOpen ? "connect"
     : view === "routines" ? "automate" : view === "team-map" ? "team" : view === "published-apps" ? "apps" : view === "chat" ? "bots" : null;
   const leave = () => {
@@ -177,8 +192,8 @@ export function Growth99Rail() {
   };
 
   return (
-    <nav aria-label="Workspace" data-growth99-rail="" className="g99-rail">
-      <Brand onClick={() => go("home")} />
+    <nav ref={navRef} id={NAV_ID} aria-label="Workspace" data-growth99-rail="" data-collapsed={collapsed ? "" : undefined} className="g99-rail">
+      <Brand onClick={() => go("home")} collapsed={collapsed} onCollapse={setCollapsed} />
       <NavItem label="Home" icon={PATHS.home} active={at === "home"} onClick={() => go("home")} />
       <NavItem label="Bots" icon={PATHS.bots} active={at === "bots"} onClick={() => go("bots")} />
       {inbox && (
@@ -196,11 +211,12 @@ export function Growth99Rail() {
       <NavItem label="Connect" icon={PATHS.connect} active={at === "connect"} onClick={() => go("connect")} />
       <NavItem label="Settings" icon={PATHS.settings} active={at === "settings"} onClick={() => go("settings")} />
       <div className="g99-rail-spacer" />
-      {desktop && (reader === "admin" || reader === "department") && <NavSpendCard onOpen={() => go("usage")} />}
+      {desktop && (reader === "admin" || reader === "department") && <NavSpendCard compact={collapsed} onOpen={() => go("usage")} />}
       {desktop && reader === "admin" && <NavLimits onOpen={() => go("usage")} />}
       <NavAccount />
       {desktop && <TopBar leave={leave} />}
       {desktop && <PaletteExtras />}
+      {desktop && <RailTips nav={navRef} collapsed={collapsed} />}
       {homeOpen && <Growth99Home />}
       {inboxOpen && !homeOpen && desktop && <Growth99InboxHeader />}
       <Growth99UsageHost />

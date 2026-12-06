@@ -44,11 +44,19 @@
 }
 
 /* ---- The nav ---- */
+.g99-nav-brand-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 14px;
+}
 .g99-nav-brand {
   display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
   padding: 8px;
   border: 0;
   border-radius: 12px;
@@ -224,10 +232,10 @@
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.g99-nav-limit:is(:hover, :focus-within) .g99-nav-limit-row {
+.g99-nav-limit:is(:hover, :focus-within, [data-open]) .g99-nav-limit-row {
   background: var(--color-raised);
 }
-.g99-nav-limit:is(:hover, :focus-within) .g99-nav-limit-row .g99-meter {
+.g99-nav-limit:is(:hover, :focus-within, [data-open]) .g99-nav-limit-row .g99-meter {
   background: var(--color-hairline);
 }
 .g99-nav-limit-name {
@@ -255,11 +263,10 @@
 :is(.g99-nav-limit-left, .g99-limit-tip-big > .g99-num)[data-tone="danger"] {
   color: var(--color-danger);
 }
+/* Drawn in <body> at a fixed place: the nav scrolls, and a scrolling box clips what sticks out of it. */
 .g99-limit-tip {
-  position: absolute;
-  bottom: -14px;
-  left: calc(100% + 14px);
-  z-index: 30;
+  position: fixed;
+  z-index: 90;
   display: flex;
   width: 280px;
   flex-direction: column;
@@ -271,17 +278,19 @@
   background: var(--color-app);
   box-shadow: var(--g99-shadow-pop);
   color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.5;
   text-align: left;
   cursor: default;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-6px);
-  transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.16s;
 }
-.g99-nav-limit:is(:hover, :focus-within) .g99-limit-tip {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
+.g99-limit-tip[data-placed] {
+  animation: g99-side-tip-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes g99-side-tip-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
 }
 .g99-limit-tip-head {
   display: flex;
@@ -325,6 +334,10 @@
 }
 .g99-limit-tip-meter-line > span:last-child {
   font-weight: 600;
+}
+.g99-limit-tip-reset {
+  color: var(--color-ink-tertiary);
+  font-size: 12px;
 }
 .g99-limit-tip-foot {
   padding-top: 10px;
@@ -415,6 +428,113 @@
   background: var(--color-raised);
   color: var(--color-ink);
 }
+.g99-rail-tip {
+  position: fixed;
+  z-index: 90;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--g99-tooltip-bg, var(--color-ink));
+  box-shadow: var(--g99-shadow-pop);
+  color: var(--g99-tooltip-ink, var(--color-app));
+  font: 600 12px/1.2 var(--font-sans);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: g99-rail-tip-in 0.12s ease;
+}
+@keyframes g99-rail-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(-6px, -50%);
+  }
+}
+
+/* ---- The folded nav: icons only, names in tooltips, counts as small badges ---- */
+@media (min-width: 768px) {
+  :root[data-g99-nav="collapsed"],
+  :root:is([data-skin="midnight"], [data-skin="daylight"])[data-g99-nav="collapsed"] {
+    --g99-nav-width: 72px;
+  }
+  .g99-rail[data-collapsed] {
+    padding: 14px 12px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-brand-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-brand {
+    justify-content: center;
+    padding: 7px 0;
+  }
+  .g99-rail[data-collapsed] .g99-nav-brand > :not(.g99-logo) {
+    display: none;
+  }
+  .g99-rail[data-collapsed] .g99-nav-fold {
+    width: 100%;
+  }
+  .g99-rail[data-collapsed] .g99-rail-item {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+  }
+  .g99-rail[data-collapsed] .g99-rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .g99-rail[data-collapsed] .g99-rail-item > .g99-badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--color-frame);
+    font-size: 10px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-separator {
+    margin: 8px 6px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-spend-compact {
+    margin-bottom: 6px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-limits {
+    padding: 6px 3px;
+    border-radius: 14px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-limits > .g99-nav-card-head,
+  .g99-rail[data-collapsed] .g99-nav-limit-row :is(.g99-nav-limit-name, .g99-meter) {
+    display: none;
+  }
+  .g99-rail[data-collapsed] .g99-nav-limit-row {
+    height: auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 0;
+  }
+  .g99-rail[data-collapsed] .g99-nav-limit-left {
+    width: auto;
+    font-size: 11px;
+    text-align: center;
+  }
+  .g99-rail[data-collapsed] .g99-nav-account-row {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 0 2px;
+  }
+  .g99-rail[data-collapsed] .g99-nav-account-text {
+    display: none;
+  }
+}
+
 .g99-rail :focus-visible,
 .g99-topbar :focus-visible,
 .g99-notif :focus-visible {
@@ -1250,7 +1370,8 @@
   .g99-rail *,
   .g99-topbar *,
   .g99-notif,
-  .g99-limit-tip {
+  .g99-limit-tip,
+  .g99-rail-tip {
     transition: none !important;
     animation: none !important;
   }
