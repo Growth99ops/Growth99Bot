@@ -12,6 +12,8 @@ export type RowFilter = (rows: readonly UsageRow[]) => UsageRow[];
 export interface UsageAccess {
   /** null: this request may read no usage. */
   filterFor(auth: RequestAuth): RowFilter | null;
+  /** Changes whenever `filterFor(auth)` would keep other rows of the same ledger: the departments read and their bots. */
+  scopeKey(auth: RequestAuth): string;
 }
 
 /** A row counts for a department when its bot is in that department now, or, for a deleted bot, when the row was booked
@@ -27,6 +29,12 @@ export function createUsageAccess(scope: Pick<DepartmentScope, "departmentsOf">,
       if (isAdmin(auth)) return (rows) => [...rows];
       const own = scope.departmentsOf(auth);
       return own.length ? (rows) => departmentRows(rows, own, bots()) : null;
+    },
+    scopeKey(auth) {
+      if (isAdmin(auth)) return "admin";
+      const own = scope.departmentsOf(auth);
+      const theirs = bots().filter((bot) => own.includes(departmentKey(bot.section))).map((bot) => bot.id).sort();
+      return JSON.stringify([own, theirs]);
     },
   };
 }

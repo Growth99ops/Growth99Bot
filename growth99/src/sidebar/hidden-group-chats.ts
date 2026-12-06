@@ -12,8 +12,15 @@ let current: HiddenGroupChats = NONE;
 const watchers = new Set<() => void>();
 
 export function setHiddenGroupChats(next: HiddenGroupChats | undefined): void {
-  current = next ?? NONE;
-  for (const watch of watchers) watch();
+  const settings = next ?? NONE;
+  if (JSON.stringify(settings) === JSON.stringify(current)) return;
+  current = settings;
+  for (const notify of watchers) notify();
+}
+
+function watch(listener: () => void): () => void {
+  watchers.add(listener);
+  return () => watchers.delete(listener);
 }
 
 export function parseHiddenGroupChats(value: unknown): HiddenGroupChats {
@@ -28,5 +35,5 @@ export function hiddenGroupChats(): HiddenGroupChats {
 }
 
 export function useHiddenGroupChats(): HiddenGroupChats {
-  return useSyncExternalStore((watch) => { watchers.add(watch); return () => watchers.delete(watch); }, () => current, () => NONE);
+  return useSyncExternalStore(watch, () => current, () => NONE);
 }

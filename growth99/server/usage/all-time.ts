@@ -7,9 +7,12 @@ import { summarizeInsights, validTimeZone } from "../../../server/usage-insights
 import { flushUsageLedger, readUsage } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
+import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
 
 export const ALL_TIME_PATH = "/api/growth99/usage/all-time";
 const MONTH_FILE = /^(\d{4})-(\d{2})\.jsonl$/;
+/** Every turn since the first moves All time by a hair: a new turn waits this long to show there. */
+const ALL_TIME_FRESH_MS = 30_000;
 
 /** The first day of the oldest month on disk, or null when nothing was recorded yet. */
 export function firstUsageDay(dataDir: string): string | null {
@@ -37,8 +40,12 @@ export function createAllTimeUsageRoutes(deps: { dataDir: string; access: UsageA
     await flushUsageLedger(deps.dataDir);
     const to = today(timeZone);
     const from = firstUsageDay(deps.dataDir) ?? to;
-    const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }));
+    const stamp = ledgerStamp(deps.dataDir, "all");
+    const summary = insightsMemo.get(`all-time|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${timeZone}|${to}`, stamp, () => {
+      const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }));
+      return summarizeInsights(rows, { from: from > to ? to : from, to }, timeZone);
+    }, ALL_TIME_FRESH_MS);
     res.setHeader("cache-control", "no-store");
-    return json(res, 200, summarizeInsights(rows, { from: from > to ? to : from, to }, timeZone));
+    return json(res, 200, summary);
   };
 }

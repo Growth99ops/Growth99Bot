@@ -1,5 +1,5 @@
 import type { InsightBucket, InsightEntry, InsightTokens, InsightTotals, UsageInsights } from "../shared/usage-insights.ts";
-import { isOnPlanRow, usageGroupOf, type UsageRow } from "./usage-ledger.ts";
+import { isOnPlanRow, usageGroupOf, type UsageRow } from "./usage-ledger.ts"; import { memoClock } from "../growth99/server/usage/local-clock.ts"; // growth99: one clock read per quarter hour
 
 const DAY_MS = 24 * 60 * 60_000;
 const WEEKDAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -133,7 +133,7 @@ export function summarizeInsights(
 ): UsageInsights {
   const planCache = new Map<string, boolean>();
   const isPlan = (row: UsageRow) => isOnPlanRow(row, onPlan, planCache);
-  const clock = localClock(timeZone);
+  const clock = memoClock(localClock(timeZone)); // growth99: one clock read per quarter hour
   const dayList = daysBetween(range.from, range.to);
   const previousFrom = shiftDay(range.from, -dayList.length);
   const previousTo = shiftDay(range.from, -1);

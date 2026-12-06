@@ -4,6 +4,7 @@ import { insightReadRange, summarizeInsights, validTimeZone } from "../../../ser
 import { flushUsageLedger, parseUsageRange, readUsage } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
+import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
 
 export const INSIGHTS_PATH = "/api/growth99/usage/insights";
 
@@ -19,8 +20,11 @@ export function createScopedInsightsRoutes(deps: { dataDir: string; access: Usag
     const timeZone = validTimeZone(url.searchParams.get("tz") ?? "UTC");
     if (!timeZone) return json(res, 400, { error: "tz must be an IANA time zone" });
     await flushUsageLedger(deps.dataDir);
-    const rows = filter(readUsage(deps.dataDir, insightReadRange(from, to)));
+    const range = insightReadRange(from, to);
+    const stamp = ledgerStamp(deps.dataDir, range);
+    const summary = insightsMemo.get(`scoped|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
+      () => summarizeInsights(filter(readUsage(deps.dataDir, range)), { from, to }, timeZone));
     res.setHeader("cache-control", "no-store");
-    return json(res, 200, summarizeInsights(rows, { from, to }, timeZone));
+    return json(res, 200, summary);
   };
 }

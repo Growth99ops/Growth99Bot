@@ -708,6 +708,26 @@ longer than 120 days. Upstream's ledger (`<data dir>/usage/YYYY-MM.jsonl`) was n
 capped at a year. Export CSV stays per period (at most a year, upstream's limit).
 `GET /api/growth99/usage/all-time?tz=…` (admins). Code: `growth99/server/usage/all-time.ts`.
 
+### Usage loads fast
+
+- **One read for everyone.** The nav's spend and limits cards, Home, Settings → AI and the Usage page share each server
+  read (`growth99/src/shared-read.ts`): a read in flight is shared, and the last answer shows at once while a newer one
+  is read. The Usage page opens on the 30 days the nav already read, so its Spend shows without waiting; switching to a
+  period shown before is instant, and a new period dims the old numbers until it arrives.
+- **One summary per ledger state.** The server keeps each usage summary (upstream's `/api/usage/insights`, Growth99's
+  scoped insights, All time and per-account use) while the month files it read are unchanged, for 60 seconds at most
+  and 24 answers in all (`growth99/server/usage/insights-memo.ts`). All time keeps its answer 30 seconds through new
+  turns. Each answer is kept per reader and, for a department admin, per department and its bots.
+- **Half the work per summary.** Local days and hours are read once per quarter hour (`local-clock.ts`).
+- **Fewer live reads.** After turns start or end the page reads again 5 seconds later for Today, 15 for 30 days, 30 for
+  90 days and a minute for All time; Last month never changes, and a hidden page waits until it is shown.
+
+Measured on a fixture with 315,000 turns over 7 months (1,500 a day, 210 MB of ledger), opening Usage from the nav:
+Spend showed after about 770 ms before and about 20 ms after; the page's opening requests took 1,170 ms on the server
+before and 21 ms after; going back to a period already seen took 750 ms (30 days) or 2,200 ms (90 days) before, and
+under 15 ms after. Right after a new turn, 30 days takes about 240 ms on the server (was 360) and 90 days 620 ms (was
+1,070).
+
 ### Access levels: member, department viewer, global viewer
 
 In **Settings → People → Department access → Access levels**, each signed-in user (not admins) gets one level:

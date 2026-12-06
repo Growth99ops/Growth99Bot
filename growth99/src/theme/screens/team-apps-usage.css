@@ -568,6 +568,15 @@
   font: 400 15px/1.5 var(--font-sans);
   animation: g99v-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+.g99-u-spend-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transition: opacity 0.15s ease;
+}
+.g99-u-spend-body[data-stale] {
+  opacity: 0.55;
+}
 .g99-u-head {
   display: flex;
   flex-wrap: wrap;

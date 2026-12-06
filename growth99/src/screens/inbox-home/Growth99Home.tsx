@@ -107,8 +107,9 @@ export function Growth99Home() {
   const waiting = forYouCount(view) + inboxFixes(team?.needsYou, view).length + stuck.length;
   const unread = (view?.rows ?? []).filter((row) => row.unread).length;
   const working = bots.filter((bot) => bot.busy || bot.activity === "working");
-  const today = useMemo(() => runsToday(runs, now), [runs, now]);
-  const timeline = useMemo(() => todayTimeline(routines, runs, now), [routines, runs, now]);
+  const minute = Math.floor(now / 60_000) * 60_000;
+  const today = useMemo(() => runsToday(runs, minute), [runs, minute]);
+  const timeline = useMemo(() => todayTimeline(routines, runs, minute), [routines, runs, minute]);
   const rerun = stuck.filter(({ status }) => status.state === "needs-you" && status.fix === "run");
   const faceOf = (id: string | undefined): BotFace | undefined => (id ? faces.find((face) => face.id === id) : undefined);
   const botName = (id: string) => bots.find((bot) => bot.id === id)?.name ?? "";
