@@ -1227,6 +1227,319 @@
   font-size: 13px;
 }
 
+:root:is([data-skin="midnight"], [data-skin="daylight"]) {
+  /* Pages that take the place of the chat: the same rounded card on the frame as the chat. */
+  @media (min-width: 768px) {
+    main:is(:has([data-team-files]), :has([data-skill-burgers])),
+    main[data-pinned-page],
+    [data-look="app"] main:has(> [data-files-view]) {
+      margin: 8px 8px 8px 0;
+      height: calc(100% - 16px);
+      overflow: hidden;
+      border: 1px solid var(--color-hairline);
+      border-radius: 16px;
+    }
+  }
+
+  /* Apps (V6 "Apps": upstream's Published apps page with growth99/src/screens/team-apps-usage/Growth99AppsHeader.tsx). */
+  @media (min-width: 768px) {
+    main:has([data-published-apps]) {
+      background: var(--g99v-frame);
+      color: var(--g99v-ink);
+
+      > header {
+        padding: 10px 32px 4px;
+        border: 0;
+        background: transparent;
+      }
+      > header > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        column-gap: 24px;
+      }
+      > header button[aria-label]:first-child {
+        display: none;
+      }
+      > header h1 {
+        grid-column: 1;
+        margin: 0;
+        font-size: 0;
+        line-height: 1.15;
+      }
+      > header h1::before {
+        content: "Apps";
+        font: 600 32px/1.15 var(--g99v-display);
+        letter-spacing: -0.025em;
+      }
+      .g99-apps-subtitle {
+        grid-column: 1;
+      }
+      .g99-apps-ask {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+      }
+      [data-published-apps] > div {
+        max-width: none;
+        gap: 18px;
+        padding: 14px 28px 32px;
+      }
+      [data-local-apps] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        padding: 0 4px;
+      }
+      [data-local-apps] > * {
+        grid-column: 1 / -1;
+      }
+      [data-local-apps] > h2 {
+        grid-row: 1;
+        grid-column: 1;
+        margin: 0;
+        color: var(--g99v-ink);
+        font: 600 19px/1.3 var(--g99v-display);
+        letter-spacing: -0.01em;
+      }
+      .g99-apps-local-sub {
+        grid-row: 2;
+        grid-column: 1;
+        margin: 2px 0 0;
+        color: var(--g99v-ink-2);
+        font-size: 14px;
+      }
+      .g99-apps-filter {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+        align-self: start;
+      }
+      [data-local-apps] > ul {
+        grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+        gap: 18px;
+        margin-top: 12px;
+      }
+      [data-g99-app-filter="site"] li[data-g99-kind="tool"],
+      [data-g99-app-filter="tool"] li[data-g99-kind="site"] {
+        display: none;
+      }
+      [data-local-app] {
+        overflow: hidden;
+        border: 1px solid var(--g99v-edge);
+        border-radius: 18px;
+        background: var(--g99v-surface);
+        box-shadow: var(--g99v-card-shadow);
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      [data-local-app]:hover {
+        transform: translateY(-2px);
+      }
+      [data-local-app] > div:has([data-local-app-thumb]) {
+        aspect-ratio: 16 / 10;
+        box-sizing: border-box;
+        padding: 16px 16px 0;
+        border: 0;
+        border-radius: 0;
+        background: color-mix(in srgb, var(--g99-id, #5b8cff) 16%, var(--g99v-surface));
+      }
+      [data-local-app-thumb] {
+        height: 100%;
+        box-sizing: border-box;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 1px solid var(--g99v-line);
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+        background: var(--g99v-surface);
+        box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.35);
+      }
+      [data-local-app] > div:last-child {
+        display: grid;
+        grid-template-areas: "name name name" "desc desc desc" "maker facts actions";
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 8px;
+        padding: 14px 16px;
+      }
+      [data-local-app] > div:last-child > div:first-child {
+        display: contents;
+      }
+      [data-local-app] > div:last-child > div:first-child > :first-child {
+        grid-area: name;
+      }
+      [data-local-app-name] {
+        color: var(--g99v-ink);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .g99-app-desc {
+        grid-area: desc;
+        margin: 2px 0 0;
+        overflow: hidden;
+        color: var(--g99v-ink-2);
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .g99-app-maker {
+        grid-area: maker;
+        margin-top: 10px;
+      }
+      [data-local-app] > div:last-child > span:not(.g99-app-maker) {
+        grid-area: facts;
+        margin-top: 10px;
+      }
+      [data-local-app] > div:last-child > span:not(.g99-app-maker) > span:first-child {
+        color: var(--g99v-ink-2);
+        font-size: 13px;
+      }
+      [data-local-app] > div:last-child > div:first-child > span:last-child {
+        grid-area: actions;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      [data-local-app] > div:last-child > div:first-child > span:last-child::before {
+        content: "Open";
+        display: inline-flex;
+        height: 38px;
+        box-sizing: border-box;
+        align-items: center;
+        padding: 0 14px;
+        border: 1px solid var(--g99v-line);
+        border-radius: 11px;
+        background: var(--g99v-surface);
+        box-shadow: var(--g99v-button-shadow);
+        color: var(--g99v-ink);
+        font: 600 14px var(--font-sans);
+        pointer-events: none;
+      }
+      [data-local-app]:hover > div:last-child > div:first-child > span:last-child::before {
+        background: var(--g99v-subtle);
+      }
+      [data-local-app] > div:last-child > div:first-child > span:last-child button {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        color: var(--g99v-ink-2);
+      }
+      section[aria-labelledby="published-apps-title"] {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 22px 24px;
+        border: 1px solid var(--g99v-edge);
+        border-radius: 20px;
+        background: var(--g99v-surface);
+        box-shadow: var(--g99v-card-shadow);
+      }
+      #published-apps-title {
+        margin: 0;
+        color: var(--g99v-ink);
+        font: 600 19px/1.3 var(--g99v-display);
+        letter-spacing: -0.01em;
+      }
+      #published-apps-title::after {
+        content: "Apps anyone with the link can open";
+        display: block;
+        margin-top: 2px;
+        color: var(--g99v-ink-2);
+        font: 400 14px/1.5 var(--font-sans);
+        letter-spacing: 0;
+      }
+      section[aria-labelledby="published-apps-title"] > p {
+        margin: 0;
+      }
+      section[aria-label="Nothing published yet"] {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 16px;
+        margin: 0;
+        padding: 18px;
+        border: 1px dashed var(--g99v-line);
+        border-radius: 14px;
+        text-align: left;
+      }
+      section[aria-label="Nothing published yet"] > div:first-child {
+        grid-row: 1 / span 2;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        border-radius: 12px;
+        background: var(--g99v-tint);
+        color: var(--g99v-accent-text);
+      }
+      section[aria-label="Nothing published yet"] > div:first-child > svg {
+        width: 20px;
+        height: 20px;
+      }
+      section[aria-label="Nothing published yet"] > h2 {
+        grid-row: 1;
+        grid-column: 2;
+        margin: 0;
+        color: var(--g99v-ink);
+        font: 600 15px/1.5 var(--font-sans);
+      }
+      section[aria-label="Nothing published yet"] > p {
+        grid-row: 2;
+        grid-column: 2;
+        max-width: none;
+        margin: 2px 0 0;
+        color: var(--g99v-ink-2);
+        font-size: 14px;
+      }
+      .g99-apps-how {
+        display: contents;
+      }
+      .g99-apps-how > .g99v-btn {
+        grid-row: 1 / span 2;
+        grid-column: 3;
+      }
+      .g99-apps-how-text {
+        grid-column: 2 / -1;
+        margin: 12px 0 0;
+        color: var(--g99v-ink-2);
+        font-size: 14px;
+      }
+    }
+  }
+  .g99-apps-subtitle {
+    margin: 6px 0 0;
+    color: var(--g99v-ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .g99-apps-local-sub,
+  .g99-apps-filter,
+  .g99-app-desc,
+  .g99-app-maker,
+  .g99-apps-how {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .g99-apps-local-sub,
+    .g99-app-desc {
+      display: block;
+    }
+    .g99-apps-filter,
+    .g99-app-maker {
+      display: inline-flex;
+    }
+    .g99-apps-how {
+      display: contents;
+    }
+  }
+  @media (max-width: 767px) {
+    .g99-apps-subtitle {
+      flex-basis: 100%;
+      padding-left: 44px;
+    }
+    .g99-apps-ask {
+      display: none;
+    }
+  }
+}
+
 /* Skill Burgers, Team files, Files and pinned web pages: the same page header and spacing as Apps. */
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
   :is(main:has([data-skill-burgers]), main:has([data-team-files]), main:has(> header > svg + h1), main[data-pinned-page]) > header {

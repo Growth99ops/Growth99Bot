@@ -27,6 +27,7 @@ import { NavSpendCard } from "../shell/NavSpendCard";
 import { TopBar } from "../shell/TopBar";
 import { useInboxCount, useNeedsYouCount, useSpendReader } from "../shell/shell-data";
 import { PaletteExtras } from "../shell/PaletteExtras";
+import { useFullPageMark } from "../shell/full-page";
 
 const PATHS = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
@@ -141,6 +142,7 @@ export function Growth99Rail() {
   useNewBotKeys();
   const dispatch = useStoreDispatch();
   const view = useStoreSelector((state) => state.activeView);
+  useFullPageMark(view);
   const settingsOpen = useStoreSelector((state) => state.appSettingsOpen);
   const { open: inboxOpen } = useInboxPanel();
   const inbox = useInboxSupport() !== "no";
