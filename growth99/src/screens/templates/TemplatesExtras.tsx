@@ -19,19 +19,28 @@ function useLibraryActions(): Element | null {
       setActions((now) => (now === next ? now : next));
     };
     find();
-    const observer = new MutationObserver(find);
+    let frame = 0;
+    const soon = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; find(); }); };
+    const observer = new MutationObserver(soon);
     observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, []);
   return actions;
 }
 
 export function TemplatesExtras() {
+  const actions = useLibraryActions();
+  return actions ? <DescribeBot actions={actions} /> : null;
+}
+
+function DescribeBot({ actions }: { actions: Element }) {
   const dispatch = useStoreDispatch();
   const bots = useStoreSelector((state) => state.bots);
   const helper = myDefaultBot(bots, useViewerEmail()) ?? bots.find((bot) => !bot.hidden);
-  const actions = useLibraryActions();
-  if (!actions || !helper) return null;
+  if (!helper) return null;
   const describe = () => {
     actions.querySelector<HTMLButtonElement>(":scope > button[aria-label]:not(.g99-tpl-describe)")?.click();
     dispatch({ type: "select", id: helper.id });

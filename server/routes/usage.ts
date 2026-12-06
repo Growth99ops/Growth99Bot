@@ -16,7 +16,7 @@ import {
   type UsageRow,
   type UsageSplitBy,
 } from "../usage-ledger.ts";
-import { insightReadRange, summarizeInsights, validTimeZone } from "../usage-insights.ts";
+import { insightReadRange, summarizeInsights, validTimeZone } from "../usage-insights.ts"; import { memoUpstreamInsights } from "../../growth99/server/usage/insights-memo.ts"; // growth99: one summary per ledger state
 import { DETAIL_MAX, ERROR_MAX } from "../usage-trace/detail.ts";
 import type { ToolReceipt, TraceRecorder } from "../usage-trace/recorder.ts";
 import { createTraceService, PAGE_MAX, type TraceServiceDeps } from "../usage-trace/service.ts";
@@ -96,7 +96,7 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       await flushUsageLedger(deps.dataDir);
       const rows = readUsage(deps.dataDir, insightReadRange(from, to)).map(deps.rowFor(auth));
       res.setHeader("cache-control", "no-store");
-      return json(res, 200, summarizeInsights(rows, { from, to }, timeZone, deps.onPlan));
+      return json(res, 200, memoUpstreamInsights(deps.dataDir, auth, url.search, insightReadRange(from, to), () => summarizeInsights(rows, { from, to }, timeZone, deps.onPlan))); // growth99: one summary per ledger state
     }
     if (!(method === "GET" && (path === "/api/usage" || path === "/api/usage.csv"))) return PASS;
     const range = parseUsageRange(url.searchParams.get("from"), url.searchParams.get("to"));

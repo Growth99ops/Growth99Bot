@@ -2,18 +2,18 @@
 // and each account's tile with what is LEFT of every limit window and when it resets. Claude, Codex and OpenCode come
 // from upstream's own reading (`/api/plan-usage`, as Settings → Spending); Antigravity from Google's `agy usage`
 // (`/api/growth99/usage/limits`), read on its own so a slow CLI never holds the other rows.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import { engineDisplayName } from "@/lib/engine-name";
 import { formatTokens } from "@/lib/usage";
 import { formatCost } from "@/lib/usage-trace";
-import { api } from "@/state/store";
 import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import {
   byMostConstrained, limitsLabel, mergeRows, meterName, metersOf, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits,
   type Meter, type PlanProvider, type PlanUsageReport,
 } from "./limits-left";
+import { readShared, useSharedRead } from "../../shared-read";
 
 export const GROWTH99_LIMITS_PATH = "/api/growth99/usage/limits";
 
@@ -25,18 +25,15 @@ export interface LimitReports {
   refresh(): void;
 }
 
-const message = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
+/** The server keeps plan usage 45 seconds and Antigravity's 5 minutes; the nav, Home, Settings and Usage share one read. */
+const LIMITS_FRESH_MS = 60_000;
 
 function useRead(path: string, enabled: boolean): [Read<PlanUsageReport>, (refresh: boolean) => void] {
-  const [read, setRead] = useState<Read<PlanUsageReport>>({ value: null, error: null, loading: false });
+  const { value, error, loading } = useSharedRead<PlanUsageReport>(enabled ? path : null, { freshMs: LIMITS_FRESH_MS });
   const load = useCallback((refresh: boolean) => {
-    setRead((now) => ({ ...now, loading: true }));
-    api<PlanUsageReport>(`${path}${refresh ? "?refresh=1" : ""}`)
-      .then((value) => setRead({ value, error: null, loading: false }))
-      .catch((cause: unknown) => setRead((now) => ({ ...now, error: message(cause), loading: false })));
+    readShared(path, refresh ? { force: true, url: `${path}?refresh=1` } : { maxAgeMs: LIMITS_FRESH_MS }).catch(() => {});
   }, [path]);
-  useEffect(() => { if (enabled) load(false); }, [enabled, load]);
-  return [read, load];
+  return [{ value, error, loading }, load];
 }
 
 /** Both limit reads, for the page's summary and the accounts card. */
@@ -85,17 +82,11 @@ function Meters({ meters }: { meters: Meter[] }) {
 export interface AccountUsage { turns: number; tokens: number; costUsd: number; unpriced: number }
 
 /** What an account used in the page's period, from `/api/growth99/usage/accounts`. */
-export function useAccountUsage(admin: boolean, range: { from: string; to: string }): Record<string, AccountUsage> {
-  const [usage, setUsage] = useState<Record<string, AccountUsage>>({});
-  useEffect(() => {
-    if (!admin) return;
-    let current = true;
-    void api<{ accounts: Record<string, AccountUsage> }>(`/api/growth99/usage/accounts?from=${range.from.slice(0, 10)}&to=${range.to.slice(0, 10)}`)
-      .then((answer) => { if (current) setUsage(answer.accounts); })
-      .catch(() => {});
-    return () => { current = false; };
-  }, [admin, range.from, range.to]);
-  return usage;
+const NO_USAGE: Record<string, AccountUsage> = {};
+
+export function useAccountUsage(admin: boolean, range: { from: string; to: string }, version = 0): Record<string, AccountUsage> {
+  const path = admin ? `/api/growth99/usage/accounts?from=${range.from.slice(0, 10)}&to=${range.to.slice(0, 10)}` : null;
+  return useSharedRead<{ accounts: Record<string, AccountUsage> }>(path, { version }).value?.accounts ?? NO_USAGE;
 }
 
 export function usageLine(usage: AccountUsage | undefined): string {
@@ -109,9 +100,12 @@ export interface Shown { instances: InstanceInfo[]; rows: Map<string, PlanProvid
 
 export function useShown(reports: LimitReports): Shown {
   const instances = useStoreSelector((state) => state.instances);
-  const rows = mergeRows(reports.plan.value, reports.antigravity.value);
-  const accounts = instances.filter((instance) => connected(instance, rows.get(instance.instanceId)));
-  return { instances: accounts, rows, providers: groupByProvider(accounts) };
+  const plan = reports.plan.value, antigravity = reports.antigravity.value;
+  return useMemo(() => {
+    const rows = mergeRows(plan, antigravity);
+    const accounts = instances.filter((instance) => connected(instance, rows.get(instance.instanceId)));
+    return { instances: accounts, rows, providers: groupByProvider(accounts) };
+  }, [instances, plan, antigravity]);
 }
 
 export const rowMeters = (rows: ReadonlyMap<string, PlanProvider>) => (instance: InstanceInfo): Meter[] => {

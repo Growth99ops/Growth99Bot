@@ -9,7 +9,6 @@ import { ChevronDown, Download } from "lucide-react";
 
 import { localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
 import { listenLiveFrames } from "@/lib/live-events";
-import { api } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
@@ -17,6 +16,7 @@ import { departmentLabel, useDepartmentAdmin } from "../../me";
 import { useLimitReports } from "./AccountLimits";
 import { LimitsSection } from "./LimitCards";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
+import { useSharedRead } from "../../shared-read";
 import { changeText, totalOf, type Metric } from "./usage-spend";
 import { KpiStrip, SpendByBot, SpendByProvider, SpendChartCard } from "./UsageSpend";
 import { TemplatesExtras } from "../templates/TemplatesExtras";
@@ -37,7 +37,17 @@ const PERIOD_LABEL: Record<Period, string> = {
   allTime: "All time",
 };
 
-const LIVE_REFRESH_MS = 4000;
+/** How long after a turn starts or ends the period is read again. Long periods barely move with one turn, and each
+ * read makes the server walk every turn of the period; a period that has ended never changes. */
+const LIVE_REFRESH_MS: Record<Period, number | null> = {
+  today: 5_000,
+  week: 10_000,
+  month: 15_000,
+  lastMonth: null,
+  days30: 15_000,
+  days90: 30_000,
+  allTime: 60_000,
+};
 /** Upstream's Spending sections load when the page opens, not with the app. */
 const SpendingDetail = lazy(() => import("./SpendingDetail").then((module) => ({ default: module.SpendingDetail })));
 
@@ -68,25 +78,39 @@ function byMonth(data: UsageInsights): UsageInsights {
 /** The upstream period whose range stands in while "All time" is picked (only for the export link, which it hides). */
 const rangePeriod = (period: Period): UsagePeriod => (period === "allTime" ? "days90" : period);
 
-function useLiveVersion(): number {
+/** Bumps a while after turns start or end, at most once per `delayMs`; a hidden page waits until it shows again. */
+export function useLiveVersion(delayMs: number | null): number {
   const [version, setVersion] = useState(0);
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
+    if (delayMs === null) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let missed = false;
+    const bump = () => {
+      timer = null;
+      if (document.hidden) { missed = true; return; }
+      setVersion((value) => value + 1);
+    };
+    const soon = () => { if (!timer) timer = setTimeout(bump, delayMs); };
+    const onVisible = () => {
+      if (document.hidden || !missed) return;
+      missed = false;
+      setVersion((value) => value + 1);
+    };
     const stop = listenLiveFrames({
       onFrame: (frame) => {
-        if (frame.kind !== "runtime" || pending.current) return;
+        if (frame.kind !== "runtime") return;
         const type = (frame.event as { type?: string } | undefined)?.type;
-        if (type !== "turn.started" && type !== "turn.completed") return;
-        pending.current = setTimeout(() => { pending.current = null; setVersion((value) => value + 1); }, LIVE_REFRESH_MS);
+        if (type === "turn.started" || type === "turn.completed") soon();
       },
-      onMissedFrames: () => setVersion((value) => value + 1),
+      onMissedFrames: soon,
     });
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       stop();
-      if (pending.current) clearTimeout(pending.current);
-      pending.current = null;
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer) clearTimeout(timer);
     };
-  }, []);
+  }, [delayMs]);
   return version;
 }
 
@@ -109,21 +133,17 @@ export function insightsPath(period: Period, reader: Reader, range: { from: stri
   return reader === "admin" ? `/api/usage/insights?${query}` : `/api/growth99/usage/insights?${query}`;
 }
 
-function useInsights(period: Period, version: number, reader: Reader): { data: UsageInsights | null; failed: boolean } {
+/** The period's insights: the last answer at once (the nav reads the same 30 days), and while another period loads, the
+ * one shown before it, marked `stale`. */
+function useInsights(period: Period, version: number, reader: Reader): { data: UsageInsights | null; stale: boolean; failed: boolean } {
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
-  const [state, setState] = useState<{ data: UsageInsights | null; of: string | null; failedFor: string | null }>({ data: null, of: null, failedFor: null });
-  const key = `${reader}|${period}`;
-  useEffect(() => {
-    const path = insightsPath(period, reader, range, viewerTimeZone());
-    if (!path) return;
-    let current = true;
-    api<UsageInsights>(path)
-      .then(byMonth)
-      .then((data) => { if (current) setState({ data, of: key, failedFor: null }); })
-      .catch(() => { if (current) setState((previous) => ({ ...previous, failedFor: key })); });
-    return () => { current = false; };
-  }, [range, period, version, reader, key]);
-  return { data: state.of === key ? state.data : null, failed: state.failedFor === key };
+  const path = insightsPath(period, reader, range, viewerTimeZone());
+  const read = useSharedRead<UsageInsights>(path, { version });
+  const data = useMemo(() => (read.value ? byMonth(read.value) : null), [read.value]);
+  const [shown, setShown] = useState<{ data: UsageInsights; reader: Reader } | null>(null);
+  useEffect(() => { if (data) setShown({ data, reader }); }, [data, reader]);
+  const before = shown?.reader === reader ? shown.data : null;
+  return { data: data ?? before, stale: !data && before !== null, failed: !data && read.error !== null };
 }
 
 function jumpTo(id: string) {
@@ -154,8 +174,8 @@ export function Growth99UsagePage() {
   const allTime = period === "allTime";
   const { reader, departments } = useReader();
   const admin = reader === "admin";
-  const version = useLiveVersion();
-  const { data, failed } = useInsights(period, version, reader);
+  const version = useLiveVersion(LIVE_REFRESH_MS[period]);
+  const { data, stale, failed } = useInsights(period, version, reader);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
   const limits = useLimitReports(admin);
 
@@ -205,17 +225,17 @@ export function Growth99UsagePage() {
       </header>
       {reader === "none" ? <p className="g99-u-note">Usage is for admins and department admins.</p> : reader === "unknown" ? null : <>
         <SpendHeading data={data} metric={metric} period={period} setMetric={setMetric} />
-        {data ? <>
+        {data ? <div className="g99-u-spend-body" aria-busy={stale} data-stale={stale ? "" : undefined}>
           <SpendChartCard data={data} metric={metric} allTime={allTime} />
           <KpiStrip data={data} comparable={!allTime} />
           <div className="g99-u-columns">
             <div><SpendByBot data={data} metric={metric} /></div>
             <div><SpendByProvider data={data} metric={metric} /></div>
           </div>
-        </> : <p role={failed ? "alert" : "status"} className="g99-u-note">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>}
-        {admin && <LimitsSection reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} />}
+        </div> : <p role={failed ? "alert" : "status"} className="g99-u-note">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>}
+        {admin && <LimitsSection reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} version={version} />}
         <WaitingOnLimit />
-        {admin && !allTime && (
+        {admin && !allTime && data && (
           <div className="g99-u-section">
             <div className="g99-u-section-head">
               <div>

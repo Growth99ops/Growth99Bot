@@ -29,19 +29,28 @@ function findPalette(): Palette | null {
 function usePalette(): Palette | null {
   const [palette, setPalette] = useState<Palette | null>(null);
   useEffect(() => {
+    let open = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
     const read = () => setPalette((now) => {
       const next = findPalette();
+      open = next !== null;
       return now?.dialog === next?.dialog && now?.list === next?.list ? now : next;
     });
-    const soon = () => {
-      setTimeout(read, 0);
-      setTimeout(read, 80);
+    const later = (ms: number) => {
+      const timer = setTimeout(() => { timers.delete(timer); read(); }, ms);
+      timers.add(timer);
+    };
+    const soon = (event: Event) => {
+      if (!open && event instanceof KeyboardEvent && !event.ctrlKey && !event.metaKey) return;
+      later(0);
+      later(80);
     };
     read();
     const events = ["keydown", "click", "omb:open-command-palette"];
     for (const name of events) window.addEventListener(name, soon, true);
     return () => {
       for (const name of events) window.removeEventListener(name, soon, true);
+      for (const timer of timers) clearTimeout(timer);
     };
   }, []);
   return palette;

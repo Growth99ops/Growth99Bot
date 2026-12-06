@@ -90,6 +90,8 @@ export class AntigravityLimits {
   }
 
   async rows(accounts: readonly LimitsAccount[], refresh = false): Promise<LimitsRow[]> {
+    const ids = new Set(accounts.map((account) => account.id));
+    for (const id of this.#cache.keys()) if (!ids.has(id)) this.#cache.delete(id);
     const rows: LimitsRow[] = [];
     let next = 0;
     const worker = async () => {
