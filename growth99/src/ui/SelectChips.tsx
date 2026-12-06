@@ -37,7 +37,7 @@ function useSelectState(select: HTMLSelectElement) {
     const observer = new MutationObserver(read);
     observer.observe(select, { childList: true, subtree: true, attributes: true, characterData: true });
     select.addEventListener("change", read);
-    const timer = window.setInterval(read, 500);
+    const timer = window.setInterval(() => { if (!document.hidden) read(); }, 500);
     return () => { observer.disconnect(); select.removeEventListener("change", read); window.clearInterval(timer); };
   }, [select, read]);
   return { ...state, read };

@@ -1,7 +1,7 @@
 // Growth99 customization: the design's top bar over the main column (desktop): search (upstream's command palette),
 // "N need you" and "N working", the notifications bell and New bot (upstream's own + menu, so every way to add a bot,
 // group chat or department stays the same).
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { openCommandPalette } from "@/components/CommandPalette";
 import { shortcutLabel } from "@/components/ShortcutHint";
@@ -42,6 +42,7 @@ export function TopBar({ leave }: { leave(): void }) {
   const unread = useStoreSelector((state) => state.notifications.reduce((count, entry) => count + (entry.read ? 0 : 1), 0));
   const [bell, setBell] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
+  const closePopover = useCallback(() => setOpen(false), []);
   const keys = (shortcutLabel("command-palette") ?? "Ctrl K").split(" ");
 
   return (
@@ -70,7 +71,7 @@ export function TopBar({ leave }: { leave(): void }) {
       <button type="button" className="g99-btn g99-topbar-new" data-kind="primary" onClick={() => openNewMenu(dispatch)}>
         <Icon d={PLUS} size={16} />New bot
       </button>
-      {open && <NotificationsPopover anchor={bell} onClose={() => setOpen(false)} />}
+      {open && <NotificationsPopover anchor={bell} onClose={closePopover} />}
     </div>
   );
 }

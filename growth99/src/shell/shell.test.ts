@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { InstanceInfo } from "@/state/store";
 import type { PlanProvider } from "../screens/team-apps-usage/limits-left";
-import { filterByKind, needsYou } from "./NotificationsPopover";
+import { filterByKind, needsYou, popoverPlace } from "./NotificationsPopover";
+import { pageWithoutBotList } from "./full-page";
 import { sparkPaths } from "./NavSpendCard";
 import { providerLimits, providerStatus, windowName, windowPhrase } from "./provider-limits";
 import { spendOf } from "./shell-data";
@@ -62,5 +63,24 @@ describe("the notifications popover", () => {
     expect(filterByKind(entries, "all")).toHaveLength(4);
     expect(needsYou("secret")).toBe(true);
     expect(needsYou("spend")).toBe(false);
+  });
+});
+
+describe("the notifications popover's place", () => {
+  it("hangs under the bell with its right edge on the bell's, as V6 Notifications", () => {
+    expect(popoverPlace({ bottom: 53, right: 1290 }, 1440)).toEqual({ top: 62, right: 150 });
+  });
+
+  it("keeps clear of the window's edge", () => {
+    expect(popoverPlace({ bottom: 53, right: 1440 }, 1440)).toEqual({ top: 62, right: 16 });
+  });
+});
+
+describe("pages without the bot list", () => {
+  it("are Team and Apps; the chat and every other view keep it", () => {
+    expect(pageWithoutBotList("team-map")).toBe(true);
+    expect(pageWithoutBotList("published-apps")).toBe(true);
+    expect(pageWithoutBotList("chat")).toBe(false);
+    expect(pageWithoutBotList("files")).toBe(false);
   });
 });

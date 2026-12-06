@@ -2,7 +2,9 @@
 // insights group by engine type only; every ledger row also keeps the account it ran on.
 import { flushUsageLedger, readUsage, type UsageRow } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
+import { firstUsageDay } from "./all-time.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
+import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
 
 export const ACCOUNTS_USAGE_PATH = "/api/growth99/usage/accounts";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,8 +39,12 @@ export function createAccountsUsageRoutes(deps: { dataDir: string; access: Usage
     const from = url.searchParams.get("from") ?? "", to = url.searchParams.get("to") ?? "";
     if (!DAY.test(from) || !DAY.test(to) || from > to) return json(res, 400, { error: "send from and to as YYYY-MM-DD, from ≤ to" });
     await flushUsageLedger(deps.dataDir);
-    const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) }));
+    const first = firstUsageDay(deps.dataDir);
+    if (!first || to < first) return json(res, 200, { accounts: {} });
+    const range = { from: new Date(`${from < first ? first : from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) };
+    const stamp = ledgerStamp(deps.dataDir, range);
+    const accounts = insightsMemo.get(`accounts|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${from}|${to}`, stamp, () => usageByAccount(filter(readUsage(deps.dataDir, range))));
     res.setHeader("cache-control", "no-store");
-    return json(res, 200, { accounts: usageByAccount(rows) });
+    return json(res, 200, { accounts });
   };
 }

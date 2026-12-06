@@ -41,7 +41,8 @@ export function chatHeadLine(bot: Bot, compact: boolean): string {
 
 export function Growth99ChatHead({ bot }: { bot: Bot }) {
   const dispatch = useStoreDispatch();
-  const { panelOpen, screenOpen } = useStoreSelector((state) => ({ panelOpen: state.settingsOpen, screenOpen: state.computerOpen }));
+  const panelOpen = useStoreSelector((state) => state.settingsOpen);
+  const screenOpen = useStoreSelector((state) => state.computerOpen);
   const platform = useDesktopCapabilities().capabilities?.host?.platform ?? "other";
   const status = statusOf(bot);
   const toggleProfile = () => dispatch({ type: "toggleSettings", open: !panelOpen });

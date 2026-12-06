@@ -17,6 +17,9 @@ import { modelOptionLabel } from "@/lib/model-label";
 import type { MenuGroup, MenuModelRow } from "@/lib/simple-model-menu";
 import { SIDEBAR_INLINE } from "@/lib/use-media-query";
 import type { InstanceInfo } from "@/state/store";
+import { useStoreSelector } from "@/state/store-select";
+import { poolEntryWords } from "../pool/AccountPool";
+import { useAccountPool } from "../pool/pool-settings";
 import { modelNote } from "./model-catalog";
 
 const WIDTH = 700;
@@ -134,13 +137,20 @@ const FAVORITES = "favorites";
 function Panes(props: SimpleModelMenuProps) {
   const { menu, query, bot, botModel } = props;
   const limits = useEngineLimits();
+  const pool = useAccountPool();
+  const instances = useStoreSelector((state) => state.instances);
   const currentGroup = menu.groups.find((group) => group.body.kind === "models" && group.body.rows.some((row) => row.current));
   const [picked, setPicked] = useState<string | null>(null);
-  const tabs: Array<{ id: string; label: ReactNode; mark: ReactNode; tone: Tone; line: string; group?: MenuGroup }> = [];
+  const tabs: Array<{ id: string; label: ReactNode; heading?: string; how?: string; mark: ReactNode; tone: Tone; line: string; group?: MenuGroup }> = [];
   if (menu.favorites.length) tabs.push({ id: FAVORITES, label: t("model.favorites"), mark: null, tone: "ready", line: `${menu.favorites.length} starred` });
   for (const group of menu.groups) {
     const state = providerState(group, limits.find((limit) => limit.engine === group.instance.instanceId));
-    tabs.push({ id: group.instance.instanceId, label: group.label, mark: <InstanceProviderMark instance={group.instance} size={16} subtle />, group, ...state });
+    const shared = poolEntryWords(group, menu.groups, instances, pool);
+    tabs.push({
+      id: group.instance.instanceId, label: shared?.label ?? group.label, heading: shared?.heading, how: shared?.how,
+      mark: <InstanceProviderMark instance={group.instance} size={16} subtle />, group,
+      tone: state.tone, line: shared && state.tone === "ready" ? shared.line : state.line,
+    });
   }
   const selected = tabs.find((tab) => tab.id === picked) ?? tabs.find((tab) => tab.id === currentGroup?.instance.instanceId) ?? tabs[0];
   const current = menu.current;
@@ -204,7 +214,8 @@ function Panes(props: SimpleModelMenuProps) {
               {current.pending && <Loader2 size={14} className="g99-mp-spin" aria-hidden="true" />}
             </button>
           )}
-          {selected && <div className="g99-mp-heading">{selected.label}</div>}
+          {selected && <div className="g99-mp-heading">{selected.heading ?? selected.label}</div>}
+          {selected?.how && <p data-g99-pool-entry="" className="g99-mp-note">{selected.how}</p>}
           {selected?.id === FAVORITES
             ? menu.favorites.map(({ instance, row }) => <ModelRow key={`${instance.instanceId}\n${row.option.id}`} instance={instance} row={row} onPick={props.onPick} />)
             : selected?.group && <Models group={selected.group} props={props} />}

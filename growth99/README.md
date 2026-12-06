@@ -176,12 +176,17 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     department, templates, Import, department admins' New bot), now hanging under the top bar;
   - the notifications popover over upstream's notification feed: All / Needs you (questions, approvals, sign-ins,
     secrets, failures) / Updates, Mark all as read, Open inbox, Notification settings, and **Full feed** for upstream's
-    panel (pin, per-bot filter, clear, 500 entries) when the Notification feed setting is on;
+    panel (pin, per-bot filter, clear, 500 entries) when the Notification feed setting is on. It is drawn in the page's
+    `<body>` under the bell, so it opens over Home, Inbox, Usage and every other page;
   - the command palette gets an Automations group (matching routines), Actions (New bot, Check AI limits for admins,
     Inbox, Automations), a result count and key hints (`growth99/src/shell/PaletteExtras.tsx`);
   - the bot list: "Bots" with the count, a + (upstream's menu), and All / Needs you / **Working** / Unread (Unread kept
     as a fourth filter); rows with a spinning ring while a bot works and an amber ring while it needs you, the time and
-    a filled unread badge; search moved to the top bar.
+    a filled unread badge; search moved to the top bar. Only the chat shows it: Team and Apps are pages of their own
+    without it (`growth99/src/shell/full-page.ts`), as Automations, Home, Inbox and Usage already were.
+- **Opening the app** lands on Home on desktop, fresh or returning. An address with a query or hash (a chat link,
+  `?desktop-settings=…`, a connect or pairing request) opens what it asks for instead, and phones keep upstream's bot
+  list (`growth99/src/screens/inbox-home/landing.ts`).
 - **Pages** (`growth99/src/screens/inbox-home/`):
   - Home: the hero (date, greeting, what is working and waiting, the quick ask, suggestions: run the stopped
     automations again, what finished today, which limits are low), the bots working now, the stat strip (needs you,
@@ -507,14 +512,33 @@ endpoints are left out.
 Upstream refuses to remove an account while a bot, a backup or the new-bot default uses it. When another signed-in
 account of the same provider exists, an admin's **Remove** now moves all of them to that account first (each keeps its
 model), then the account is removed. With no other signed-in account of that provider, upstream's refusal stands.
-Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account-removal.ts`.
+
+Upstream removes only added accounts (`antigravity-<id>`, `claude-<id>`, `chatgpt-<id>`); each provider's first account
+(the built-in `antigravity` or `claude`) stays, and on Claude and Antigravity its menu offered only Rename (upstream's
+Hide sat in the card's Advanced fold). A built-in Claude or Antigravity account that is **not signed in** now offers
+**Hide this account** in its own menu: upstream's Hide (`PATCH /api/instances/<id>` with `{ "hidden": true }`, sent with
+`?moveBots=1`), so its bots move to another signed-in account first, as Remove does. It leaves Settings and every model
+list; **Unhide** under More providers brings it back. ChatGPT's built-in rows keep upstream's Hide unchanged. Moving
+and hiding stay admins' (upstream's `CLIENT_ALLOW` has no instance PATCH or DELETE for members).
+
+**Hide unused** (Settings → AI, beside Check again) hides at once every provider or account that is not set up or is
+signed out, and that no bot or backup AI uses. It lists them first and never removes anything; the server still refuses
+one in use (a thread or the new-bot default), and that one stays.
+
+Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account-removal.ts`,
+`growth99/src/screens/settings/HideUnusedProviders.tsx`.
 
 ### Whole pool or one account
 
-In the chat's model menu, a pooled provider shows as "Pool of 4 accounts · ted@… in use" (the bot uses the whole pool).
-Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no pool moves,
-until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT /api/growth99/account-pool` with
-`{ "pin": { "botId": "…", "pinned": true } }`.
+In the chat's model menu, a pooled provider is **one entry**, the shared pool, not a row per account: in the Version 6
+panes one tab "Antigravity · Pool of 4 accounts" with how the server moves between them, in upstream's Simple list and
+Advanced rail one provider; "Pool of 4 accounts · ted@… in use" says which account is in use. The entry stands for the
+account in use while it is signed in, else the first signed-in account, so a signed-out account never makes the pool
+read "Sign in". Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no
+pool moves, until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT
+/api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. A member's pick still stays on their
+chat. The same-plan rule is unchanged: a pool of Antigravity sign-ins only stands in while the one in use is signed out.
+Code: `usePooledPicker`, `poolEntry` and `poolEntryWords` in `growth99/src/pool/AccountPool.tsx`.
 
 ### Model picks in chat
 
@@ -681,6 +705,11 @@ How each provider's limits are read:
   Claude Code keeps: `.credentials.json` in its config folder, or the macOS Keychain; Claude on the Agent SDK still
   spawns the installed `claude` and keeps it there). Nothing here refreshes or writes a sign-in. When Claude's saved
   sign-in has expired the account says "Sign in again in Settings → AI → Claude to see its limits."
+  A Claude signed in with a token from the server's environment (`CLAUDE_CODE_OAUTH_TOKEN`) reports no plan usage at
+  all. Its card says so in plain words, not as a failure ("Limits not shown"), and Settings → AI says the same: to see
+  limits, add a Claude account in Settings → AI → Claude and sign it in (added accounts never inherit that variable), or
+  remove `CLAUDE_CODE_OAUTH_TOKEN` from the server's environment, restart the server and sign in to the first Claude
+  account there. Nothing reads or writes the token.
 - **Antigravity**: Google's own CLI, `agy usage --json` (1.5.25, "Show account quota usage"), one run per account,
   every enabled account including added `antigravity-<id>` ones. It runs exactly as the driver starts `agy` for that
   account: the same runtime, the same per-account profile and environment, the bot box, a wait for a sign-out in
@@ -707,6 +736,26 @@ The Usage page's period menu has **All time**: every turn since the first one re
 longer than 120 days. Upstream's ledger (`<data dir>/usage/YYYY-MM.jsonl`) was never pruned; only its insights were
 capped at a year. Export CSV stays per period (at most a year, upstream's limit).
 `GET /api/growth99/usage/all-time?tz=…` (admins). Code: `growth99/server/usage/all-time.ts`.
+
+### Usage loads fast
+
+- **One read for everyone.** The nav's spend and limits cards, Home, Settings → AI and the Usage page share each server
+  read (`growth99/src/shared-read.ts`): a read in flight is shared, and the last answer shows at once while a newer one
+  is read. The Usage page opens on the 30 days the nav already read, so its Spend shows without waiting; switching to a
+  period shown before is instant, and a new period dims the old numbers until it arrives.
+- **One summary per ledger state.** The server keeps each usage summary (upstream's `/api/usage/insights`, Growth99's
+  scoped insights, All time and per-account use) while the month files it read are unchanged, for 60 seconds at most
+  and 24 answers in all (`growth99/server/usage/insights-memo.ts`). All time keeps its answer 30 seconds through new
+  turns. Each answer is kept per reader and, for a department admin, per department and its bots.
+- **Half the work per summary.** Local days and hours are read once per quarter hour (`local-clock.ts`).
+- **Fewer live reads.** After turns start or end the page reads again 5 seconds later for Today, 15 for 30 days, 30 for
+  90 days and a minute for All time; Last month never changes, and a hidden page waits until it is shown.
+
+Measured on a fixture with 315,000 turns over 7 months (1,500 a day, 210 MB of ledger), opening Usage from the nav:
+Spend showed after about 770 ms before and about 20 ms after; the page's opening requests took 1,170 ms on the server
+before and 21 ms after; going back to a period already seen took 750 ms (30 days) or 2,200 ms (90 days) before, and
+under 15 ms after. Right after a new turn, 30 days takes about 240 ms on the server (was 360) and 90 days 620 ms (was
+1,070).
 
 ### Access levels: member, department viewer, global viewer
 

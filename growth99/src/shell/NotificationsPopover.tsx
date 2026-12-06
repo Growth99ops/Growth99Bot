@@ -2,7 +2,8 @@
 // feed (the same entries, read state and routes as upstream's panel). "Needs you" holds what waits on the person;
 // "Updates" the rest. Upstream's full feed (pin, per-bot filter, clear, 500 entries) stays one click away when the
 // Notification feed setting is on.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, Info, KeyRound, LogIn, Newspaper, Wallet, type LucideIcon } from "lucide-react";
 
 import { BotAvatar, type BotAvatarProps } from "@/components/Avatar";
@@ -42,6 +43,23 @@ const KIND_ICON: Partial<Record<NotifyKind, LucideIcon>> = {
 
 const SHOWN = 30;
 
+/** Where the popover hangs: 9px under the bell, its right edge on the bell's, as V6 Notifications places it. */
+export function popoverPlace(bell: Pick<DOMRect, "bottom" | "right">, viewportWidth: number): { top: number; right: number } {
+  return { top: Math.round(bell.bottom + 9), right: Math.max(16, Math.round(viewportWidth - bell.right)) };
+}
+
+function usePlace(anchor: HTMLElement | null): CSSProperties | undefined {
+  const [place, setPlace] = useState<{ top: number; right: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    const measure = () => setPlace(popoverPlace(anchor.getBoundingClientRect(), document.documentElement.clientWidth));
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [anchor]);
+  return place ? ({ "--g99-notif-top": `${place.top}px`, "--g99-notif-right": `${place.right}px` } as CSSProperties) : undefined;
+}
+
 function Face({ entry, bot }: { entry: NotificationLogEntry; bot: BotAvatarProps["bot"] | null }) {
   if (bot) return <span className="g99-notif-face" aria-hidden="true"><BotAvatar bot={bot} state="happy" size={36} animated={false} /></span>;
   const Icon = KIND_ICON[entry.kind] ?? CheckCircle2;
@@ -56,6 +74,7 @@ export function NotificationsPopover({ onClose, anchor }: { onClose(): void; anc
   const feed = useNotificationFeed();
   const [filter, setFilter] = useState<NotificationFilter>("all");
   const card = useRef<HTMLDivElement>(null);
+  const place = usePlace(anchor);
   const now = Date.now();
   const shown = filterByKind(notifications, filter).slice(0, SHOWN);
 
@@ -94,8 +113,8 @@ export function NotificationsPopover({ onClose, anchor }: { onClose(): void; anc
     void postNotificationRead("/api/notifications/read-all", dispatch);
   };
 
-  return (
-    <div ref={card} role="dialog" aria-label="Notifications" className="g99-notif">
+  return createPortal(
+    <div ref={card} role="dialog" aria-label="Notifications" className="g99-notif" style={place}>
       <div className="g99-notif-head">
         <h2>Notifications</h2>
         <button type="button" className="g99-link" onClick={markAllRead} disabled={!notifications.some((entry) => !entry.read)}>Mark all as read</button>
@@ -137,6 +156,7 @@ export function NotificationsPopover({ onClose, anchor }: { onClose(): void; anc
         {feed && <button type="button" className="g99-link" onClick={() => { onClose(); dispatch({ type: "toggleNotifications", open: true }); }}>Full feed</button>}
         <button type="button" className="g99-link" onClick={() => { onClose(); closeHome(); dispatch({ type: "toggleAppSettings", open: true, section: "general" }); }}>Notification settings</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

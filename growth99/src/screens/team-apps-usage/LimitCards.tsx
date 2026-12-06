@@ -174,11 +174,11 @@ function updatedText(reports: LimitReports, now = Date.now()): string {
   return `Updated at ${new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.`;
 }
 
-export function LimitsSection({ reports, range }: { reports: LimitReports; range: { from: string; to: string } }) {
+export function LimitsSection({ reports, range, version }: { reports: LimitReports; range: { from: string; to: string }; version?: number }) {
   const dispatch = useStoreDispatch();
   const allBots = useStoreSelector((state) => state.bots);
   const pool = useAccountPool();
-  const usage = useAccountUsage(true, range);
+  const usage = useAccountUsage(true, range, version);
   const [saveError, setSaveError] = useState<string | null>(null);
   const { rows, providers } = useShown(reports);
   const state = readState(reports);
