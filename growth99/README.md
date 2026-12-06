@@ -168,8 +168,18 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     "Spent in 30 days" card with a line of each day (admins: the server, department admins: their departments, from
     upstream's insights or `/api/growth99/usage/insights`; members see no card); the "AI limits left" card (admins only,
     as the Usage page: `/api/plan-usage` and `/api/growth99/usage/limits`), one row per connected provider with what is
-    left of its tightest window and, on hover or focus, every window, how many of its accounts can run and when it
-    resets; the account row (name, role) with upstream's account menu, and the theme switch;
+    left of its tightest window and, on hover or focus, its details beside the nav: every window with what is left and
+    when it resets, how many of its accounts can run and when the tightest one resets (Escape closes them). They are
+    drawn in the page's `<body>` at a fixed place (`growth99/src/shell/floating-tip.ts`), because the nav scrolls and
+    a scrolling box clips whatever sticks out of it; the account row (name, role) with upstream's account menu, and
+    the theme switch;
+  - **Collapse menu** (the button at the end of the brand row) folds the nav to a 72px icon rail and **Expand menu**
+    brings it back. Folded, each item names itself in a tooltip beside the nav on hover or keyboard focus, counts are
+    small badges on the icons, the spend card is one icon that names the total, and the limits card keeps a provider
+    mark and what is left per row, with the same details on hover. The choice is kept per browser
+    (`localStorage` `growth99.nav.collapsed`, `growth99/src/shell/nav-collapse.ts`) and marks
+    `<html data-g99-nav="collapsed">`, which sets `--g99-nav-width` to 72px, so the top bar, the bot list, Home, Inbox,
+    Settings, Usage and Templates follow. Desktop only; phones keep upstream's drawer;
   - the 68px top bar, drawn by the nav over the main column (no upstream line added): search opens upstream's command
     palette (Ctrl K); "N need you" (Inbox asks, fixes and stopped automations) opens the Inbox; "N working" opens Home;
     the bell opens the notifications popover; **New bot** opens upstream's own + menu (New bot, group chat,

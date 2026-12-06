@@ -1,5 +1,8 @@
 // Growth99 customization: the nav's "Spent in 30 days" card: the total and a line of each day's spend. Admins see the
-// server's, department admins their departments'; members see no card.
+// server's, department admins their departments'; members see no card. In the folded nav it is one icon that names the
+// total.
+import { Wallet } from "lucide-react";
+
 import { formatUsd } from "@/lib/usage";
 import { useSpend } from "./shell-data";
 
@@ -19,17 +22,26 @@ export function sparkPaths(daily: readonly number[]): { line: string; area: stri
   return { line, area: `${line} L${WIDTH} ${HEIGHT} L0 ${HEIGHT} Z` };
 }
 
-export function NavSpendCard({ onOpen }: { onOpen(): void }) {
+export function NavSpendCard({ onOpen, compact = false }: { onOpen(): void; compact?: boolean }) {
   const spend = useSpend();
   if (!spend) return null;
+  const total = formatUsd(spend.total) || "$0";
+  if (compact) {
+    return (
+      <button type="button" className="g99-rail-item g99-nav-spend-compact" data-nav-tip={`Spent in 30 days: ${total}`} onClick={onOpen}
+        aria-label={`Spent in 30 days, ${total}. Open Usage`}>
+        <Wallet aria-hidden="true" size={18} strokeWidth={1.8} />
+      </button>
+    );
+  }
   const paths = sparkPaths(spend.daily);
   return (
-    <button type="button" className="g99-nav-spend" onClick={onOpen} aria-label={`Spent in 30 days, ${formatUsd(spend.total) || "$0"}. Open Usage`}>
+    <button type="button" className="g99-nav-spend" onClick={onOpen} aria-label={`Spent in 30 days, ${total}. Open Usage`}>
       <span className="g99-nav-card-head">
         <span>Spent in 30 days</span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ARROW} /></svg>
       </span>
-      <span className="g99-nav-spend-total g99-num">{formatUsd(spend.total) || "$0"}</span>
+      <span className="g99-nav-spend-total g99-num">{total}</span>
       {paths && (
         <svg aria-hidden="true" className="g99-nav-spark" width="100%" height={HEIGHT} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
           <path d={paths.area} className="g99-nav-spark-area" />

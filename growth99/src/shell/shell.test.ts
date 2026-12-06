@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { InstanceInfo } from "@/state/store";
 import type { PlanProvider } from "../screens/team-apps-usage/limits-left";
+import { limitTipPlace, railTipPlace } from "./floating-tip";
+import { NAV_COLLAPSED_KEY, readNavCollapsed, writeNavCollapsed } from "./nav-collapse";
 import { filterByKind, needsYou, popoverPlace } from "./NotificationsPopover";
 import { pageWithoutBotList } from "./full-page";
 import { sparkPaths } from "./NavSpendCard";
@@ -82,5 +84,63 @@ describe("pages without the bot list", () => {
     expect(pageWithoutBotList("published-apps")).toBe(true);
     expect(pageWithoutBotList("chat")).toBe(false);
     expect(pageWithoutBotList("files")).toBe(false);
+  });
+});
+
+describe("the AI limits details' place", () => {
+  const viewport = { width: 1440, height: 900 };
+  const tip = { width: 280, height: 240 };
+
+  it("sits beside the nav, its bottom 14px under the row's, as V6 Sidebar limits", () => {
+    expect(limitTipPlace({ top: 600, bottom: 630, right: 219, height: 30 }, 240, tip, viewport)).toEqual({ left: 254, top: 404 });
+  });
+
+  it("stays inside the window near its top and bottom", () => {
+    expect(limitTipPlace({ top: 40, bottom: 70, right: 219, height: 30 }, 240, tip, viewport).top).toBe(8);
+    expect(limitTipPlace({ top: 880, bottom: 910, right: 219, height: 30 }, 240, tip, { width: 1440, height: 700 }).top).toBe(452);
+  });
+
+  it("follows the folded nav and never runs off a narrow window", () => {
+    expect(limitTipPlace({ top: 600, bottom: 630, right: 66, height: 30 }, 72, tip, viewport).left).toBe(86);
+    expect(limitTipPlace({ top: 600, bottom: 630, right: 219, height: 30 }, 240, tip, { width: 500, height: 900 }).left).toBe(212);
+  });
+
+  it("names a folded nav item just right of the nav, centred on it", () => {
+    expect(railTipPlace({ top: 100, bottom: 138, right: 60, height: 38 }, 72, 900)).toEqual({ left: 82, top: 119 });
+    expect(railTipPlace({ top: 0, bottom: 4, right: 60, height: 4 }, 72, 900).top).toBe(20);
+  });
+});
+
+describe("the folded nav", () => {
+  const memory = () => {
+    const values = new Map<string, string>();
+    return {
+      values,
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+      removeItem: (key: string) => void values.delete(key),
+    };
+  };
+
+  it("is remembered per browser and opens expanded by default", () => {
+    const storage = memory();
+    expect(readNavCollapsed(storage)).toBe(false);
+    writeNavCollapsed(true, storage);
+    expect(storage.values.get(NAV_COLLAPSED_KEY)).toBe("1");
+    expect(readNavCollapsed(storage)).toBe(true);
+    writeNavCollapsed(false, storage);
+    expect(storage.values.has(NAV_COLLAPSED_KEY)).toBe(false);
+    expect(readNavCollapsed(storage)).toBe(false);
+  });
+
+  it("still works where the browser refuses storage", () => {
+    const refusing = {
+      getItem: () => { throw new Error("SecurityError"); },
+      setItem: () => { throw new Error("QuotaExceededError"); },
+      removeItem: () => { throw new Error("SecurityError"); },
+    };
+    expect(readNavCollapsed(refusing)).toBe(false);
+    expect(() => writeNavCollapsed(true, refusing)).not.toThrow();
+    expect(readNavCollapsed(null)).toBe(false);
   });
 });
