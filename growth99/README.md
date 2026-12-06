@@ -176,12 +176,17 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     department, templates, Import, department admins' New bot), now hanging under the top bar;
   - the notifications popover over upstream's notification feed: All / Needs you (questions, approvals, sign-ins,
     secrets, failures) / Updates, Mark all as read, Open inbox, Notification settings, and **Full feed** for upstream's
-    panel (pin, per-bot filter, clear, 500 entries) when the Notification feed setting is on;
+    panel (pin, per-bot filter, clear, 500 entries) when the Notification feed setting is on. It is drawn in the page's
+    `<body>` under the bell, so it opens over Home, Inbox, Usage and every other page;
   - the command palette gets an Automations group (matching routines), Actions (New bot, Check AI limits for admins,
     Inbox, Automations), a result count and key hints (`growth99/src/shell/PaletteExtras.tsx`);
   - the bot list: "Bots" with the count, a + (upstream's menu), and All / Needs you / **Working** / Unread (Unread kept
     as a fourth filter); rows with a spinning ring while a bot works and an amber ring while it needs you, the time and
-    a filled unread badge; search moved to the top bar.
+    a filled unread badge; search moved to the top bar. Only the chat shows it: Team and Apps are pages of their own
+    without it (`growth99/src/shell/full-page.ts`), as Automations, Home, Inbox and Usage already were.
+- **Opening the app** lands on Home on desktop, fresh or returning. An address with a query or hash (a chat link,
+  `?desktop-settings=…`, a connect or pairing request) opens what it asks for instead, and phones keep upstream's bot
+  list (`growth99/src/screens/inbox-home/landing.ts`).
 - **Pages** (`growth99/src/screens/inbox-home/`):
   - Home: the hero (date, greeting, what is working and waiting, the quick ask, suggestions: run the stopped
     automations again, what finished today, which limits are low), the bots working now, the stat strip (needs you,

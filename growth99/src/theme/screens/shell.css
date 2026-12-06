@@ -416,7 +416,8 @@
   color: var(--color-ink);
 }
 .g99-rail :focus-visible,
-.g99-topbar :focus-visible {
+.g99-topbar :focus-visible,
+.g99-notif :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -537,14 +538,18 @@
 }
 
 /* ---- The notifications popover ---- */
+/* Drawn in <body> under the bell (NotificationsPopover.tsx sets the two offsets), over every page layer: inside the top
+   bar it would share the bar's stacking level, under Home, Inbox and Usage. */
 .g99-notif {
-  position: absolute;
-  top: 62px;
-  right: 150px;
-  z-index: 60;
+  position: fixed;
+  top: var(--g99-notif-top, 62px);
+  right: var(--g99-notif-right, 150px);
+  z-index: 80;
   display: flex;
-  width: 420px;
-  max-height: min(680px, calc(100vh - 90px));
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(680px, calc(100vh - var(--g99-notif-top, 62px) - 24px));
+  box-sizing: border-box;
+  transform-origin: top right;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--color-hairline);
@@ -698,6 +703,12 @@
 /* ---- The bot list (upstream's sidebar) ---- */
 .g99-sidebar-header {
   display: none;
+}
+/* Team and Apps are pages of their own: no bot list beside them (growth99/src/shell/full-page.ts). */
+@media (min-width: 768px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"])[data-g99-full-page] [data-look="sidebar"] {
+    display: none;
+  }
 }
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="sidebar"][style*="--sidebar-width"] {

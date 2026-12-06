@@ -58,8 +58,8 @@ function CardExtras({ app, bot }: { app: LocalApp; bot: Bot | undefined }) {
 function LocalFilter({ section, apps }: { section: Element; apps: readonly LocalApp[] }) {
   const [filter, setFilter] = useState<AppFilter>("all");
   useEffect(() => {
-    section.setAttribute("data-g99-filter", filter);
-    return () => section.removeAttribute("data-g99-filter");
+    section.setAttribute("data-g99-app-filter", filter);
+    return () => section.removeAttribute("data-g99-app-filter");
   }, [section, filter]);
   const count = (kind: AppKind) => apps.filter((app) => appKind(app) === kind).length;
   const option = (value: AppFilter, label: string) => (

@@ -29,4 +29,14 @@ describe("Growth99 stylesheets", () => {
   it.each(files)("%s closes every block it opens", (file) => {
     expect(braceDepths(readFileSync(join(THEME, file), "utf8"))).toEqual({ end: 0, lowest: 0 });
   });
+
+  it("keep the Apps page's saved apps, their filter and Team and Apps without the bot list", () => {
+    const apps = readFileSync(join(THEME, "screens", "team-apps-usage.css"), "utf8");
+    for (const rule of ["main:has([data-published-apps])", "[data-local-apps] > ul", ".g99-apps-filter", '[data-g99-app-filter="site"] li[data-g99-kind="tool"]', ".g99-app-desc"]) {
+      expect(apps).toContain(rule);
+    }
+    expect(readFileSync(join(THEME, "screens", "shell.css"), "utf8")).toContain('[data-g99-full-page] [data-look="sidebar"]');
+    const all = files.map((file) => readFileSync(join(THEME, file), "utf8")).join("\n");
+    expect(all).not.toMatch(/\[data-g99-app-filter\][^{]*\{\s*display:\s*none/);
+  });
 });
