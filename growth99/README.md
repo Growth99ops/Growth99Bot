@@ -512,14 +512,33 @@ endpoints are left out.
 Upstream refuses to remove an account while a bot, a backup or the new-bot default uses it. When another signed-in
 account of the same provider exists, an admin's **Remove** now moves all of them to that account first (each keeps its
 model), then the account is removed. With no other signed-in account of that provider, upstream's refusal stands.
-Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account-removal.ts`.
+
+Upstream removes only added accounts (`antigravity-<id>`, `claude-<id>`, `chatgpt-<id>`); each provider's first account
+(the built-in `antigravity` or `claude`) stays, and on Claude and Antigravity its menu offered only Rename (upstream's
+Hide sat in the card's Advanced fold). A built-in Claude or Antigravity account that is **not signed in** now offers
+**Hide this account** in its own menu: upstream's Hide (`PATCH /api/instances/<id>` with `{ "hidden": true }`, sent with
+`?moveBots=1`), so its bots move to another signed-in account first, as Remove does. It leaves Settings and every model
+list; **Unhide** under More providers brings it back. ChatGPT's built-in rows keep upstream's Hide unchanged. Moving
+and hiding stay admins' (upstream's `CLIENT_ALLOW` has no instance PATCH or DELETE for members).
+
+**Hide unused** (Settings → AI, beside Check again) hides at once every provider or account that is not set up or is
+signed out, and that no bot or backup AI uses. It lists them first and never removes anything; the server still refuses
+one in use (a thread or the new-bot default), and that one stays.
+
+Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account-removal.ts`,
+`growth99/src/screens/settings/HideUnusedProviders.tsx`.
 
 ### Whole pool or one account
 
-In the chat's model menu, a pooled provider shows as "Pool of 4 accounts · ted@… in use" (the bot uses the whole pool).
-Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no pool moves,
-until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT /api/growth99/account-pool` with
-`{ "pin": { "botId": "…", "pinned": true } }`.
+In the chat's model menu, a pooled provider is **one entry**, the shared pool, not a row per account: in the Version 6
+panes one tab "Antigravity · Pool of 4 accounts" with how the server moves between them, in upstream's Simple list and
+Advanced rail one provider; "Pool of 4 accounts · ted@… in use" says which account is in use. The entry stands for the
+account in use while it is signed in, else the first signed-in account, so a signed-out account never makes the pool
+read "Sign in". Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no
+pool moves, until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT
+/api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. A member's pick still stays on their
+chat. The same-plan rule is unchanged: a pool of Antigravity sign-ins only stands in while the one in use is signed out.
+Code: `usePooledPicker`, `poolEntry` and `poolEntryWords` in `growth99/src/pool/AccountPool.tsx`.
 
 ### Model picks in chat
 
@@ -686,6 +705,11 @@ How each provider's limits are read:
   Claude Code keeps: `.credentials.json` in its config folder, or the macOS Keychain; Claude on the Agent SDK still
   spawns the installed `claude` and keeps it there). Nothing here refreshes or writes a sign-in. When Claude's saved
   sign-in has expired the account says "Sign in again in Settings → AI → Claude to see its limits."
+  A Claude signed in with a token from the server's environment (`CLAUDE_CODE_OAUTH_TOKEN`) reports no plan usage at
+  all. Its card says so in plain words, not as a failure ("Limits not shown"), and Settings → AI says the same: to see
+  limits, add a Claude account in Settings → AI → Claude and sign it in (added accounts never inherit that variable), or
+  remove `CLAUDE_CODE_OAUTH_TOKEN` from the server's environment, restart the server and sign in to the first Claude
+  account there. Nothing reads or writes the token.
 - **Antigravity**: Google's own CLI, `agy usage --json` (1.5.25, "Show account quota usage"), one run per account,
   every enabled account including added `antigravity-<id>` ones. It runs exactly as the driver starts `agy` for that
   account: the same runtime, the same per-account profile and environment, the bot box, a wait for a sign-out in

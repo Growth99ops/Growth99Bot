@@ -17,7 +17,7 @@ import { AntigravityFreeSpace } from "./AntigravityFreeSpace";
 import { AntigravityOwnCli } from "./AntigravityOwnCli";
 import { MENU_SHEET } from "./menu-recipe";
 import { PoolAccountsSwitch } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
-import { botsBlockingRemoval } from "../../growth99/src/pool/account-removal"; // growth99: removing an account in use
+import { accountRoute, botsBlockingRemoval, hideWords, hidesAccount } from "../../growth99/src/pool/account-removal"; // growth99: removing or hiding an account
 
 /** Providers whose accounts are listed together on one card, each signed in on its own. */
 export type AccountGroup = "claude" | "chatgpt" | "antigravity";
@@ -58,7 +58,7 @@ export function accountActions(group: AccountGroup, instance: InstanceInfo): { s
   return {
     signOut: accountState(instance) === "signedIn" && signsOut && method !== "api-key",
     remove,
-    hide: group === "chatgpt" && !remove,
+    hide: hidesAccount(group, instance, group === "chatgpt" && !remove, remove), // growth99: hide a built-in account that is not signed in
   };
 }
 
@@ -113,7 +113,7 @@ function AccountMenu({ group, instance, signingIn, onRename }: { group: AccountG
     setBusy(true);
     setError(null);
     try {
-      const path = `/api/instances/${encodeURIComponent(instance.instanceId)}${action === "signOut" ? "/auth/sign-out" : ""}`;
+      const path = accountRoute(`/api/instances/${encodeURIComponent(instance.instanceId)}${action === "signOut" ? "/auth/sign-out" : ""}`, action, group); // growth99: its bots move first
       // Hide leaves the account out of every model list until Unhide (Settings → AI → More providers).
       const init = action === "signOut" ? { method: "POST" } : action === "remove" ? { method: "DELETE" } : { method: "PATCH", body: JSON.stringify({ hidden: true }) };
       await showInstances(await api(path, init)).catch(() => {});
@@ -141,7 +141,7 @@ function AccountMenu({ group, instance, signingIn, onRename }: { group: AccountG
         <div role="menu" className={cn("absolute right-0 top-full z-40 mt-1 w-[220px] overflow-hidden text-[13px]", MENU_SHEET)}>
           <button type="button" role="menuitem" disabled={signingIn} className={cn(item, "text-ink")} onClick={() => { setOpen(false); onRename(); }}>{t("accounts.rename")}</button>
           {canSignOut && <button type="button" role="menuitem" className={cn(item, "text-ink")} onClick={() => { setOpen(false); setConfirm("signOut"); }}>{t("accounts.signOut")}</button>}
-          {canHide && <button type="button" role="menuitem" disabled={usedBy > 0} title={t("engines.hideHint")} className={cn(item, "text-ink")} onClick={() => { setOpen(false); void run("hide"); }}>{t("engines.hide")}</button>}
+          {canHide && <button type="button" role="menuitem" disabled={usedBy > 0} title={hideWords(group, { label: t("engines.hide"), hint: t("engines.hideHint") }).hint} className={cn(item, "text-ink")} onClick={() => { setOpen(false); void run("hide"); }}>{hideWords(group, { label: t("engines.hide"), hint: t("engines.hideHint") }).label}</button>}{/* growth99: plain words */}
           {(canRemove || canHide) && usedBy > 0 && <p className="px-3 pb-1 pt-0.5 text-[11px] leading-snug text-ink-secondary">{t("accounts.inUse", { count: String(usedBy) })}</p>}
         </div>
       )}

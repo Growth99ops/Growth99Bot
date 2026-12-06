@@ -111,8 +111,16 @@ export function usageElsewhere(instance: InstanceInfo): UsageElsewhere | null {
 
 const SETTINGS_NAME: Record<string, string> = { claude: "Claude", codex: "ChatGPT and Codex", opencode: "OpenCode" };
 
+/** Claude reads no plan usage for a sign-in token set in the server's environment; its bots run normally. */
+export const CLAUDE_TOKEN_LIMITS = "Limits aren't shown for a Claude sign-in token from the server's environment (CLAUDE_CODE_OAUTH_TOKEN). To see them, add a Claude account in Settings → AI → Claude and sign it in, or start the server without that token and sign in there. Its bots still run.";
+
+export function claudeTokenSignIn(instance: Pick<InstanceInfo, "driverKind" | "snapshot">): boolean {
+  return instance.driverKind === "claudeAgent" && instance.snapshot.account?.method === "token";
+}
+
 /** Why an account shows no limits, in plain words. `antigravityReading`: its row from `agy usage` is still on its way. */
 export function whyNoLimits(instance: InstanceInfo, row: PlanProvider | undefined, state: { reading: boolean; antigravityReading: boolean; antigravityFailed: boolean }): string {
+  if (claudeTokenSignIn(instance) && !row?.ok) return CLAUDE_TOKEN_LIMITS;
   if (row && !row.ok) {
     if (row.driver === "antigravity" && row.error) return row.error;
     const settings = SETTINGS_NAME[row.driver];

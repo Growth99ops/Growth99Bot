@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { ModelSelection } from "../../../server/contracts.ts";
-import { moveOffAccount, replacementAccount } from "./move-off-account.ts";
+import { PASS } from "../../../server/routes/pass.ts";
+import { createMoveOffAccountGate, moveOffAccount, replacementAccount } from "./move-off-account.ts";
 
 const accounts = () => [
   { instanceId: "antigravity", driverKind: "antigravityAgent" },
@@ -42,5 +43,34 @@ describe("removing an AI account in use", () => {
     expect(bots[0]!.fallback).toEqual([pick("antigravity-b", "gemini-flash")]);
     expect(bots[1]!.modelSelection).toEqual(pick("claude", "opus"));
     expect(saved).toEqual(pick("antigravity-b", "gemini-pro"));
+  });
+});
+
+describe("hiding a built-in AI account in use", () => {
+  const gate = (moved: string[]) => createMoveOffAccountGate({
+    store: { bots: [], renameInstances: (ids) => { moved.push(...[...ids].map(([from, to]) => `${from}>${to}`)); return 1; }, patchBot: () => undefined },
+    accounts,
+    signedIn: (id) => id === "antigravity-b",
+    defaultModel: () => undefined,
+    saveDefaultModel: () => undefined,
+    log: () => undefined,
+  });
+  const request = (method: string, url: string, admin = true) => {
+    const parsed = new URL(url, "http://localhost");
+    return { method, path: parsed.pathname, url: parsed, auth: admin ? { kind: "loopback" } : { kind: "session", scopes: ["member"] } } as never;
+  };
+
+  it("moves the bots off the account first when an admin hides it with moveBots", async () => {
+    const moved: string[] = [];
+    expect(await gate(moved)(request("PATCH", "/api/instances/antigravity?moveBots=1"))).toBe(PASS);
+    expect(moved).toEqual(["antigravity>antigravity-b"]);
+  });
+
+  it("moves nothing for a plain settings change, a member, or a built-in account removal upstream refuses", async () => {
+    const moved: string[] = [];
+    await gate(moved)(request("PATCH", "/api/instances/antigravity"));
+    await gate(moved)(request("PATCH", "/api/instances/antigravity?moveBots=1", false));
+    await gate(moved)(request("DELETE", "/api/instances/antigravity"));
+    expect(moved).toEqual([]);
   });
 });
