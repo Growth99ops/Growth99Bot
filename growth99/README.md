@@ -396,6 +396,12 @@ account names and ids are replaced). Connecting or removing an app stays an admi
 connected apps are shared by every bot; a member who presses Connect reads "An admin connects apps for everyone here.
 Ask an admin to connect this one." Code: `growth99/server/connected-tools/member-view.ts`.
 
+**Apps → MCP servers** works the same way: members and department admins see the shared MCP servers, on or off, by name
+and, for a remote one, its site only. No command, arguments, address path, header or variable names, since those can
+hold a key, and no bot's own server, whose bot they may not see. Before, upstream refused them the list and the panel
+stayed on "Loading MCP servers…". Adding, changing and removing a server stay admins'. Code:
+`growth99/server/connected-tools/mcp-member-view.ts`.
+
 ### Members' own Vault entries
 
 On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.

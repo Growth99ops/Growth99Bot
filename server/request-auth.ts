@@ -592,7 +592,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/connectors(?:\/(?:catalog|connected|suggestions))?$/ },
+  { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
   // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/my-vault$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/my-vault\/secrets$/ },
