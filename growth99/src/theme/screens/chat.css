@@ -3,7 +3,7 @@
    profile page, new chat and deleting a bot. */
 
 /* A bot's face on its identity plate (growth99/src/chat/BotPlate.tsx), with the ring the design spins while it works. */
-.g99-plate {
+.g99-botplate {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -587,7 +587,7 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
       content: var(--g99-screen-title, "");
       grid-area: title;
       overflow: hidden;
-      padding: 14px 0 10px 56px;
+      padding: 16px 0 12px 56px;
       background: var(--g99-bot-face, none) 22px calc(50% + 2px) / 20px 20px no-repeat,
         radial-gradient(circle at 32px calc(50% + 2px), color-mix(in srgb, var(--g99-bot-id, #5b8cff) 16%, var(--color-app)) 14px, transparent 14.5px);
       color: var(--color-ink);
@@ -1012,7 +1012,7 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
 .g99-bp {
   position: absolute;
   inset: 0;
-  z-index: 60;
+  z-index: 30;
   display: flex;
   box-sizing: border-box;
   flex-direction: column;
@@ -1206,6 +1206,16 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
 .g99-bp-icon[aria-expanded="true"] {
   background: var(--color-raised-hover);
   color: var(--color-ink);
+}
+.g99-bp-actions .g99-bp-icon {
+  box-sizing: border-box;
+  border: 1px solid var(--color-hairline);
+  background: var(--color-app);
+  box-shadow: var(--g99-shadow-secondary, none);
+}
+.g99-bp-actions .g99-bp-icon:hover,
+.g99-bp-actions .g99-bp-icon[aria-expanded="true"] {
+  background: var(--g99-subtle);
 }
 .g99-bp-menu-anchor {
   position: relative;

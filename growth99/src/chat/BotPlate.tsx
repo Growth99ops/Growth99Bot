@@ -15,7 +15,7 @@ export function identityStyle(bot: Pick<Bot, "color" | "mascotBodyColor">): CSSP
 /** `size` is the plate; the face inside is about 70% of it. `ring` wraps it in the working ring (4px wider each side). */
 export function BotPlate({ bot, size, face, working = false, ring = false }: { bot: PlateBot; size: number; face?: number; working?: boolean; ring?: boolean }) {
   const plate = (
-    <span className="g99-plate" style={{ ...identityStyle(bot), width: size, height: size }} aria-hidden="true">
+    <span className="g99-botplate" style={{ ...identityStyle(bot), width: size, height: size }} aria-hidden="true">
       <BotAvatar bot={bot as Bot} size={face ?? Math.round(size * 0.7)} animated={false} label="" />
     </span>
   );
