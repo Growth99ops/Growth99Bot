@@ -20,15 +20,24 @@ const PLUS = "M12 5v14 M5 12h14";
 const NEW_BUTTON = '[data-look="sidebar"] [data-sidebar-top-buttons] button[aria-label]:not([data-sidebar-search-toggle])';
 
 /** Opens upstream's + menu (New bot, New group chat, New department, templates, Import). It lives in the bot list, so
- * from a page that hides the list this goes to Bots first. */
+ * from a page that hides the list (a bot's profile or settings included) this goes to Bots first. */
 export function openNewMenu(dispatch: (action: Action) => void): void {
   const button = document.querySelector<HTMLButtonElement>(NEW_BUTTON);
   if (button?.offsetParent) return button.click();
   closeHome();
   closeInbox();
   closeGrowth99Usage();
+  dispatch({ type: "toggleSettings", open: false });
   dispatch({ type: "showChat" });
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(NEW_BUTTON)?.click()));
+  clickWhenShown(NEW_BUTTON, 20);
+}
+
+function clickWhenShown(selector: string, framesLeft: number): void {
+  requestAnimationFrame(() => {
+    const button = document.querySelector<HTMLButtonElement>(selector);
+    if (button?.offsetParent) button.click();
+    else if (framesLeft > 0) clickWhenShown(selector, framesLeft - 1);
+  });
 }
 
 function Icon({ d, size }: { d: string; size: number }) {

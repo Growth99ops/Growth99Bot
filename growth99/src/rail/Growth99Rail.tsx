@@ -181,7 +181,9 @@ export function Growth99Rail() {
     closeHome();
     switch (place) {
       case "usage": return openGrowth99Usage();
-      case "bots": return dispatch({ type: "showChat" });
+      case "bots":
+        dispatch({ type: "toggleSettings", open: false });
+        return dispatch({ type: "showChat" });
       case "inbox": return inboxOpen ? closeInbox() : openInbox();
       case "automate": return dispatch({ type: "showRoutines" });
       case "team": return dispatch({ type: "showTeamMap" });

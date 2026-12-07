@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUp } from "lucide-react";
 
 import { botFaces, type BotFace } from "@/components/SidebarBotActivity";
 import { SidebarPopoverMenu } from "@/components/SidebarPopoverMenu";
@@ -63,7 +64,7 @@ export function QuickAsk({ prompt }: { prompt?: { text: string; at: number } | n
         )}
       />
       <input ref={input} type="text" className="g99-ask-input" value={text} onChange={(event) => setText(event.target.value)} aria-label={ask} placeholder={ask} />
-      <button type="submit" className="g99-btn" data-kind="primary" disabled={!text.trim()}>Send</button>
+      <button type="submit" className="g99-btn" data-kind="primary" disabled={!text.trim()}><ArrowUp size={16} aria-hidden="true" />Send</button>
     </form>
   );
 }

@@ -542,7 +542,7 @@
     [data-settings-header] > :is([data-settings-scope], [data-settings-intro]) {
       grid-row: 3;
       grid-column: 1 / -1;
-      margin-top: 10px;
+      margin-top: 12px;
     }
     [data-settings-header] > :not(div:has(> #settings-page-title), [data-settings-scope], [data-settings-intro], [data-g99-crumb], [data-settings-header-action]) {
       grid-row: 1 / span 2;
@@ -1412,11 +1412,11 @@
     }
     [data-settings-block="saved-list"] > div:first-child [data-settings-actions] {
       position: absolute;
-      top: -91px;
+      top: -95px;
       right: 4px;
     }
     [data-settings-block="saved-list"]:has(> div > [data-vault-filter], > div > [data-vault-search]) > div:first-child [data-settings-actions] {
-      top: -151px;
+      top: -150px;
     }
     [data-settings-block="saved-list"] [data-settings-actions] > div > .ui-button {
       height: 38px;
@@ -1434,6 +1434,13 @@
       font-family: var(--g99-set-display);
       font-size: 19px;
       line-height: 1.3;
+    }
+    [data-settings-block="saved-list"] > div:first-child h3[data-g99-text]::after {
+      font-size: 19px;
+      line-height: 1.3;
+    }
+    section[data-settings-block="saved-list"]:has(.settings-card) > div:first-child:not(.settings-card) > div:first-child:has(> h3) {
+      min-height: 0;
     }
     [data-g99-vault-count] {
       margin: 2px 0 0;
@@ -2096,6 +2103,7 @@
   }
   [data-g99-text]::after {
     content: attr(data-g99-text);
+    vertical-align: top;
   }
   [data-g99-text]::before {
     margin-inline-end: 8px;

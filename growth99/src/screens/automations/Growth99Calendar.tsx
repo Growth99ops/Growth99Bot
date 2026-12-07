@@ -26,6 +26,7 @@ import { dayBlocks, frequentRoutines, groupTitle, HOUR_PX, monthWeeks, occurrenc
 
 const NO_BOTS: Bot[] = [];
 const FIRST_HOUR_SHOWN = 8;
+const HOUR_LABEL_RISE_PX = 8;
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const WEEKDAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -82,7 +83,7 @@ export function Growth99Calendar({ all, openId, onOpen, onOpenRoom }: {
   const today = startOfDay(Date.now());
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { scrollRef.current?.scrollTo({ top: FIRST_HOUR_SHOWN * HOUR_PX }); }, [days]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: FIRST_HOUR_SHOWN * HOUR_PX - HOUR_LABEL_RISE_PX }); }, [days]);
 
   const moveTo = (day: number) => { setAnchor(startOfDay(day)); setMonth(startOfDay(day)); };
   const step = (direction: number) => moveTo(addDays(anchor, direction * days));

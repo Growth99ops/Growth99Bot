@@ -7,7 +7,7 @@
 .g99-page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 14px 24px;
   padding: 2px 4px 4px;
@@ -164,6 +164,7 @@
   display: inline-flex;
   height: 32px;
   align-items: center;
+  gap: 8px;
   padding: 0 12px;
   border: 1px solid var(--g99-glass-border);
   border-radius: 16px;
@@ -431,8 +432,8 @@
   display: flex;
   min-width: 0;
   flex: 1 1 200px;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-end;
+  gap: 12px;
   padding: 16px 20px;
   border: 0;
   border-left: 1px solid var(--color-hairline);
@@ -448,6 +449,21 @@
 .g99-home-stat:hover {
   background: var(--g99-subtle);
 }
+.g99-home-stat-text {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.g99-home-spark {
+  display: block;
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+.g99-home-stat[data-tone="warning"] .g99-home-spark { color: var(--g99-warning-fill); }
+.g99-home-stat[data-tone="blue"] .g99-home-spark { color: var(--identity-blue, #5b8cff); }
+.g99-home-stat[data-tone="purple"] .g99-home-spark { color: var(--identity-purple, #a78bfa); }
 .g99-home-stat-label {
   display: inline-flex;
   align-items: center;
@@ -496,6 +512,9 @@
   display: flex;
   flex-direction: column;
   margin: 0 -8px;
+}
+:is(.g99-home-rows, .g99-home-latest) > .g99-home-empty {
+  padding-inline: 8px;
 }
 .g99-home-rows > .g99-home-row + .g99-home-row {
   border-top: 1px solid var(--color-hairline);
@@ -1129,7 +1148,10 @@
 .g99-inbox-detail-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  margin: -24px -28px 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--color-hairline);
 }
 .g99-inbox-detail-title {
   min-width: 0;
@@ -1443,12 +1465,12 @@
   --g99-icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 10-2.3 5.7 M20 4v7h-7'/%3E%3C/svg%3E");
 }
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
-  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide:first-child, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg) {
+  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg:is(.lucide-square-pen, .lucide-bot, .lucide-users, .lucide-folder-plus, .lucide-layout-template, .lucide-folder-input, .lucide-message-square-plus):first-child, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg) {
     -webkit-mask: var(--g99-icon) center / 17px 17px no-repeat;
     mask: var(--g99-icon) center / 17px 17px no-repeat;
     background: currentColor;
   }
-  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide:first-child > *, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg > *) {
+  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg:is(.lucide-square-pen, .lucide-bot, .lucide-users, .lucide-folder-plus, .lucide-layout-template, .lucide-folder-input, .lucide-message-square-plus):first-child > *, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg > *) {
     display: none;
   }
   [role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide-square-pen { --g99-icon: var(--g99-icon-plus); }
@@ -1522,9 +1544,14 @@
     border-radius: 22px;
     animation: g99-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
+  [data-look="dialog"]:has(> div:first-child > input) {
+    --color-menu-active: var(--g99-accent-tint);
+  }
   [data-look="dialog"]:has(> div:first-child > input) > div:first-child {
+    min-height: 60px;
+    box-sizing: border-box;
     gap: 12px;
-    padding: 16px 18px;
+    padding: 0 18px;
     border-bottom-color: var(--color-hairline);
   }
   [data-look="dialog"]:has(> div:first-child > input) > div:first-child > svg {
@@ -1533,7 +1560,7 @@
     color: var(--color-ink-tertiary);
   }
   [data-look="dialog"]:has(> div:first-child > input) > div:first-child > input {
-    font-size: 16px;
+    font-size: 18px;
   }
   [data-look="dialog"]:has(> div:first-child > input) > div:first-child > kbd {
     order: 2;
@@ -1541,6 +1568,21 @@
     border-radius: 6px;
     color: var(--color-ink-tertiary);
     font-size: 12px;
+  }
+  [data-look="dialog"]:has(> div:first-child > input):has(.g99-palette-foot) > div:first-child > kbd {
+    display: none;
+  }
+  [data-look="dialog"]:has(> div:first-child > input) > div:nth-child(2) > button:has(> [data-avatar] + span + span) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 0;
+  }
+  [data-look="dialog"]:has(> div:first-child > input) > div:nth-child(2) > button:has(> [data-avatar] + span + span) > [data-avatar] {
+    grid-row: span 2;
+  }
+  [data-look="dialog"]:has(> div:first-child > input) > div:nth-child(2) > button:has(> [data-avatar] + span + span) > span:nth-child(3) {
+    font-weight: 400;
   }
   [data-look="dialog"]:has(> div:first-child > input) > div:nth-child(2) {
     padding: 6px 8px 8px;

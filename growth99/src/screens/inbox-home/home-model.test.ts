@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Routine, RoutineRun } from "@/lib/routines";
-import { greeting, homeSummary, runsToday, todayTimeline } from "./home-model";
+import { greeting, homeSummary, perDay, runsToday, todayTimeline } from "./home-model";
 import { runStrip } from "./inbox-model";
 
 const now = new Date(2026, 11, 4, 20, 0).getTime();
@@ -39,5 +39,13 @@ describe("Inbox run strip", () => {
     expect(strip.stoppedAt).toBe(at(16, 10));
     expect(strip.label).toBe("2 of the last 4 runs finished; the last 2 did not");
     expect(runStrip([]).label).toBe("No runs yet");
+  });
+});
+
+describe("perDay", () => {
+  it("counts each local day, oldest first, and leaves out the future and older days", () => {
+    const now = new Date(2026, 11, 7, 15, 0).getTime();
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0).getTime();
+    expect(perDay([at(7, 1), at(7, 14), at(6, 23), at(4, 9), at(1, 9), at(8, 9)], 4, now)).toEqual([1, 0, 1, 2]);
   });
 });

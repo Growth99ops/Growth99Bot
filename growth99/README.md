@@ -200,7 +200,8 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
 - **Pages** (`growth99/src/screens/inbox-home/`):
   - Home: the hero (date, greeting, what is working and waiting, the quick ask, suggestions: run the stopped
     automations again, what finished today, which limits are low), the bots working now, the stat strip (needs you,
-    runs today with finished and failed, Inbox, spent today), Needs you, Latest from your bots, Today (today's
+    runs today with finished and failed, Inbox, spent today, each with a line of its last 7 days: runs that did not
+    finish, runs, Inbox lines and spend; no line while every day is zero), Needs you, Latest from your bots, Today (today's
     scheduled runs from the automations calendar model) and AI limits (admins);
   - Inbox: one card, the list (All / Needs you / Finished, Done kept) on the left and the chosen line on the right: a
     stopped automation shows its last 24 runs, when it stopped finishing and how to get it running (its fix, Run

@@ -4,7 +4,7 @@
 // then its standing instructions, recent activity, model and backups, skills, what it can use and who it works with.
 // It lies over upstream's bot panel, which stays underneath: every button here calls upstream's own action.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, Globe, KeyRound, MessageSquare, MoreHorizontal, Pause, Pencil, Play, Settings, Sparkle, Sparkles, Users } from "lucide-react";
+import { ChevronRight, Globe, KeyRound, MessageSquare, MoreHorizontal, Pause, Pencil, Play, SlidersHorizontal, Sparkle, Sparkles, Users } from "lucide-react";
 
 import { BotAvatar } from "@/components/Avatar";
 import { SoulField } from "@/components/SoulField";
@@ -370,7 +370,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
               </button>
             )}
             <button type="button" className="g99-bp-icon" data-g99-settings="" aria-label={`${bot.name} settings`} title={`${bot.name} settings`} onClick={onAll}>
-              <Settings size={19} aria-hidden="true" />
+              <SlidersHorizontal size={18} aria-hidden="true" />
             </button>
             <span className="g99-bp-menu-anchor">
               <button type="button" className="g99-bp-icon" aria-label="More" title="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((open) => !open)}>
