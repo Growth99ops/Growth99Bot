@@ -3,6 +3,7 @@
 // a result shows what the bot said; a question opens upstream's own reading view in the right-hand side.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { MessageSquare } from "lucide-react";
 
 import type { InboxRow } from "../../../../shared/inbox";
 import { plainPreviewText } from "../../../../shared/plain-preview";
@@ -105,7 +106,7 @@ function AutomationDetail({ pick, face, actions }: { pick: Extract<Pick, { kind:
           <h2>{automation.name}</h2>
           {meta && <p>{meta}</p>}
         </div>
-        {last?.threadId && <button type="button" className="g99-btn" onClick={() => { closeInbox(); actions.openRun(automation, last); }}>Open chat</button>}
+        {last?.threadId && <button type="button" className="g99-btn" onClick={() => { closeInbox(); actions.openRun(automation, last); }}><MessageSquare size={16} aria-hidden="true" />Open chat</button>}
       </div>
       {status.reason && <p className="g99-inbox-reason">{status.reason}</p>}
       <RunStrip pick={pick} />
@@ -142,7 +143,7 @@ function NewsDetail({ row, face, onOpenChat }: { row: InboxRow; face: BotFace | 
           <h2>{row.origin?.title || headlineOf(row)}</h2>
           <p>{`${senderLabel(row)}. ${dayAndTime(row.at)}`}</p>
         </div>
-        <button type="button" className="g99-btn" onClick={() => onOpenChat(row)}>Open chat</button>
+        <button type="button" className="g99-btn" onClick={() => onOpenChat(row)}><MessageSquare size={16} aria-hidden="true" />Open chat</button>
         {row.tab === "info" && (
           <button type="button" className="g99-btn g99-tip" data-kind="ghost" data-tip="Done" aria-label="Done" onClick={() => doneInboxRow(row)}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={CHECK} /></svg>

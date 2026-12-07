@@ -7,7 +7,7 @@
 .g99-page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 14px 24px;
   padding: 2px 4px 4px;
@@ -1148,7 +1148,10 @@
 .g99-inbox-detail-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  margin: -24px -28px 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--color-hairline);
 }
 .g99-inbox-detail-title {
   min-width: 0;
