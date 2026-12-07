@@ -10,9 +10,10 @@ import { formatCost } from "@/lib/usage-trace";
 import type { InstanceInfo } from "@/state/store";
 import { useStoreSelector } from "@/state/store-select";
 import {
-  byMostConstrained, limitsLabel, mergeRows, meterName, metersOf, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits,
+  accountName, byMostConstrained, limitsLabel, mergeRows, meterName, metersOf, resetClock, resetIn, toneOf, usageElsewhere, whyNoLimits,
   type Meter, type PlanProvider, type PlanUsageReport,
 } from "./limits-left";
+import { combineAccounts } from "../../../shared/limits-combined";
 import { readShared, useSharedRead } from "../../shared-read";
 
 export const GROWTH99_LIMITS_PATH = "/api/growth99/usage/limits";
@@ -113,11 +114,11 @@ export const rowMeters = (rows: ReadonlyMap<string, PlanProvider>) => (instance:
   return row?.ok ? metersOf(row) : [];
 };
 
-/** The tightest window of each provider, at the top of the Usage page. */
+/** Each provider's tightest window across its accounts, at the top of the Usage page. */
 export function LimitsSummary({ reports }: { reports: LimitReports }) {
   const { rows, providers } = useShown(reports);
   const lows = providers.flatMap((group) => {
-    const low = tightest(group.accounts.flatMap(rowMeters(rows)));
+    const low = combineAccounts(group.accounts.map(rowMeters(rows))).low;
     return low ? [{ group, low }] : [];
   }).sort((a, b) => a.low.left - b.low.left);
   if (!lows.length) return null;
@@ -188,21 +189,23 @@ export function AccountTiles({ group, rows, state, using, usage, id }: {
   id?: string;
 }) {
   const metersFor = rowMeters(rows);
+  const order = new Map(group.accounts.map((instance, index) => [instance, index]));
   return (
     <div id={id} className="g99-limits-grid">
       {byMostConstrained(group.accounts, metersFor).map((instance) => {
         const row = rows.get(instance.instanceId);
         const meters = metersFor(instance);
         const bots = using(instance.instanceId);
-        const email = instance.snapshot.account?.email?.trim() || row?.email;
+        const name = accountName(instance, row, order.get(instance) ?? 0);
+        const email = instance.snapshot.account?.email?.trim() || row?.email?.trim();
         const elsewhere = meters.length ? null : usageElsewhere(instance);
         return (
-          <article key={instance.instanceId} className="g99-limit-tile" aria-label={limitsLabel(email ? `${group.label} · ${email}` : group.label, meters)}>
+          <article key={instance.instanceId} className="g99-limit-tile" aria-label={limitsLabel(`${group.label} · ${name}`, meters)}>
             <header className="g99-limit-head">
-              <span className="g99-limit-name">{email || engineDisplayName(instance)}</span>
+              <span className="g99-limit-name">{name}</span>
               {row?.plan && <span className="g99-limit-chip">{row.plan}</span>}
             </header>
-            {email && <span className="g99-usage-caption g99-limit-email">{engineDisplayName(instance)}</span>}
+            {email && email !== name && <span className="g99-usage-caption g99-limit-email">{email}</span>}
             {meters.length ? <Meters meters={meters} />
               : elsewhere ? (
                 <span className="g99-limit-empty">

@@ -59,17 +59,24 @@ describe("Usage limit cards", () => {
   const account = (id: string): InstanceInfo => ({ instanceId: id, driverKind: "antigravityAgent", snapshot: { state: "available" } } as unknown as InstanceInfo);
   const meter = (left: number, resetsAt: string | null = null): Meter => ({ section: null, label: "5-hour", left, resetsAt });
 
-  it("sums a pool up by its tightest account and counts those at their limit", () => {
+  it("sums a pool up across its accounts and counts those at their limit", () => {
     const meters: Record<string, Meter[]> = { a: [meter(80)], b: [meter(3)], c: [meter(0)] };
     const card = summarize({ key: "antigravityAgent", driverKind: "antigravityAgent", label: "Antigravity (Google)", accounts: [account("a"), account("b"), account("c")] },
       (instance) => meters[instance.instanceId] ?? []);
-    expect(card.low?.left).toBe(0);
+    expect(card.low?.left).toBe(28);
+    expect(card.accounts.map(({ low }) => low?.left)).toEqual([80, 3, 0]);
     expect(card.atLimit).toBe(2);
-    expect(pillOf(card)).toEqual({ tone: "danger", text: "2 at limit" });
+    expect(pillOf(card)).toEqual({ tone: "warning", text: "2 of 3 at limit" });
+  });
+
+  it("says a pool is out only when every account is", () => {
+    const card = summarize({ key: "antigravityAgent", driverKind: "antigravityAgent", label: "Antigravity (Google)", accounts: [account("a"), account("b")] },
+      () => [meter(2)]);
+    expect(pillOf(card)).toEqual({ tone: "danger", text: "2 of 2 at limit" });
   });
 
   it("puts the provider with the least left first and those without limits last", () => {
-    const make = (key: string, left: number | null) => ({ group: { key, driverKind: key, label: key, accounts: [] }, low: left === null ? undefined : meter(left), accounts: [], atLimit: 0 });
+    const make = (key: string, left: number | null) => ({ group: { key, driverKind: key, label: key, accounts: [] }, low: left === null ? undefined : { ...meter(left), accounts: 1, atLimit: 0 }, accounts: [], atLimit: 0 });
     expect(byLeastLeft([make("none", null), make("high", 90), make("low", 12)]).map((card) => card.group.key)).toEqual(["low", "high", "none"]);
     expect(pillOf(make("high", 90))).toEqual({ tone: "ok", text: "Healthy" });
     expect(pillOf(make("low", 12))).toEqual({ tone: "warning", text: "Running low" });

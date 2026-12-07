@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { ModelSelection } from "../../../shared/wire.ts";
+import { createLimitTakeover, type TakeoverEngine } from "../../../server/host/limit-takeover.ts";
 import { poolBackups, readPool, startAccountPool, withAccountPool, type PoolEngine, type Selection } from "./pool.ts";
 
 const engine = (instanceId: string, driverKind: string, models: string[], enabled = true): PoolEngine => ({
@@ -77,5 +79,26 @@ describe("account pool", () => {
     const from = { instanceId: "antigravity", model: "gemini-pro" };
     expect(withAccountPool([] as Selection[], from, engines, "bot-1")).toEqual([]);
     expect(withAccountPool([] as Selection[], from, engines, "bot-2").length).toBe(2);
+  });
+
+  it("stands in for a signed-out Antigravity account and never rotates sign-ins at a usage limit", () => {
+    dir = mkdtempSync(join(tmpdir(), "g99-pool-"));
+    mkdirSync(join(dir, "growth99"), { recursive: true });
+    writeFileSync(join(dir, "growth99", "account-pool.json"), JSON.stringify({ enabled: false, otherProviders: false, providers: { antigravityAgent: true } }));
+    startAccountPool(dir);
+    const takeoverEngines = engines.filter((one) => one.enabled).map((one): TakeoverEngine => ({
+      instanceId: one.instanceId, driverKind: one.driverKind, snapshot: { state: "available", authenticated: true },
+      models: { default: one.models.default, options: one.models.options.map(({ id }) => ({ id, label: id })) },
+      capabilities: { agentsMcp: true, customMcp: true, composioMcp: true } as unknown as TakeoverEngine["capabilities"],
+    }));
+    const from = { instanceId: "antigravity", model: "gemini-pro" };
+    const takeover = createLimitTakeover({
+      file: join(dir, "notices.json"), holdsFile: join(dir, "holds.json"), engines: () => takeoverEngines, configs: () => ({}), context: {},
+      blockedUntil: () => null, engineName: (id) => id, tell: () => {}, record: () => {},
+      chosen: (botId, thread) => withAccountPool([] as ModelSelection[], thread ?? from, engines, botId),
+      signedOutChosen: (botId, thread) => withAccountPool([] as ModelSelection[], thread ?? from, engines, botId),
+    });
+    expect(takeover.backups("bot-1", from, "engine"), "another sign-in to the same plan never carries a limit").toEqual([]);
+    expect(takeover.backups("bot-1", from, "signed-out").map((pick) => pick.instanceId)).toEqual(["antigravity-2", "antigravity-3"]);
   });
 });

@@ -1,6 +1,8 @@
 // Growth99 customization: what is LEFT of each AI account's limits, as the Usage page shows it. Rows come in upstream's
 // `/api/plan-usage` shape (Claude, Codex, OpenCode) and from `/api/growth99/usage/limits` (Antigravity).
+import { engineDisplayName } from "@/lib/engine-name";
 import type { InstanceInfo } from "@/state/store";
+import { AT_LIMIT_LEFT, tightestWindow, windowsOf, type LimitWindow } from "../../../shared/limits-combined";
 
 export interface PlanWindow { available: boolean; remainingPercent: number | null; usedPercent: number | null; resetsAt: string | null }
 export interface PlanExtra { label: string; remainingPercent: number; usedPercent: number; resetsAt: string | null }
@@ -19,31 +21,14 @@ export interface PlanProvider {
 }
 export interface PlanUsageReport { fetchedAt: string; providers: PlanProvider[] }
 
-/** One limit window; `section` is the model group it belongs to (Antigravity's "Gemini"), null for the account's own. */
-export interface Meter { section: string | null; label: string; left: number; resetsAt: string | null }
+export type Meter = LimitWindow;
 
 export type LeftTone = "ok" | "warning" | "danger";
 
-const leftOf = (remaining: number | null, used: number | null): number | null => {
-  const value = remaining ?? (used === null ? null : 100 - used);
-  return value === null || !Number.isFinite(value) ? null : Math.round(Math.min(100, Math.max(0, value)));
-};
-
-export function metersOf(row: PlanProvider): Meter[] {
-  const meters: Meter[] = [];
-  const add = (section: string | null, label: string, remaining: number | null, used: number | null, resetsAt: string | null) => {
-    const left = leftOf(remaining, used);
-    if (left !== null) meters.push({ section, label, left, resetsAt });
-  };
-  if (row.fiveHour.available) add(null, "5-hour", row.fiveHour.remainingPercent, row.fiveHour.usedPercent, row.fiveHour.resetsAt);
-  if (row.weekly.available) add(null, "Weekly", row.weekly.remainingPercent, row.weekly.usedPercent, row.weekly.resetsAt);
-  for (const extra of row.extra) add(null, extra.label, extra.remainingPercent, extra.usedPercent, extra.resetsAt);
-  for (const model of row.models ?? []) for (const window of model.windows) add(model.name, window.label, window.remainingPercent, window.usedPercent, window.resetsAt);
-  return meters;
-}
+export const metersOf = (row: PlanProvider): Meter[] => windowsOf(row);
 
 /** Plenty, getting low (25% or less), out (5% or less). */
-export const toneOf = (left: number): LeftTone => left <= 5 ? "danger" : left <= 25 ? "warning" : "ok";
+export const toneOf = (left: number): LeftTone => left <= AT_LIMIT_LEFT ? "danger" : left <= 25 ? "warning" : "ok";
 
 export const meterName = (meter: Meter): string => meter.section ? `${meter.section} · ${meter.label}` : meter.label;
 
@@ -79,9 +64,7 @@ export function limitsLabel(name: string, meters: readonly Meter[]): string {
   return meters.length ? `${name} usage: ${meters.map((meter) => `${meterName(meter)} ${meter.left}% left`).join(", ")}` : `${name} usage: limits not shown`;
 }
 
-export function tightest(meters: readonly Meter[]): Meter | undefined {
-  return meters.reduce<Meter | undefined>((low, meter) => !low || meter.left < low.left ? meter : low, undefined);
-}
+export const tightest = <T extends Meter>(meters: readonly T[]): T | undefined => tightestWindow(meters);
 
 /** Accounts whose tightest window has the least left come first; accounts with no limits shown go last. */
 export function byMostConstrained<T>(items: readonly T[], metersOfItem: (item: T) => readonly Meter[]): T[] {
@@ -94,6 +77,11 @@ export function mergeRows(...reports: Array<PlanUsageReport | null>): Map<string
   const rows = new Map<string, PlanProvider>();
   for (const report of reports) for (const row of report?.providers ?? []) rows.set(row.id, row);
   return rows;
+}
+
+/** An account as Settings → AI names it, else its signed-in address, else its place in the provider's list. */
+export function accountName(instance: Pick<InstanceInfo, "instanceId" | "displayName" | "snapshot">, row: Pick<PlanProvider, "email"> | undefined, index: number): string {
+  return engineDisplayName(instance).trim() || instance.snapshot.account?.email?.trim() || row?.email?.trim() || `Account ${index + 1}`;
 }
 
 export interface UsageElsewhere { text: string; link: string; url: string }

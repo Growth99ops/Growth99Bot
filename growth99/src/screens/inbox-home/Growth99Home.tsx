@@ -110,7 +110,7 @@ export function Growth99Home() {
   const name = useSessionProfileName();
   const admin = useOwnerOrAdmin() === true;
   const spend = useSpend();
-  const limits = useProviderLimits(admin);
+  const limits = useProviderLimits(admin ? "admin" : null);
   const view = useInboxView();
   const team = useTeamPeople();
   const allBots = useStoreSelector((state) => state.bots);
@@ -243,8 +243,8 @@ export function Growth99Home() {
                 <Card title="AI limits" sub="Connected providers" link="Usage" onLink={toUsage}>
                   {limits.slice(0, 4).map((limit) => {
                     const status = providerStatus(limit);
-                    const line = limit.accounts > 1 && limit.atLimit ? `${limit.atLimit} of ${limit.accounts} accounts at limit`
-                      : limit.low ? `${limit.low.left}% of ${limit.low.label === "5-hour" ? "session" : limit.low.label.toLowerCase()} left` : "Limits not shared";
+                    const left = limit.low ? `${limit.low.left}% of ${limit.low.label === "5-hour" ? "session" : limit.low.label.toLowerCase()} left` : null;
+                    const line = [left, limit.accounts > 1 && limit.atLimit ? status.text : null].filter(Boolean).join(" · ") || "Limits not shared";
                     return (
                       <div key={limit.key} className="g99-home-limit">
                         <div className="g99-home-limit-line">

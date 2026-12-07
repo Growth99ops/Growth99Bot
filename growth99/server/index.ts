@@ -22,6 +22,9 @@ import { createUsageAccess } from "./usage/access.ts";
 import { createScopedInsightsRoutes } from "./usage/insights.ts";
 import { AntigravityLimits, createLimitsRoutes, type LimitsRouteDeps } from "./usage/limits.ts";
 import { runAgyUsage } from "./usage/agy-runner.ts";
+import { fixtureAgyRun, fixtureSnapshot } from "./usage/agy-fixture.ts";
+import { createLimitsSummaryRoutes } from "./usage/limits-summary.ts";
+import { loadPlanUsage, planAccountsFromInstances } from "../../server/plan-usage.ts";
 import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
@@ -113,7 +116,14 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
-  deps.routes.push(createLimitsRoutes({ ...deps.usageLimits, limits: new AntigravityLimits({ run: runAgyUsage }) }));
+  const antigravityLimits = new AntigravityLimits({ run: fixtureAgyRun() ?? runAgyUsage });
+  const usageLimits = { configs: deps.usageLimits.configs, snapshot: fixtureSnapshot(deps.usageLimits.snapshot) };
+  deps.routes.push(createLimitsRoutes({ ...usageLimits, limits: antigravityLimits }));
+  deps.routes.push(createLimitsSummaryRoutes({
+    ...usageLimits,
+    limits: antigravityLimits,
+    planUsage: (configs) => loadPlanUsage({ accounts: planAccountsFromInstances(configs) }),
+  }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));

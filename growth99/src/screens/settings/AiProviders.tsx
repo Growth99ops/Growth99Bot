@@ -13,7 +13,8 @@ import { useStoreSelector } from "@/state/store-select";
 import { poolOn, useAccountPool } from "../../pool/pool-settings";
 import { useLimitReports } from "../team-apps-usage/AccountLimits";
 import { HideUnusedButton } from "./HideUnusedProviders";
-import { claudeTokenSignIn, mergeRows, metersOf, meterName, tightest, toneOf, usageElsewhere, type LeftTone, type PlanProvider } from "../team-apps-usage/limits-left";
+import { claudeTokenSignIn, mergeRows, metersOf, meterName, toneOf, usageElsewhere, type LeftTone, type PlanProvider } from "../team-apps-usage/limits-left";
+import { atLimitText, combineAccounts } from "../../../shared/limits-combined";
 
 const ROWS = '[data-settings-block="providers"] [data-simple-engine]';
 
@@ -30,24 +31,22 @@ export interface ProviderSummary {
 export function providerSummary(accounts: readonly InstanceInfo[], pooled: boolean, limits: ReadonlyMap<string, PlanProvider>): ProviderSummary {
   const first = accounts[0]!;
   const ready = (account: InstanceInfo) => account.snapshot.state === "available" && account.snapshot.authenticated !== false;
-  const exhausted = (account: InstanceInfo) => {
+  const combined = combineAccounts(accounts.map((account) => {
     const row = limits.get(account.instanceId);
-    return row ? metersOf(row).some((meter) => meter.left <= 0) : false;
-  };
-  const atLimit = accounts.filter(exhausted).length;
-  const running = accounts.filter((account) => ready(account) && !exhausted(account)).length;
-  const pill = atLimit > 0 ? { text: `${atLimit} at limit`, tone: "warning" as const }
+    return row?.ok ? metersOf(row) : [];
+  }));
+  const limited = atLimitText(combined);
+  const pill = limited ? { text: limited, tone: "warning" as const }
     : accounts.some(ready) ? { text: first.snapshot.account?.method === "api-key" ? "Ready" : "Healthy", tone: "success" as const }
       : { text: "Needs attention", tone: "warning" as const };
   const account = first.snapshot.account;
   const signIn = account?.method === "api-key" ? "API key" : account?.plan ? `${account.plan} plan, signed in` : first.snapshot.authenticated ? "Signed in" : "Not signed in";
   const line = accounts.length > 1 ? `${signIn}. ${pooled ? `Pool of ${accounts.length} accounts` : `${accounts.length} accounts`}` : signIn;
-  if (accounts.length > 1) {
-    return { pill, line, left: { text: `${running} of ${accounts.length} accounts can run`, percent: Math.round((running / accounts.length) * 100), tone: running === accounts.length ? "ok" : running === 0 ? "danger" : "warning" } };
+  const meter = combined.low;
+  if (meter) {
+    const across = meter.accounts > 1 ? ` across ${meter.accounts} accounts` : "";
+    return { pill, line, left: { text: `${meter.left}% of ${meterName(meter).toLowerCase()} left${across}`, percent: meter.left, tone: toneOf(meter.left) } };
   }
-  const row = limits.get(first.instanceId);
-  const meter = row ? tightest(metersOf(row)) : undefined;
-  if (meter) return { pill, line, left: { text: `${meter.left}% of ${meterName(meter).toLowerCase()} left`, percent: meter.left, tone: toneOf(meter.left) } };
   if (claudeTokenSignIn(first)) return { pill, line: "Signed in with a token from the server's environment", left: { text: "Limits not shared for a token sign-in", percent: null, tone: "ok" } };
   const elsewhere = accounts.some(ready) ? usageElsewhere(first) : null;
   return { pill, line, left: elsewhere ? { text: elsewhere.text, percent: null, tone: "ok" } : null };

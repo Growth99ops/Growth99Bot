@@ -588,8 +588,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // growth99: members add AI accounts and sign in the ones added (never the built-in ones); removing, signing out and changing one stay admins' (growth99/README.md).
   { methods: ["POST"], path: /^\/api\/instances\/(?:(?:claude|chatgpt|antigravity)-accounts|(?:claude|chatgpt|antigravity)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/auth\/(?:start|complete|cancel))$/ },
   { methods: ["GET"], path: /^\/api\/instances\/(?:claude|chatgpt|antigravity)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/auth\/status$/ },
-  // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts)|department-vault|department-bots\/templates)$/ },
+  // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself; everyone reads the combined AI limits (growth99/README.md).
+  { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts|limits-summary)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/connectors(?:\/(?:catalog|connected|suggestions))?$/ },

@@ -1,23 +1,38 @@
-// Growth99 customization: the nav's "AI limits left" card. One row per connected provider with what is left of its
-// tightest limit; hovering or focusing a row shows the provider's windows, its accounts and when the limits reset.
-// Limits are admins' (upstream's /api/plan-usage and Growth99's /api/growth99/usage/limits), as on the Usage page.
+// Growth99 customization: the nav's "AI limits left" card, for everyone signed in. One row per connected provider with
+// what is left across its accounts; hovering or focusing a row shows the provider's windows, how many accounts can run
+// and when the limits reset. Admins read the Usage page's reads (upstream's /api/plan-usage and Growth99's
+// /api/growth99/usage/limits) and also see each account by name; everyone else reads the combined summary
+// (/api/growth99/usage/limits-summary), which names no account.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
 import { useStoreSelector } from "@/state/store-select";
+import type { LimitsSummaryReport } from "../../shared/limits-combined";
 import { useLimitReports } from "../screens/team-apps-usage/AccountLimits";
 import { resetClock, resetIn, toneOf, type Meter } from "../screens/team-apps-usage/limits-left";
+import { useSharedRead } from "../shared-read";
 import { limitTipPlace } from "./floating-tip";
 import { ProviderTile } from "./ProviderTile";
-import { providerLimits, providerStatus, windowName, windowPhrase, type ProviderLimit } from "./provider-limits";
+import { useTick } from "./shell-data";
+import { providerLimits, providerLimitsFromSummary, providerStatus, windowName, windowPhrase, type ProviderLimit } from "./provider-limits";
 
 const ARROW = "M9 6l6 6-6 6";
 const CLOSE_DELAY_MS = 140;
+export const LIMITS_SUMMARY_PATH = "/api/growth99/usage/limits-summary";
+const SUMMARY_FRESH_MS = 60_000;
+const SUMMARY_EVERY_MS = 5 * 60_000;
 
-export function useProviderLimits(admin: boolean): ProviderLimit[] {
-  const reports = useLimitReports(admin);
+/** `admin`: each account's own reads; `member`: the server's combined summary; null reads nothing. */
+export function useProviderLimits(reader: "admin" | "member" | null): ProviderLimit[] {
+  const reports = useLimitReports(reader === "admin");
+  const tick = useTick(SUMMARY_EVERY_MS, reader === "member");
+  const summary = useSharedRead<LimitsSummaryReport>(reader === "member" ? LIMITS_SUMMARY_PATH : null, { version: tick, freshMs: SUMMARY_FRESH_MS, bumpFreshMs: SUMMARY_FRESH_MS }).value;
   const instances = useStoreSelector((state) => state.instances);
-  return useMemo(() => providerLimits(instances, reports.plan.value, reports.antigravity.value), [instances, reports.plan.value, reports.antigravity.value]);
+  return useMemo(() => {
+    if (reader === "admin") return providerLimits(instances, reports.plan.value, reports.antigravity.value);
+    if (reader === "member" && summary) return providerLimitsFromSummary(summary.providers, instances);
+    return [];
+  }, [reader, instances, reports.plan.value, reports.antigravity.value, summary]);
 }
 
 function Bar({ left, wide = false }: { left: number; wide?: boolean }) {
@@ -33,7 +48,8 @@ function resetLine(low: Meter | undefined): string | null {
   const clock = resetClock(low.resetsAt);
   if (!clock) return null;
   const relative = resetIn(low.resetsAt);
-  return /\d:\d\d/.test(clock) && relative ? `Resets at ${clock}, ${relative.replace(/^resets /, "")}` : `Resets ${clock}`;
+  if (!relative) return `Resets ${clock}`;
+  return `Resets ${/^\d{1,2}:\d\d/.test(clock) ? "at " : ""}${clock}, ${relative.replace(/^resets /, "")}`;
 }
 
 function LimitTipBody({ limit }: { limit: ProviderLimit }) {
@@ -43,14 +59,14 @@ function LimitTipBody({ limit }: { limit: ProviderLimit }) {
   return (
     <>
       <span className="g99-limit-tip-head">
-        <ProviderTile instance={limit.instance} size={34} />
+        <ProviderTile instance={limit.instance} driverKind={limit.driverKind} size={34} />
         <span className="g99-limit-tip-name">{limit.long}</span>
         <span className="g99-pill" data-tone={status.tone === "ok" ? undefined : status.tone}>{status.text}</span>
       </span>
       {limit.low ? (
         <span className="g99-limit-tip-big">
           <span className="g99-num" data-tone={limit.tone}>{`${limit.low.left}%`}</span>
-          <span>{windowPhrase(limit.low)}</span>
+          <span>{`${windowPhrase(limit.low)}${limit.low.accounts > 1 ? ` across ${limit.low.accounts} accounts` : ""}`}</span>
         </span>
       ) : (
         <span className="g99-limit-tip-note">{limit.elsewhere?.text ?? "This provider does not share its plan limits."}</span>
@@ -71,6 +87,12 @@ function LimitTipBody({ limit }: { limit: ProviderLimit }) {
           <Bar left={Math.round((canRun / limit.accounts) * 100)} wide />
         </span>
       )}
+      {limit.each?.map((account, index) => (
+        <span key={`${index}:${account.name}`} className="g99-limit-tip-meter">
+          <span className="g99-limit-tip-meter-line"><span dir="auto">{account.name}</span><span className="g99-num">{account.low ? `${account.low.left}% left` : "–"}</span></span>
+          {account.low && <Bar left={account.low.left} wide />}
+        </span>
+      ))}
       {(reset || limit.elsewhere) && (
         <span className="g99-limit-tip-foot">
           {reset ?? <a href={limit.elsewhere!.url} target="_blank" rel="noreferrer">{limit.elsewhere!.link}</a>}
@@ -141,8 +163,9 @@ function useLimitTip() {
   return { open, show, close, hover: useMemo<Hover>(() => ({ keep, leave }), [keep, leave]) };
 }
 
-export function NavLimits({ onOpen }: { onOpen(): void }) {
-  const limits = useProviderLimits(true);
+/** `onOpen` (the Usage page) only for people who can read it; the rows still show their details to everyone. */
+export function NavLimits({ admin, onOpen }: { admin: boolean; onOpen?: () => void }) {
+  const limits = useProviderLimits(admin ? "admin" : "member");
   const tip = useLimitTip();
   const id = useId();
   if (!limits.length) return null;
@@ -150,21 +173,23 @@ export function NavLimits({ onOpen }: { onOpen(): void }) {
   const openLimit = tip.open && shown.find((limit) => limit.key === tip.open!.key);
   return (
     <div className="g99-nav-limits">
-      <button type="button" className="g99-nav-card-head" onClick={onOpen}>
-        <span>AI limits left</span>
-        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ARROW} /></svg>
-      </button>
+      {onOpen ? (
+        <button type="button" className="g99-nav-card-head" onClick={onOpen}>
+          <span>AI limits left</span>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ARROW} /></svg>
+        </button>
+      ) : <div className="g99-nav-card-head"><span>AI limits left</span></div>}
       {shown.map((limit) => (
         <div key={limit.key} className="g99-nav-limit" data-open={tip.open?.key === limit.key ? "" : undefined}
           onPointerEnter={(event) => tip.show(limit.key, event.currentTarget)} onPointerLeave={tip.hover.leave}>
           <button type="button" className="g99-nav-limit-row" onClick={onOpen}
-            aria-label={limit.low ? `${limit.long}, ${limit.low.left}% left` : `${limit.long}, limits not shared`}
+            aria-label={limit.low ? `${limit.long}, ${limit.low.left}% left${limit.low.accounts > 1 ? ` across ${limit.low.accounts} accounts` : ""}` : `${limit.long}, limits not shared`}
             aria-describedby={tip.open?.key === limit.key ? id : undefined}
             onFocus={(event) => tip.show(limit.key, event.currentTarget.parentElement!)}
             onBlur={(event) => {
               if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest(".g99-limit-tip"))) tip.hover.leave();
             }}>
-            <ProviderTile instance={limit.instance} />
+            <ProviderTile instance={limit.instance} driverKind={limit.driverKind} />
             <span className="g99-nav-limit-name">{limit.short}</span>
             {limit.low ? <Bar left={limit.low.left} /> : <span className="g99-meter" aria-hidden="true" />}
             <span className="g99-nav-limit-left g99-num" data-tone={limit.tone}>{limit.low ? `${limit.low.left}%` : "–"}</span>

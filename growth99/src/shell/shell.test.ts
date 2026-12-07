@@ -7,7 +7,7 @@ import { NAV_COLLAPSED_KEY, readNavCollapsed, writeNavCollapsed } from "./nav-co
 import { filterByKind, needsYou, popoverPlace } from "./NotificationsPopover";
 import { pageWithoutBotList } from "./full-page";
 import { sparkPaths } from "./NavSpendCard";
-import { providerLimits, providerStatus, windowName, windowPhrase } from "./provider-limits";
+import { providerLimits, providerLimitsFromSummary, providerStatus, windowName, windowPhrase } from "./provider-limits";
 import { spendOf } from "./shell-data";
 
 const instance = (instanceId: string, driverKind: string): InstanceInfo =>
@@ -17,16 +17,33 @@ const window = (remainingPercent: number) => ({ available: true, remainingPercen
 const row = (id: string, over: Partial<PlanProvider>): PlanProvider => ({ id, name: id, driver: "claude", plan: null, ok: true, error: null, fiveHour: closed, weekly: closed, extra: [], ...over });
 
 describe("the nav's AI limits", () => {
-  it("shows each provider's tightest window, the provider with the least left first", () => {
+  it("shows each provider's tightest window across its accounts, the provider with the least left first", () => {
     const limits = providerLimits(
-      [instance("c", "claudeAgent"), instance("a1", "antigravityAgent"), instance("a2", "antigravityAgent")],
-      { fetchedAt: "", providers: [row("c", { fiveHour: window(62), weekly: window(71) })] },
-      { fetchedAt: "", providers: [row("a1", { driver: "antigravity", weekly: window(3) }), row("a2", { driver: "antigravity", weekly: window(80) })] },
+      [instance("c", "claudeAgent"), { ...instance("a1", "antigravityAgent"), displayName: "Work Google" }, instance("a2", "antigravityAgent")],
+      { fetchedAt: "", providers: [row("c", { fiveHour: window(12), weekly: window(71) })] },
+      { fetchedAt: "", providers: [row("a1", { driver: "antigravity", weekly: window(3) }), row("a2", { driver: "antigravity", weekly: window(80), email: "b@example.com" })] },
     );
-    expect(limits.map((limit) => [limit.short, limit.low?.left, limit.accounts, limit.atLimit])).toEqual([["Gemini", 3, 2, 1], ["Claude", 62, 1, 0]]);
-    expect(limits[1]!.more.map((meter) => meter.left)).toEqual([71]);
-    expect(providerStatus(limits[0]!)).toEqual({ text: "1 at limit", tone: "warning" });
-    expect(providerStatus(limits[1]!)).toEqual({ text: "Healthy", tone: "ok" });
+    expect(limits.map((limit) => [limit.short, limit.low?.left, limit.accounts, limit.atLimit])).toEqual([["Claude", 12, 1, 0], ["Gemini", 42, 2, 1]]);
+    expect(limits[0]!.more.map((meter) => meter.left)).toEqual([71]);
+    expect(limits[0]!.each).toBeUndefined();
+    expect(limits[1]!.each).toEqual([{ name: "Work Google", low: expect.objectContaining({ left: 3 }) }, { name: "b@example.com", low: expect.objectContaining({ left: 80 }) }]);
+    expect(providerStatus(limits[0]!)).toEqual({ text: "Getting low", tone: "warning" });
+    expect(providerStatus(limits[1]!)).toEqual({ text: "1 of 2 at limit", tone: "warning" });
+  });
+
+  it("draws a member's lines from the server's summary, with no account names", () => {
+    const limits = providerLimitsFromSummary([
+      { driverKind: "antigravityAgent", accounts: 4, reporting: 4, atLimit: 1, windows: [
+        { section: "Gemini", label: "5-hour", left: 90, resetsAt: null, accounts: 4, atLimit: 0 },
+        { section: "Gemini", label: "Weekly", left: 75, resetsAt: null, accounts: 4, atLimit: 1 },
+      ] },
+    ], [instance("a1", "antigravityAgent")]);
+    expect(limits).toHaveLength(1);
+    expect(limits[0]).toMatchObject({ short: "Gemini", accounts: 4, atLimit: 1, low: { label: "Weekly", left: 75 } });
+    expect(limits[0]!.instance?.instanceId).toBe("a1");
+    expect(limits[0]!.more.map((window) => window.label)).toEqual(["5-hour"]);
+    expect(limits[0]!.each).toBeUndefined();
+    expect(providerStatus(limits[0]!)).toEqual({ text: "1 of 4 at limit", tone: "warning" });
   });
 
   it("never invents numbers for a provider that shares none", () => {
