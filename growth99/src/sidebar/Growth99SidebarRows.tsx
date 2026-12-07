@@ -1,6 +1,6 @@
-// Growth99 customization: what the design adds to each bot row (when it last spoke or "Pinned", a dot for unread
-// messages, and a status dot on the face: teal while the bot works, amber while it needs you) and the "Show all N bots"
-// link under the list. Upstream's rows stay as they are; these pieces are portalled into them, so every upstream row action keeps
+// Growth99 customization: what the design adds to each bot row (when it last spoke or "Pinned", the unread count, and a
+// ring around the face: spinning while the bot works, amber while it needs you) and the "Show all N bots" link under
+// the list. Upstream's rows stay as they are; these pieces are portalled into them, so every upstream row action keeps
 // working.
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +9,6 @@ import { botShowsUnread } from "@/lib/bot-unread";
 import { sidebarBotStatus } from "@/components/SidebarBotActivity";
 import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
-import { StatusDot } from "../chat/StatusDot";
 
 const MINUTE = 60_000;
 
@@ -52,13 +51,15 @@ const RowMeta = memo(function RowMeta({ pinned, at, alert, now }: { pinned: bool
   if (!label && !alert) return null;
   return (
     <span className="g99-row-meta" data-g99-row-meta="">
-      {alert ? <span className="g99-row-unread" role="img" aria-label={`${alert.count} new`} /> : <span className="g99-row-time">{label}</span>}
+      <span className="g99-row-time">{label}</span>
+      {alert && <span className="g99-badge" data-tone="filled" aria-label={`${alert.count} unread`}>{alert.count > 99 ? "99+" : alert.count}</span>}
     </span>
   );
 });
 
-const RowStatus = memo(function RowStatus({ ring }: { ring: RowRing }) {
-  return ring ? <StatusDot tone={ring} /> : null;
+const RowRingMark = memo(function RowRingMark({ ring }: { ring: RowRing }) {
+  if (!ring) return null;
+  return <span className="g99-ring" data-tone={ring} role="img" aria-label={ring === "working" ? "Working" : "Needs you"} />;
 });
 
 const RowPreview = memo(function RowPreview({ text }: { text: string }) {
@@ -184,7 +185,7 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
       {[...rows].map(([id, { row }]) => {
         const bot = facts.get(id);
         const face = row.children[0];
-        return bot?.ring && face ? createPortal(<RowStatus ring={bot.ring} />, face, `g99-status-${id}`) : null;
+        return bot?.ring && face ? createPortal(<RowRingMark ring={bot.ring} />, face, `g99-ring-${id}`) : null;
       })}
       {[...rows].map(([id, { bare }]) => {
         const bot = facts.get(id);
