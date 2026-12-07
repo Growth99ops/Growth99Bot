@@ -9,7 +9,7 @@ import { createPortal } from "react-dom";
 import { useStoreSelector } from "@/state/store-select";
 import type { LimitsSummaryReport } from "../../shared/limits-combined";
 import { useLimitReports } from "../screens/team-apps-usage/AccountLimits";
-import { resetClock, resetIn, toneOf, type Meter } from "../screens/team-apps-usage/limits-left";
+import { resetClock, resetIn, toneOf, windowsLine, type Meter } from "../screens/team-apps-usage/limits-left";
 import { useSharedRead } from "../shared-read";
 import { limitTipPlace } from "./floating-tip";
 import { ProviderTile } from "./ProviderTile";
@@ -89,8 +89,9 @@ function LimitTipBody({ limit }: { limit: ProviderLimit }) {
       )}
       {limit.each?.map((account, index) => (
         <span key={`${index}:${account.name}`} className="g99-limit-tip-meter">
-          <span className="g99-limit-tip-meter-line"><span dir="auto">{account.name}</span><span className="g99-num">{account.low ? `${account.low.left}% left` : "–"}</span></span>
+          <span className="g99-limit-tip-meter-line"><span dir="auto" title={account.name}>{account.name}</span><span className="g99-num">{account.low ? `${account.low.left}% left` : "–"}</span></span>
           {account.low && <Bar left={account.low.left} wide />}
+          {account.meters.length > 1 && <span className="g99-limit-tip-reset g99-num">{windowsLine(account.meters)}</span>}
         </span>
       ))}
       {(reset || limit.elsewhere) && (

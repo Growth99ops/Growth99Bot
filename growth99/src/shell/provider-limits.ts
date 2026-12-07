@@ -31,8 +31,8 @@ export interface ProviderLimit {
   accounts: number;
   /** Accounts at a limit (5% or less left). */
   atLimit: number;
-  /** Admins only: each account by name with its tightest window. */
-  each?: Array<{ name: string; low: Meter | undefined }>;
+  /** Admins only: each account by name with its tightest window and all its windows. */
+  each?: Array<{ name: string; low: Meter | undefined; meters: Meter[] }>;
   elsewhere: UsageElsewhere | null;
 }
 
@@ -62,7 +62,7 @@ export function providerLimits(instances: readonly InstanceInfo[], ...reports: A
       more: combined.windows.filter((window) => window !== combined.low),
       accounts: combined.accounts,
       atLimit: combined.atLimit,
-      ...(group.accounts.length > 1 ? { each: group.accounts.map((instance, index) => ({ name: accountName(instance, rows.get(instance.instanceId), index), low: tightest(each[index]!) })) } : {}),
+      ...(group.accounts.length > 1 ? { each: group.accounts.map((instance, index) => ({ name: accountName(instance, rows.get(instance.instanceId), index), low: tightest(each[index]!), meters: each[index]! })) } : {}),
       elsewhere: combined.low ? null : group.accounts.map(usageElsewhere).find(Boolean) ?? null,
     };
   }));

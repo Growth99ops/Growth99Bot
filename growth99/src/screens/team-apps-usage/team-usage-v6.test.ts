@@ -3,7 +3,7 @@ import type { InstanceInfo } from "@/state/store";
 import type { InsightBucket, InsightEntry, UsageInsights } from "../../../../shared/usage-insights";
 import { connectorStops, departmentStatus } from "./Growth99TeamMap";
 import { byLeastLeft, pillOf, resetLine, summarize } from "./LimitCards";
-import type { Meter } from "./limits-left";
+import { windowsLine, type Meter } from "./limits-left";
 import { ringDash } from "./RingGauge";
 import { startedText } from "./TeamBotCard";
 import { averagePer, axisLabels, busiest, changeText, compareText, leaders, speedText, stepOf } from "./usage-spend";
@@ -76,11 +76,22 @@ describe("Usage limit cards", () => {
   });
 
   it("puts the provider with the least left first and those without limits last", () => {
-    const make = (key: string, left: number | null) => ({ group: { key, driverKind: key, label: key, accounts: [] }, low: left === null ? undefined : { ...meter(left), accounts: 1, atLimit: 0 }, accounts: [], atLimit: 0 });
+    const make = (key: string, left: number | null) => ({ group: { key, driverKind: key, label: key, accounts: [] }, low: left === null ? undefined : { ...meter(left), accounts: 1, atLimit: 0 }, windows: [], accounts: [], atLimit: 0 });
     expect(byLeastLeft([make("none", null), make("high", 90), make("low", 12)]).map((card) => card.group.key)).toEqual(["low", "high", "none"]);
     expect(pillOf(make("high", 90))).toEqual({ tone: "ok", text: "Healthy" });
     expect(pillOf(make("low", 12))).toEqual({ tone: "warning", text: "Running low" });
     expect(pillOf(make("none", null)).tone).toBe("idle");
+  });
+
+  it("keeps every window of a pool and of each account, not only the tightest", () => {
+    const card = summarize({ key: "antigravityAgent", driverKind: "antigravityAgent", label: "Antigravity (Google)", accounts: [account("a"), account("b")] },
+      (instance) => instance.instanceId === "a"
+        ? [{ section: "Gemini", label: "5-hour", left: 90, resetsAt: null }, { section: "Gemini", label: "Weekly", left: 40, resetsAt: null }]
+        : [{ section: "Gemini", label: "5-hour", left: 70, resetsAt: null }, { section: "Gemini", label: "Weekly", left: 100, resetsAt: null }]);
+    expect(card.windows.map((window) => `${window.label} ${window.left}`)).toEqual(["5-hour 80", "Weekly 70"]);
+    expect(card.accounts[0]!.meters).toHaveLength(2);
+    expect(windowsLine(card.accounts[0]!.meters)).toBe("5-hour 90% · Weekly 40%");
+    expect(windowsLine([{ section: "Gemini", label: "Weekly", left: 5, resetsAt: null }, { section: null, label: "5-hour", left: 50, resetsAt: null }])).toBe("Gemini · Weekly 5% · 5-hour 50%");
   });
 
   it("says when the tightest limit resets", () => {

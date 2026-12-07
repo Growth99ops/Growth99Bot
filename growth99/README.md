@@ -173,7 +173,8 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     connected provider with what is left across its accounts (see "Limits left": a pool's windows are averaged, the
     tightest is the row) and, on hover or focus, its details beside the nav: every window across the accounts with what
     is left and when it resets, how many of its accounts can run, and for admins each account by its Settings name with
-    what is left of its tightest window (Escape closes them). The card's title opens Usage for admins and department
+    what is left of its tightest window and, when it has more than one, every window ("5-hour 92% · Weekly 75%"). A long
+    account name is cut with "…" (the full name on hover), so the numbers stay inside the box (Escape closes them). The card's title opens Usage for admins and department
     admins; members' rows show their details only. They are
     drawn in the page's `<body>` at a fixed place (`growth99/src/shell/floating-tip.ts`), because the nav scrolls and
     a scrolling box clips whatever sticks out of it; the account row (name, role) with upstream's account menu, and
@@ -195,9 +196,10 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     `<body>` under the bell, so it opens over Home, Inbox, Usage and every other page;
   - the command palette gets an Automations group (matching routines), Actions (New bot, Check AI limits for admins,
     Inbox, Automations), a result count and key hints (`growth99/src/shell/PaletteExtras.tsx`);
-  - the bot list: "Bots" with the count, a + (upstream's menu), and All / Needs you / **Working** / Unread (Unread kept
-    as a fourth filter); rows with a spinning ring while a bot works and an amber ring while it needs you, the time and
-    a filled unread badge; search moved to the top bar. Only the chat shows it: Team and Apps are pages of their own
+  - the bot list (288px): "Bots", **Find a bot** (upstream's command palette) and a + (upstream's menu), then All /
+    Needs you / **Working** / Unread as pills (Unread kept as a fourth filter); rows with a 30px face, a status dot on it
+    (teal while the bot works, amber while it needs you), the time or a teal dot for unread messages, and the chosen or
+    hovered row on the raised colour. Department headers are quiet; their ⋯ and Share show on hover or focus. Only the chat shows it: Team and Apps are pages of their own
     without it (`growth99/src/shell/full-page.ts`), as Automations, Home, Inbox and Usage already were.
 - **Opening the app** lands on Home on desktop, fresh or returning. An address with a query or hash (a chat link,
   `?desktop-settings=…`, a connect or pairing request) opens what it asks for instead, and phones keep upstream's bot
@@ -322,18 +324,19 @@ The chat, the bot's screen, the model menu, the bot's profile, a new chat and de
 V6NewChat, V6DeleteBot), dark and light, from tablet width up. Phones and upstream's other skins keep upstream's screens.
 Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-accent-tint`, `--g99-warning-tint`,
 `--g99-font-display`, `--g99-shadow-*`), each with a fallback so the screens read right before the theme sets them.
-- **Chat card**: one rounded card. Its header has the bot on its identity plate (a spinning ring while it works), its
-  name and what it is doing, **where it works** (opens the bot's screen on Screen), **Show the bot's screen**, **Start a
-  call** (the composer's own call button) and **Profile**. Thread tabs and the chat's own controls (new thread, pins,
-  share, live call) sit in the row under it; without thread tabs, those controls end the header row.
-- **Conversation**: a date line between hairlines, your messages in the accent bubble with the time under them, each bot
-  message as plain text beside its face under its name and time, the bot's steps and work summary as chips under its
-  face, and cards that wait for you on the warning tint.
-- **Composer**: the field on its own line, then attach, the **model chip** and **Skills** (types the "/" that opens
-  upstream's skills and commands), then the context, voice and send buttons. This is upstream's Advanced composer, used
+- **Chat card**: one rounded card. Its 60px header has the bot on its identity plate with the status dot, its name and
+  what it is doing, the **thread menu** (the open thread's name; the bot's threads with Working on a busy one, and New
+  thread at its foot, `growth99/src/chat/ThreadSwitcher.tsx`), then icons with tooltips: **Show the bot's screen**,
+  **Call** (the composer's own call button), **Open profile** and **More** (upstream's bot menu). The menu replaces
+  upstream's thread tabs on these skins; the chat's own controls (pins, share, live call) end the header row.
+- **Conversation**: centred at 760px, a plain date line, your messages in a raised grey bubble, each bot message under its
+  24px face and name with its actions and time under the text, the bot's steps and work summary as quiet lines, and cards
+  that wait for you with an amber dot.
+- **Composer**: the field on its own line, then attach and the **model chip**, then the context, voice and send buttons
+  ("/" in the field still opens upstream's skills and commands). This is upstream's Advanced composer, used
   in Simple mode too on these skins (`growth99/src/chat/v6-layout.ts`), so the model chip is in the composer in every
   mode and the header no longer shows it (viewers, who have no composer, keep it in the header). With the bot's screen
-  open the header turns compact (screen and profile as icons) and the composer drops its chips.
+  open the header drops Call.
 - **Bot's screen**: a 400px card beside the chat with the bot's face and "<name>'s screen" over underlined tabs: Screen,
   **Routines** (now in Simple mode too, `growth99/src/chat/panel-tabs.ts`), Browser, Data, and Files or Phone where
   upstream shows them. Where the bot works is a list of radio rows.
@@ -719,7 +722,9 @@ the provider's mark (the app's own provider icons), its plan or "Pool of N accou
 "1 of 4 at limit" while some of its accounts are at their limit; red only when every account is, or when the combined
 number is 5% or less), a ring with what is **left** across its accounts, a bar per account named as in Settings → AI
 (or per limit window for a single account), when that window resets ("Resets at 5:30 AM, in 9h 20m") and the bots that
-use it.
+use it. A pool also lists every combined window beside its ring ("Gemini · 5-hour 96% left, resets Tue 12:43 AM",
+"Gemini · Weekly 72% left, resets Sun 5:43 PM"), and each account's bar has a line with all of its windows ("5-hour 99% ·
+Weekly 93%"), so the 5-hour and weekly limits both show, not only the tightest.
 
 A provider with several accounts is summed up per window (`growth99/shared/limits-combined.ts`, one helper for the
 Usage page, the nav, Home and Settings → AI, and the server's members' summary): what each account has left of that

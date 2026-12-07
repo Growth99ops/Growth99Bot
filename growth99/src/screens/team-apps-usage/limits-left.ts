@@ -64,6 +64,12 @@ export function limitsLabel(name: string, meters: readonly Meter[]): string {
   return meters.length ? `${name} usage: ${meters.map((meter) => `${meterName(meter)} ${meter.left}% left`).join(", ")}` : `${name} usage: limits not shown`;
 }
 
+/** "5-hour 92% · Weekly 75%": every window of one account, without the model group when they all share it. */
+export function windowsLine(meters: readonly Meter[]): string {
+  const oneSection = meters.every((meter) => meter.section === meters[0]?.section);
+  return meters.map((meter) => `${oneSection ? meter.label : meterName(meter)} ${meter.left}%`).join(" · ");
+}
+
 export const tightest = <T extends Meter>(meters: readonly T[]): T | undefined => tightestWindow(meters);
 
 /** Accounts whose tightest window has the least left come first; accounts with no limits shown go last. */

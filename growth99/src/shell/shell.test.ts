@@ -26,7 +26,10 @@ describe("the nav's AI limits", () => {
     expect(limits.map((limit) => [limit.short, limit.low?.left, limit.accounts, limit.atLimit])).toEqual([["Claude", 12, 1, 0], ["Gemini", 42, 2, 1]]);
     expect(limits[0]!.more.map((meter) => meter.left)).toEqual([71]);
     expect(limits[0]!.each).toBeUndefined();
-    expect(limits[1]!.each).toEqual([{ name: "Work Google", low: expect.objectContaining({ left: 3 }) }, { name: "b@example.com", low: expect.objectContaining({ left: 80 }) }]);
+    expect(limits[1]!.each).toEqual([
+      { name: "Work Google", low: expect.objectContaining({ left: 3 }), meters: [expect.objectContaining({ left: 3 })] },
+      { name: "b@example.com", low: expect.objectContaining({ left: 80 }), meters: [expect.objectContaining({ left: 80 })] },
+    ]);
     expect(providerStatus(limits[0]!)).toEqual({ text: "Getting low", tone: "warning" });
     expect(providerStatus(limits[1]!)).toEqual({ text: "1 of 2 at limit", tone: "warning" });
   });
