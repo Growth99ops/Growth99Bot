@@ -1,6 +1,6 @@
 // Email sign-in codes sent through the server's own mail server (OMB_SIGNIN_SMTP_URL) instead of the OpenMausBot account
 // service. A code is 8 digits, works once for ten minutes and for five tries, and only its hash is kept, in memory.
-import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto"; import { growth99SignInMail } from "../growth99/server/people/sign-in-mail.ts"; // growth99: product name in the email
 
 export const SIGNIN_CODE_TTL_MS = 10 * 60_000;
 export const SIGNIN_CODE_RESEND_MS = 30_000;
@@ -77,11 +77,11 @@ export function createSignInMail(options: { url: string; from?: string; now?: ()
       const entry = { hash: digest(code), sentAt: now(), tries: 0 };
       pending.set(email, entry);
       try {
-        await (await transport).sendMail({
+        await (await transport).sendMail(growth99SignInMail({ // growth99: product name in the email
           from: sender, to: email, subject: target ? `Your MausBot sign-in code for ${target}` : "Your MausBot sign-in code",
           text: `Your code to sign in to ${target ?? "MausBot"} is\n\n    ${code.slice(0, 4)} ${code.slice(4)}\n\nIt works once, for the next ten minutes.\n`
             + "If you did not ask to sign in, ignore this email: nobody gets in without the code.\n",
-        });
+        }));
       } catch (error) {
         if (pending.get(email) === entry) pending.delete(email);
         throw error;

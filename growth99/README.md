@@ -367,6 +367,12 @@ for it); the profile's numbers have no sparklines; "step N of about M" is not sh
   translated string (rewritten in `t()`, so upstream's locale files stay untouched) and server-written text. Links and
   identifiers keep upstream's name, and so do the license and attribution files. A bot's own name is the bot's data:
   rename the default bot in its settings if it is still called MausBot.
+- **Sign-in code emails.** Without a mail server of its own, the server asks upstream's account service
+  (`accounts.openmausbot.com`) to send each code, which mails it from `noreply@openmausbot.com` with upstream's words; that
+  cannot be changed from here. To send codes from your own address, set `OMB_SIGNIN_SMTP_URL` and `OMB_SIGNIN_SMTP_FROM`
+  (for example `Growth99 Bot <signin@growth99.com>`) in the server's `.env` and restart it (`deploy/.env.example`,
+  "signing in" in `docs/self-hosting.md`). Those emails say "Your Growth99 Bot sign-in code"
+  (`growth99/server/people/sign-in-mail.ts`).
 - Upstream keeps one profile on a self-hosted server, the owner's, and sent it to everyone, so every signed-in person
   saw the owner's name. Each person now gets their own name (Settings → Your name on this server, else one made from
   their address) and address; the owner keeps the full profile. For them, the Name field in Settings → You and your
