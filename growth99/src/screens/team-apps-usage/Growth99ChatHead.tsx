@@ -1,18 +1,33 @@
-// Growth99 customization: the top of the chat card in the design (Version 6): the bot on its plate with a dot while it
-// works or needs you, its name and what it is doing, the thread menu, then its screen, a call, its profile and upstream's
-// bot menu (More). Upstream's thread tabs are hidden on these skins; the chat's other controls follow on the same row.
+// Growth99 customization: the top of the chat card in the design (Version 6): the bot on its plate with the working
+// ring, its name and what it is doing, where it works, its screen, a call and its profile. While the bot's screen is
+// open the header is compact: the screen and profile as icons. Upstream's header band under it keeps the thread tabs
+// and the chat's other controls.
 import { useEffect, useRef, type MouseEvent } from "react";
-import { Monitor, MoreHorizontal, Phone, UserRound } from "lucide-react";
+import { ChevronDown, Monitor, Phone, Sparkle, UserRound } from "lucide-react";
 
-import { rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
+import { useDesktopCapabilities } from "@/components/DesktopCapabilities";
+import { openComputerPanelOn, rememberComputerPanelOpen } from "@/lib/computer-panel-focus";
+import { worksOnSimpleLabel } from "@/lib/place-view";
 import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { BotPlate } from "../../chat/BotPlate";
-import { StatusDot } from "../../chat/StatusDot";
-import { ThreadSwitcher } from "../../chat/ThreadSwitcher";
-import { openBotMenu, SAFE_ID, statusOf } from "./bot-status";
+import { SAFE_ID, statusOf } from "./bot-status";
 import { Growth99ProfileHost } from "./Growth99ProfileHost";
 import { robotColor, robotImage } from "./Growth99Robot";
+
+/** What the header says under the name: what the bot is doing, else its status and what it is for. */
+/** Opens the bot's screen on its Screen view, where the bot's place is chosen. Upstream's panel picks its own view as
+ * it starts (the last one shown, or Browser once its place resolves), so for its first second Screen is chosen again. */
+function openScreenTab(open: () => void) {
+  open();
+  const until = Date.now() + 1200;
+  const pick = () => {
+    const tab = document.querySelector<HTMLButtonElement>('aside[data-computer-panel] [data-testid="computer-tabs"] [role="tab"]');
+    if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    if (Date.now() < until) window.setTimeout(pick, 100);
+  };
+  window.setTimeout(pick, 0);
+}
 
 export function chatHeadLine(bot: Bot, compact: boolean): string {
   const status = statusOf(bot);
@@ -28,6 +43,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
   const dispatch = useStoreDispatch();
   const panelOpen = useStoreSelector((state) => state.settingsOpen);
   const screenOpen = useStoreSelector((state) => state.computerOpen);
+  const platform = useDesktopCapabilities().capabilities?.host?.platform ?? "other";
   const status = statusOf(bot);
   const toggleProfile = () => dispatch({ type: "toggleSettings", open: !panelOpen });
   const face = SAFE_ID.test(bot.id) && !bot.avatarUrl ? robotImage(bot) : null;
@@ -56,6 +72,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
     if (!screenOpen) rememberComputerPanelOpen({ botId: bot.id, opener: event.currentTarget, tabs: event.detail === 0 });
     dispatch({ type: "toggleComputer" });
   };
+  const where = worksOnSimpleLabel(bot.computer, platform);
   const screenLabel = screenOpen ? "Hide the bot’s screen" : "Show the bot’s screen";
   const startCall = () => root.current?.closest("main")?.querySelector<HTMLButtonElement>('[data-look="composer"] [data-call-button="composer"]')?.click();
 
@@ -63,29 +80,33 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
     <div ref={root} className="g99-chathead" data-g99-chathead={bot.id} data-compact={screenOpen || undefined}>
       <Growth99ProfileHost bot={bot} />
       <button type="button" className="g99-chathead-avatar" aria-label={`Open ${bot.name}'s profile`} onClick={toggleProfile}>
-        <BotPlate bot={bot} size={32} face={23} />
-        {(status.tone === "working" || status.tone === "needs-you") && <StatusDot tone={status.tone} />}
+        <BotPlate bot={bot} size={38} face={27} ring working={status.tone === "working"} />
       </button>
       <div className="g99-chathead-text">
         <h2 className="g99-chathead-name" dir="auto">{bot.name}</h2>
-        <p className="g99-chathead-status" data-tone={status.tone}>{chatHeadLine(bot, true)}</p>
+        <p className="g99-chathead-status" data-tone={status.tone}>{chatHeadLine(bot, screenOpen)}</p>
       </div>
-      <ThreadSwitcher bot={bot} />
-      <span className="g99-chathead-gap" />
-      <button type="button" className="g99-chathead-icon g99-tip" data-g99-screen="" data-tip={screenLabel} aria-pressed={screenOpen} aria-label={screenLabel} onClick={toggleScreen}>
+      {!screenOpen && (
+        <button type="button" className="g99-chathead-where" title={`Where ${bot.name} works`}
+          onClick={(event) => openScreenTab(() => openComputerPanelOn(dispatch, bot.id, "computer", event.currentTarget, event.detail === 0))}>
+          <Sparkle size={15} aria-hidden="true" />{where}<ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
+      <button type="button" className="g99-chathead-icon" data-g99-screen="" aria-pressed={screenOpen} aria-label={screenLabel} title={screenLabel} onClick={toggleScreen}>
         <Monitor size={19} aria-hidden="true" />
       </button>
       {!screenOpen && (
-        <button type="button" className="g99-chathead-icon g99-tip" data-g99-call="" data-tip={`Call ${bot.name}`} aria-label={`Call ${bot.name}`} onClick={startCall}>
+        <button type="button" className="g99-chathead-icon" data-g99-call="" aria-label={`Start a call with ${bot.name}`} title={`Start a call with ${bot.name}`} onClick={startCall}>
           <Phone size={19} aria-hidden="true" />
         </button>
       )}
-      <button type="button" className="g99-chathead-icon g99-tip" data-tip="Open profile" aria-label={`Open ${bot.name}’s profile`} aria-expanded={panelOpen} onClick={toggleProfile}>
-        <UserRound size={19} aria-hidden="true" />
-      </button>
-      <button type="button" className="g99-chathead-icon g99-tip" data-tip="More" aria-label={`More for ${bot.name}`} aria-haspopup="menu" onClick={(event) => openBotMenu(bot.id, event)}>
-        <MoreHorizontal size={19} aria-hidden="true" />
-      </button>
+      {screenOpen ? (
+        <button type="button" className="g99-chathead-icon" aria-label={`Open ${bot.name}’s profile`} title={`Open ${bot.name}’s profile`} aria-expanded={panelOpen} onClick={toggleProfile}>
+          <UserRound size={19} aria-hidden="true" />
+        </button>
+      ) : (
+        <button type="button" className="g99-chathead-profile" aria-expanded={panelOpen} onClick={toggleProfile}>Profile</button>
+      )}
     </div>
   );
 }
