@@ -17,7 +17,7 @@ import { AntigravityFreeSpace } from "./AntigravityFreeSpace";
 import { AntigravityOwnCli } from "./AntigravityOwnCli";
 import { MENU_SHEET } from "./menu-recipe";
 import { PoolAccountsSwitch } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
-import { accountRoute, botsBlockingRemoval, hideWords, hidesAccount } from "../../growth99/src/pool/account-removal"; // growth99: removing or hiding an account
+import { accountRoute, botsBlockingRemoval, hideWords, hidesAccount } from "../../growth99/src/pool/account-removal"; import { signInInstance } from "../../growth99/src/member-sign-in"; // growth99: removing or hiding an account; a member's Antigravity sign-in
 
 /** Providers whose accounts are listed together on one card, each signed in on its own. */
 export type AccountGroup = "claude" | "chatgpt" | "antigravity";
@@ -279,7 +279,7 @@ function AccountRow({ group, instance, several, signingIn, onSignIn, onSignInDon
           {group === "claude"
             ? <ClaudeSignIn instance={instance} onDone={onSignInDone} />
             : group === "antigravity"
-            ? <div data-account-sign-in={instance.instanceId}><AntigravitySignIn instance={instance} onDone={onSignInDone} /></div>
+            ? <div data-account-sign-in={instance.instanceId}><AntigravitySignIn instance={signInInstance(instance) /* growth99: a member's Antigravity sign-in */} onDone={onSignInDone} /></div>
             : <>
               {several && instance.authentication?.method === "device-code" && <p className="mt-2 text-[12px] leading-relaxed text-ink-secondary">{t("accounts.chatgptDeviceHint")}</p>}
               <DeviceSignIn instanceId={instance.instanceId} provider="codex" browserPkce={instance.authentication?.method === "browser-pkce"} autoStart onDone={onSignInDone} />

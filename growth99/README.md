@@ -516,7 +516,9 @@ member cannot sign in over an account that is already signed in (`growth99/serve
 rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer. Members get a read-only copy
 of each account, without its address or sign-in method, so the cards group them by engine instead
 (`growth99/src/member-account-group.ts`): Claude, Antigravity, and Codex as ChatGPT; pay-per-use keys and custom
-endpoints are left out.
+endpoints are left out. That copy has no install details either, so a member's Antigravity sign-in keeps upstream's
+Google sign-in panel, with the box for the pasted code, when the account list is read again (coming back from the
+Google tab reads it), instead of turning into "not ready" (`growth99/src/member-sign-in.ts`).
 
 ### Removing an account that bots use
 
