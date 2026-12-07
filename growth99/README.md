@@ -196,9 +196,11 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     `<body>` under the bell, so it opens over Home, Inbox, Usage and every other page;
   - the command palette gets an Automations group (matching routines), Actions (New bot, Check AI limits for admins,
     Inbox, Automations), a result count and key hints (`growth99/src/shell/PaletteExtras.tsx`);
-  - the bot list: "Bots" with the count, a + (upstream's menu), and All / Needs you / **Working** / Unread (Unread kept
-    as a fourth filter); rows with a spinning ring while a bot works and an amber ring while it needs you, the time and
-    a filled unread badge; search moved to the top bar. Only the chat shows it: Team and Apps are pages of their own
+  - the bot list (288px): "Bots", **Find a bot** (upstream's command palette) and a + (upstream's menu), then All /
+    Needs you / **Working** as pills; rows with a 30px face, a status dot on it (teal while the bot works, amber while it
+    needs you), the time or a teal dot for unread messages, and the chosen or hovered row on the raised colour.
+    Department headers are quiet; their collapse arrow, ⋯ and Share show on hover or focus (the arrow stays while the
+    department is folded). Only the chat shows it: Team and Apps are pages of their own
     without it (`growth99/src/shell/full-page.ts`), as Automations, Home, Inbox and Usage already were.
 - **Opening the app** lands on Home on desktop, fresh or returning. An address with a query or hash (a chat link,
   `?desktop-settings=…`, a connect or pairing request) opens what it asks for instead, and phones keep upstream's bot
@@ -219,7 +221,8 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
 
 Known differences from the design (kept because closing them would drop an upstream feature or needs real data):
 - The nav keeps Connect, the account menu keeps Skill Burgers and upstream's other rows (branded rows still for the
-  super admin only), and the bot list keeps Unread, upstream's collapse and the department ⋯ menu.
+  super admin only), and the bot list keeps upstream's collapse and the department ⋯ menu (shown on hover). Unread is
+  no longer a filter, as in the design; unread bots keep their teal dot.
 - No invented numbers: providers that share no remaining usage (Grok Build, Continue with ChatGPT) show a link to their
   own page; there is no "runs out around" projection, no per-key monthly budget and no "step N of about M".
 - Notifications: no Snooze (upstream's feed has none); limit-pool moves are not notifications yet.
@@ -237,7 +240,7 @@ Known differences from the design (kept because closing them would drop an upstr
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
   - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect (apps and MCP servers); theme, Settings, account; no Help link to upstream), each opening
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
-  - the bot list header (workspace name, search, All / Unread / Needs you filters);
+  - the bot list header (Bots, Find a bot, All / Needs you / Working filters);
   - the chat screens (Version 6, see "Chat and bot screens" below), the Published apps header, the Version 1
     automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
 - Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
@@ -290,17 +293,41 @@ upstream's Settings: every page, row, fold and action is upstream's, restyled th
   in or its pool, what is left of its tightest limit across its accounts ("72% of gemini · weekly left across 5
   accounts", with "1 of 5 at limit" in the pill), read from the Usage page's limit reads, and Manage) and **Add a provider** tiles with See N more. Manage and Set up open upstream's own
   folds in place, where the Pool accounts switch and members' accounts are as before.
-- **Vault**: Add to Vault beside the title, the All / Logins / Keys filter, the search, "Saved logins and keys" with its
-  item count, and rows with a tile, the 2-step pill, the item's line, who may use it ("Any bot" or the bot), when it was
-  last used, Change and Delete. Members' Your Vault, the department Vault, Bitwarden, 1Password and the AI and app keys
-  stay as before (the last three under "More: password managers and keys").
+- **Vault**: Search the Vault (filters the list) and Add to Vault beside the title, a strip of counts (items saved,
+  with 2-step sign-in, used by a bot), "Saved logins and keys" with All / Logins / Keys and their counts, and a table
+  (Name with "Value hidden", Type, Used by, Last used, Change and Delete), then the encrypted-values note (worded for
+  saved logins, since bots do receive key values). Members' Your Vault, the department Vault, Bitwarden, 1Password and
+  the AI and app keys stay as before (the last three under "More: password managers and keys").
+- **Every page** has the design's one-line intro under its title (`PageIntro.tsx`) and its wording (`SettingsWording.tsx`).
+- **Features**: "In chats" and "Across the app" cards, an icon tile on each row.
+- **General**: the shorter titles, Send key and "If you send while a bot is working" as segmented choices on the right,
+  icon tiles on the notification rows.
+- **Desktops & browser**: the browser row with its Ready pill, "Proxy", the Early tag on the warning tint, the desktops as
+  three tiles.
+- **Devices**: a strip of counts, Computers as a table (Device, Last seen, Status) with All / Online / Away and "Show N
+  more", dashed empty boxes for phones and servers.
+- **Import & export**: "Import" and "Export" cards, the backup import as a dashed box.
+- **Data**: Export CSV beside the title, the storage total with its bar and legend and Clear attachments, "Keep or
+  delete", and Activity's filters in its title row (`DataExport.tsx`).
+- **You and your bots**: the photo on the left with the name and address beside it, Choose photo under it.
+- **Appearance**: Theme as three picture cards (Light, Dark, Follow system) that press upstream's own choice
+  (`ThemeCards.tsx`), "Use each bot's color for my messages", "Browser tab title", and Your themes last.
 - **Other pages** keep their rows and get the Version 6 rows, switches (40×24), segmented choices, selects, status pills
   ("Ready", "Not set up", "Needs attention" with the warning Set up), the Online pill, merged cards and empty states.
 
-Kept although Version 6 does not draw them: Features → Department group chats; Appearance → Tab icon, Chat text size and
-the extra layout settings; You and your bots → "Your name on this server" (the Name field saves it for non-owners) and
-Limits; the AI page's Backup model, its "More AI settings" fold and Other services' descriptions; Data → Activity's
-footnote; Devices' empty states; every upstream page outside the design.
+Kept although Version 6 does not draw them: Features → Department group chats; Appearance → Tab icon, Chat text size (a
+menu, not the design's choice), Sidebar color, Reset look and the extra layout settings; You and your bots → About me,
+New bots, Limits, Early and "Your name on this server" (the Name field saves it for non-owners); General → the
+notification permission row, Privacy and all seven Close-unused choices; Desktops → browser profiles and desktop details;
+Devices → the server's own card and Add a device in the header; Import & export → Move from another bot app and From
+your AI apps; the AI page's Backup model, its "More AI settings" fold and Other services' descriptions; Data → Activity's
+footnote and its fourth column; every upstream page outside the design.
+
+Drawn differently, because nothing upstream holds the data: the Vault's "shown in chats" count (left out), a key's
+"Webhook" type (Login or Key only), its ⋯ menu (Change and Delete stay buttons); "Rules for every bot" as numbered rules
+with switches and "Add a fact" (upstream's text box stays); Appearance's Accent color and Spacing (no setting); Data's
+Backups, event-log and memory storage (only attachments are measured) and the event-log limits as menus (number boxes
+stay); Import & export's .zip drop zone, export choices, size estimate and Recent exports.
 
 Not built, on purpose or open:
 
@@ -323,18 +350,20 @@ The chat, the bot's screen, the model menu, the bot's profile, a new chat and de
 V6NewChat, V6DeleteBot), dark and light, from tablet width up. Phones and upstream's other skins keep upstream's screens.
 Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-accent-tint`, `--g99-warning-tint`,
 `--g99-font-display`, `--g99-shadow-*`), each with a fallback so the screens read right before the theme sets them.
-- **Chat card**: one rounded card. Its header has the bot on its identity plate (a spinning ring while it works), its
-  name and what it is doing, **where it works** (opens the bot's screen on Screen), **Show the bot's screen**, **Start a
-  call** (the composer's own call button) and **Profile**. Thread tabs and the chat's own controls (new thread, pins,
-  share, live call) sit in the row under it; without thread tabs, those controls end the header row.
-- **Conversation**: a date line between hairlines, your messages in the accent bubble with the time under them, each bot
-  message as plain text beside its face under its name and time, the bot's steps and work summary as chips under its
-  face, and cards that wait for you on the warning tint.
-- **Composer**: the field on its own line, then attach, the **model chip** and **Skills** (types the "/" that opens
-  upstream's skills and commands), then the context, voice and send buttons. This is upstream's Advanced composer, used
+- **Chat card**: one rounded card. Its 62px header has the bot on its 36px identity plate with the status dot, its name
+  and what it is doing, then icons with tooltips: **Show the bot's screen** (tinted while it is open), **Call** (the
+  composer's own call button), **Open profile** and **More** (upstream's bot menu). Thread tabs sit in the row under it,
+  22px apart, the open one underlined in the accent, then + for a new thread (upstream's bot button in that row is left
+  out: Open profile does the same). The chat's own controls (pins, share, live call) stay; without thread tabs they end
+  the header row.
+- **Conversation**: full width, a date line between hairlines, your messages in the accent-tint bubble with the time
+  under them, each bot message as plain text (at most 680px) beside its 34px face under its name and time, the bot's
+  steps ("Worked for …") and work summary as quiet lines under its face, and cards that wait for you on the warning tint.
+- **Composer**: the field on its own line, then attach, the **model** (plain text) and **Skills** (an icon that types
+  the "/" opening upstream's skills and commands), then the context, voice and send buttons. This is upstream's Advanced composer, used
   in Simple mode too on these skins (`growth99/src/chat/v6-layout.ts`), so the model chip is in the composer in every
   mode and the header no longer shows it (viewers, who have no composer, keep it in the header). With the bot's screen
-  open the header turns compact (screen and profile as icons) and the composer drops its chips.
+  open the header drops Call and the composer drops the model and Skills.
 - **Bot's screen**: a 400px card beside the chat with the bot's face and "<name>'s screen" over underlined tabs: Screen,
   **Routines** (now in Simple mode too, `growth99/src/chat/panel-tabs.ts`), Browser, Data, and Files or Phone where
   upstream shows them. Where the bot works is a list of radio rows.
@@ -663,17 +692,20 @@ These pages follow the design's Version 6 pages, dark and light, from 768px wide
 (`--g99v-*` in `growth99/src/theme/screens/team-apps-usage.css`), so they match whatever the global theme says; upstream
 parts inside them read upstream's colour names, which take the design's values there.
 
-- **Team**: you at the top, a line to each department, and each department a card: its name and count, its status
-  ("2 working · 3 need you", "All idle"), its bots as faces (a spinning ring while one works, a full ring while it needs
-  you, a "Lead" tag on its chief), **Add** (upstream's add or remove bots) and, for admins, its menu (edit, instructions,
-  memory, share, delete). "Message <department>" tags it in upstream's message bar, which sits between the legend and the
-  zoom pill. The header keeps upstream's Coordination, Show screens, screens and Add, and adds **New department**
-  (upstream's own create dialog) and **New bot** (the template library). Bots without a department are the "General"
-  column; who hands work to whom stays in upstream's list under the map.
-- **Bot quick card**: pressing a bot opens a card beside it: its department, Working / Needs you / Idle (or Paused),
-  what it is on (the thread's title, its latest step and when it started; no step count, none is known), its model,
-  **Message**, **Profile** and, for admins, **Pause** / **Resume** (upstream's `/api/paused`). Escape or a click
-  elsewhere closes it.
+- **Team**: Find a bot (filters the map), **New department** (upstream's own create dialog) and **New bot** (the
+  template library) beside the title; upstream's Coordination and screens buttons stay there too. Then the "You" card
+  with how many bots are working, need you and are idle, a line down to the departments, and the departments two to a
+  row: a tinted header (letter tile, name, "N bots", a status bar, "1 working, 3 need you, 6 idle", **Message**, which
+  tags it in the message bar, and for admins its ⋯ menu: edit, instructions, memory, share, delete), its bots in two
+  columns (34px face, a status dot that bobs while it works, a "Lead" tag on its chief, what it is on, in the warning
+  colour while it needs you) and "+ Add a bot to <department>" (upstream's add or remove bots). The footer has the
+  legend ("No dot means idle"), upstream's message bar and a **Show screens** switch (upstream's own). Bots without a
+  department are the "General" card; who hands work to whom stays in upstream's list under the map. The board scrolls
+  inside itself (the design scrolls the page).
+- **Bot quick card**: pressing a bot opens a card beside its row and marks the row (tint and accent ring): its
+  department, Working / Needs you / Idle (or Paused), what it is on (the thread's title, its latest step and when it
+  started; no "step N of M", nothing estimates it), its model, **Message**, **Profile** and, for admins, **Pause** /
+  **Resume** (upstream's `/api/paused`). Escape or a click elsewhere closes it.
 - **Apps**: "On this computer · Only you can open these" with **All / Sites / Tools** (a saved app whose page declared
   data, state or connected apps is a tool; one that only shows is a site), each card's description and maker, and the
   Published card with "How publishing works". Upstream's cards, menus and actions are unchanged.
@@ -695,23 +727,36 @@ bar (76px and 0 until it does).
 
 **Usage** follows the design's Version 6 page "Usage and limits", in this order:
 
-- **Spend**: how the period compares with the same number of days before ("282% more than the 30 days before"), then
-  the period's total with its daily bars (hourly for Today, monthly past 120 days; pointing at a bar shows its day, spend
-  and turns, and the busiest one is marked), turns, the average a day and the busiest day. **Spend / Tokens** switches
-  every number between dollars and tokens.
-- A strip of headline numbers: cost per turn (up or down from before), tool calls and failed turns, what caching saved
+- A headline strip: what the period spent and how it compares with the same number of days before ("282% more than the
+  30 days before"), the **Monthly budget** with what is left (only when the licence has budgets and a limit is set; it
+  opens Settings → Spending), and **AI limits** (how many providers are low, with what is left and when it resets).
+- **Spend**: the period's total with its daily bars (hourly for Today, monthly past 120 days; pointing at a bar shows its
+  day, spend and turns, and the busiest one is marked), turns, the average a day and the busiest day. **Spend / Tokens**
+  beside the heading switches every number between dollars and tokens.
+- A strip of headline numbers: cost per turn (up or down from before), tool calls and "N failed", what caching saved
   (input tokens read from the cache, and the share of input that was), and the average turn (faster or slower).
-- **Spend by bot** (top 5, "See all" for every bot, and what the others spent together) and **Spend by provider**.
-- **Limits left** (admins, see below), **Bots waiting on a limit**, then **More detail**: upstream's Settings →
-  Spending charts (when work happened, tokens by type, spend by person). The breakdown table, the runs list, the monthly
-  spend limit and prices stay in Settings → Spending.
+- **Spend by bot** as a table (Bot, Turns, Per turn, a trend line of its daily spend, a bar, Spend; top 5, "See all N"
+  and what the others spent together) and **Spend by provider**.
+- **When work happens** (turns by weekday and hour, Monday first, with the busiest hour) and **Tokens by type** (cache
+  reads, fresh input, output).
+- **Limits left** (see below), **Bots waiting on a limit**, then **Alerts and budget** (the monthly limit, when set).
+  The breakdown table, the runs list, spend by person, the monthly spend limit and prices stay in Settings → Spending.
 
 The header has **Spend / Limits** (jumps down the page), the period menu (with **All time**: the total and the monthly
 chart, as upstream's insights stop at a year) and **Export CSV** (per period, at most a year, upstream's limit). That is
 the admins' page; a department admin sees Spend for their departments only (see "What department admins can do").
+`GET /api/growth99/usage/insights?from&to&tz&bots=a,b` adds `{ bots: { <id>: [{ start, costUsd, tokens }] } }`, each
+named bot's spend per day (at most 50 bots), for the trend lines, with the same access as the rest of the answer.
+
+Not drawn from the design, on purpose: "On pace for $612" (no spend projection), "runs out around 9:40 PM" (the AI
+limits cell shows what is left and when it resets), dollars saved by caching (nothing prices it; tokens and a share
+show instead), "Tell me when a provider is running low" and "Switch to the backup AI automatically" (no such settings;
+limit takeover keeps refusing same-plan switching).
+
 Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `UsageSpend.tsx` and `usage-spend.ts` (Spend),
-`LimitCards.tsx` and `RingGauge.tsx` (Limits left), `WaitingOnLimit.tsx`, `SpendingDetail.tsx`, `AccountLimits.tsx`,
-`limits-left.ts`.
+`UsageExtras.tsx` (the headline strip, When work happens, Tokens by type, Alerts and budget), `LimitCards.tsx` and
+`RingGauge.tsx` (Limits left), `WaitingOnLimit.tsx`, `AccountLimits.tsx`, `limits-left.ts`,
+`growth99/server/usage/insights.ts`.
 
 #### Limits left
 

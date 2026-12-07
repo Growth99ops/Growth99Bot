@@ -33,6 +33,12 @@ export function summarize(group: ProviderGroup, metersFor: (instance: InstanceIn
   return { group, accounts: each.map(({ instance, meters }) => ({ instance, meters, low: tightest(meters) })), low: combined.low, windows: combined.windows, atLimit: combined.atLimit };
 }
 
+/** Every connected provider's summary, least left first. */
+export function useProviderSummaries(reports: LimitReports): ProviderSummary[] {
+  const { rows, providers } = useShown(reports);
+  return byLeastLeft(providers.map((group) => summarize(group, rowMeters(rows))));
+}
+
 /** Least left first; providers that show no limits last. */
 export function byLeastLeft(cards: readonly ProviderSummary[]): ProviderSummary[] {
   return [...cards].sort((a, b) => (a.low?.left ?? Number.POSITIVE_INFINITY) - (b.low?.left ?? Number.POSITIVE_INFINITY));

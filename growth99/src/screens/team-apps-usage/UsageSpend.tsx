@@ -1,5 +1,6 @@
 // Growth99 customization: the Usage page's Spend section (design V6 "Usage and limits"): the period's total with its
-// daily bars, the strip of headline numbers, spend by bot and spend by provider, all from upstream's insights.
+// daily bars, the strip of headline numbers, spend by bot (with each bot's trend) and spend by provider, all from
+// upstream's insights.
 import { useState, type CSSProperties } from "react";
 
 import { BotAvatar } from "@/components/Avatar";
@@ -7,11 +8,15 @@ import { niceTicks, providersOf } from "@/components/usage/UsageInsights";
 import { usageGroupLabel } from "@/components/UsageSection";
 import { formatTokens, usdText } from "@/lib/usage";
 import { formatCost, formatDuration } from "@/lib/usage-trace";
-import { useStoreSelector } from "@/state/store-select";
+import { useShowThreads } from "@/lib/thread-preferences";
+import { openBot, type Bot } from "@/state/store";
+import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
+import { useSharedRead } from "../../shared-read";
 import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insights";
 import { robotColor } from "./Growth99Robot";
+import { closeGrowth99Usage } from "./usage-page-state";
 import {
-  averagePer, axisLabels, bucketValue, busiest, cacheShare, compareText, costPerTurn, leaders, speedText, stepOf, totalOf, turnTime,
+  averagePer, axisLabels, bucketValue, busiest, cacheShare, compareText, costPerTurn, leaders, sparkPoints, speedText, squeeze, stepOf, totalOf, turnTime,
   type Metric,
 } from "./usage-spend";
 
@@ -117,7 +122,7 @@ export function KpiStrip({ data, comparable }: { data: UsageInsights; comparable
   const cached = cacheShare(totals);
   const cells = [
     { label: "Cost per turn", value: formatCost(perTurn), note: compareText(perTurn, before ? costPerTurn(before) : null, (value) => formatCost(value)) ?? (totals.unpriced ? `${totals.unpriced.toLocaleString()} turns have no price` : "") },
-    { label: "Tool calls", value: totals.tools.toLocaleString(), note: totals.errors ? `${totals.errors.toLocaleString()} ${totals.errors === 1 ? "turn" : "turns"} failed` : "No turn failed" },
+    { label: "Tool calls", value: totals.tools.toLocaleString(), note: totals.errors ? `${totals.errors.toLocaleString()} failed` : "None failed" },
     { label: "Saved by caching", value: `${formatTokens(totals.cachedInput)} tokens`, note: cached === null ? "Nothing read yet" : `${Math.round(cached * 100)}% of input reused` },
     { label: "Average turn", value: speed === null ? "—" : formatDuration(speed), note: speedText(speed, before ? turnTime(before) : null) ?? "" },
   ];
@@ -134,36 +139,92 @@ export function KpiStrip({ data, comparable }: { data: UsageInsights; comparable
   );
 }
 
-export function SpendByBot({ data, metric }: { data: UsageInsights; metric: Metric }) {
+/** Upstream's insights key each bot entry `bot:<id>`. */
+export const botIdOf = (key: string) => (key.startsWith("bot:") ? key.slice(4) : key);
+
+interface TrendAnswer { bots: Record<string, Array<{ start: string; costUsd: number; tokens: number }>> }
+
+function Trend({ values }: { values: readonly number[] | undefined }) {
+  if (!values || values.length < 2) return <span aria-hidden="true" />;
+  const line = sparkPoints(squeeze(values), 64, 22);
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 22" width="64" height="22" className="g99-u-trend">
+      <polygon points={`0,22 ${line} 64,22`} />
+      <polyline points={line} />
+    </svg>
+  );
+}
+
+/** The trend's read: each top bot's spend per day of the period, from the scoped insights route. */
+export function trendPath(range: { from: string; to: string } | null, ids: readonly string[], zone: string): string | null {
+  if (!range || !ids.length) return null;
+  return `/api/growth99/usage/insights?from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${encodeURIComponent(zone)}&bots=${ids.map(encodeURIComponent).join(",")}`;
+}
+
+export function SpendByBot({ data, metric, range, zone, version }: {
+  data: UsageInsights;
+  metric: Metric;
+  range: { from: string; to: string } | null;
+  zone: string;
+  version: number;
+}) {
   const [all, setAll] = useState(false);
+  const dispatch = useStoreDispatch();
+  const showThreads = useShowThreads();
   const bots = useStoreSelector((state) => state.bots);
   const { top, others, restValue, total } = leaders(data.bots, metric, all ? Number.MAX_SAFE_INTEGER : TOP_BOTS);
+  const trends = useSharedRead<TrendAnswer>(trendPath(range, top.map((entry) => botIdOf(entry.key)), zone), { version }).value?.bots;
+  const entries = new Map(data.bots.map((entry) => [entry.key, entry]));
   const max = top[0]?.value ?? 0;
+  const spentWord = metric === "cost" ? "spent" : "used";
+  const subtitle = !total ? "No bot ran in this period"
+    : total > TOP_BOTS && !all ? `Top ${TOP_BOTS} of ${total}. The other ${others} ${spentWord} ${valueText(metric, restValue)} together.`
+    : `${total} ${total === 1 ? "bot" : "bots"}`;
+  const open = (bot: Bot) => { closeGrowth99Usage(); openBot(dispatch, bot, showThreads); dispatch({ type: "toggleSettings", open: true }); };
   return (
     <section className="g99v-card" aria-labelledby="g99-u-bots-title">
       <div className="g99v-card-head">
         <div>
           <h2 id="g99-u-bots-title">{metric === "cost" ? "Spend by bot" : "Tokens by bot"}</h2>
-          <p>{total > TOP_BOTS && !all ? `Top ${TOP_BOTS} of ${total}` : total ? `${total} ${total === 1 ? "bot" : "bots"}` : "No bot ran in this period"}</p>
+          <p>{subtitle}</p>
         </div>
-        {total > TOP_BOTS && <button type="button" className="g99v-link" aria-expanded={all} onClick={() => setAll((now) => !now)}>{all ? "Show top 5" : "See all"}</button>}
+        {total > TOP_BOTS && <button type="button" className="g99v-link" aria-expanded={all} onClick={() => setAll((now) => !now)}>{all ? "Show top 5" : `See all ${total}`}</button>}
       </div>
-      {top.map((entry) => {
-        const bot = bots.find((candidate) => candidate.id === entry.key);
-        return (
-          <div key={entry.key} className="g99-u-leader">
-            <span className="g99-u-leader-name">
-              <span aria-hidden="true" className="g99v-plate" style={{ width: 26, height: 26, "--g99-id": bot ? robotColor(bot.color, bot.mascotBodyColor) : "#89928F" } as CSSProperties}>
-                {bot && <BotAvatar bot={bot} size={19} animated={false} label="" />}
-              </span>
-              <span dir="auto">{bot?.name ?? usageGroupLabel("bot", entry)}</span>
-            </span>
-            <span aria-hidden="true" className="g99-u-leader-track"><span style={{ width: `${max > 0 ? Math.max(2, (entry.value / max) * 100) : 0}%` }} /></span>
-            <span className="g99-u-leader-value g99v-num">{valueText(metric, entry.value)}</span>
+      {top.length > 0 && (
+        <div className="g99-u-bot-table" role="table" aria-label={metric === "cost" ? "Spend by bot" : "Tokens by bot"}>
+          <div className="g99-u-bot-row" role="row" data-head="">
+            <span role="columnheader">Bot</span>
+            <span role="columnheader">Turns</span>
+            <span role="columnheader">Per turn</span>
+            <span role="columnheader">Trend</span>
+            <span role="columnheader" aria-label="Share" />
+            <span role="columnheader">{metric === "cost" ? "Spend" : "Tokens"}</span>
           </div>
-        );
-      })}
-      {!all && others > 0 && <div className="g99-u-note">{`The other ${others} ${others === 1 ? "bot" : "bots"} ${metric === "cost" ? "spent" : "used"} ${valueText(metric, restValue)} together.`}</div>}
+          {top.map((entry) => {
+            const bot = bots.find((candidate) => candidate.id === botIdOf(entry.key));
+            const turns = entries.get(entry.key)?.turns ?? 0;
+            const series = trends?.[botIdOf(entry.key)]?.map((point) => metric === "cost" ? point.costUsd : point.tokens);
+            const cells = (
+              <>
+                <span role="cell" className="g99-u-bot-name">
+                  <span aria-hidden="true" className="g99-u-bot-face" style={{ "--g99-id": bot ? robotColor(bot.color, bot.mascotBodyColor) : "#89928F" } as CSSProperties}>
+                    {bot && <BotAvatar bot={bot} size={bot.avatarUrl ? 28 : 20} animated={false} label="" />}
+                  </span>
+                  <span dir="auto">{bot?.name ?? usageGroupLabel("bot", entry)}</span>
+                </span>
+                <span role="cell" className="g99v-num">{turns.toLocaleString()}</span>
+                <span role="cell" className="g99v-num">{turns ? (metric === "cost" ? formatCost(entry.value / turns) : formatTokens(entry.value / turns)) : "—"}</span>
+                <span role="cell"><Trend values={series} /></span>
+                <span role="cell" aria-hidden="true" className="g99-u-leader-track"><span style={{ width: `${max > 0 ? Math.max(2, (entry.value / max) * 100) : 0}%` }} /></span>
+                <span role="cell" className="g99v-num">{valueText(metric, entry.value)}</span>
+              </>
+            );
+            return bot
+              ? <button key={entry.key} type="button" role="row" className="g99-u-bot-row" onClick={() => open(bot)} aria-label={`${bot.name}: ${valueText(metric, entry.value)}. Open its profile`}>{cells}</button>
+              : <div key={entry.key} role="row" className="g99-u-bot-row">{cells}</div>;
+          })}
+        </div>
+      )}
     </section>
   );
 }

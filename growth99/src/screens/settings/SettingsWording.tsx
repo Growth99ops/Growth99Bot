@@ -6,11 +6,19 @@ import { useEffect } from "react";
 
 import { productName } from "@/lib/brand";
 import { activeLocale, t } from "@/lib/i18n";
+import type { LocaleKey } from "@/locales";
 
 type Rule = { select: string; when: (text: string) => boolean; to: (text: string, element: Element) => string };
 
 const startsWith = (prefix: () => string) => (text: string) => text.startsWith(prefix());
 const exactly = (value: () => string) => (text: string) => text === value();
+
+const TITLE = "[data-setting-row] > div:last-child > div:first-child > [id]";
+const LINE = `${TITLE} + div`;
+const rowTitle = (element: Element) => element.closest("[data-setting-row]")?.querySelector(`:scope > div:last-child > div:first-child > [id]`)?.textContent?.trim() ?? "";
+const retitle = (key: LocaleKey, value: string): Rule => ({ select: TITLE, when: exactly(() => t(key)), to: () => value });
+const describe = (key: LocaleKey, value: string): Rule => ({ select: LINE, when: () => true, to: (_text, element) => (rowTitle(element) === t(key) ? value : "") });
+const option = (key: LocaleKey, value: string): Rule => ({ select: "[data-setting-row] [role=\"radiogroup\"] > [role=\"radio\"]", when: exactly(() => t(key)), to: () => value });
 
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -20,7 +28,31 @@ const RULES: Rule[] = [
   { select: ":scope[data-settings-page-open=\"people\"] [data-settings-header] > [data-settings-scope]", when: () => true,
     to: () => "Who can sign in to this server, what each person can do, and which departments they see." },
   { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-header] > [data-settings-intro]", when: (text) => text === "Passwords and logins your bots can use.",
-    to: () => "Passwords and keys your bots can use. Bots never show them in chat." },
+    to: () => "Passwords and keys your bots can use. Bots never show them in a chat." },
+  { select: ":scope[data-settings-page-open=\"bots\"] [data-settings-header] > [data-settings-intro]", when: () => true,
+    to: () => "What every bot on this server knows about you, and the rules they all follow." },
+  describe("settings.features.skillBurger", "Save a bot’s run as steps you can run again."),
+  describe("settings.features.threadTabs", "Show a bot’s threads as tabs above the chat."),
+  describe("settings.features.suggestedReplies", "After a bot replies, suggest what you might say next. Uses a little of your plan."),
+  describe("settings.features.skillsLibrary", "Browse, import and assign skills to bots from Settings."),
+  describe("settings.sendKey.title", "Pick another key if Enter confirms typed text, as in Japanese input."),
+  retitle("settings.followUp.title", "If you send while a bot is working"),
+  option("settings.followUp.steer", "Steer the current turn"),
+  option("settings.followUp.queue", "Queue for after"),
+  describe("settings.deviceNotifications.title", "Questions, approvals and warnings, while the app is open."),
+  retitle("settings.deviceNotifications.title", "On this device"),
+  describe("settings.reportNotifications.title", "When a routine finishes a scheduled run."),
+  retitle("settings.reportNotifications.title", "Scheduled reports"),
+  describe("settings.notificationSounds.title", "Play a sound when a bot finishes or needs you."),
+  retitle("settings.notificationSounds.title", "Sounds"),
+  describe("settings.notificationFeed.title", "A bell at the top that keeps your last 500 notifications."),
+  { select: `[data-g99-status-row="browser"] ${LINE}`, when: (text) => (["settings.browser.installsFirst", "settings.browser.onShort", "settings.browser.offShort"] as const).some((key) => t(key) === text),
+    to: () => "Bots open websites here. You can watch or take over at any time." },
+  { select: `[data-desktop-kind="cloud"] ${LINE}`, when: () => true, to: () => "Runs online. Nothing runs on this computer." },
+  { select: `[data-desktop-kind="private"] ${LINE}`, when: () => true, to: () => "Runs on this computer, kept apart from your files." },
+  { select: `[data-desktop-kind="servers"] ${LINE}`, when: () => true, to: () => "A machine you manage, over SSH." },
+  describe("settings.browser.proxy", "Optional. For public websites in the built-in browser."),
+  retitle("settings.browser.proxy", "Proxy"),
   { select: ":scope[data-settings-page-open=\"vault\"] [data-settings-block=\"saved-list\"] > div:first-child h3", when: (text) => text === "Saved logins and secrets",
     to: () => "Saved logins and keys" },
   { select: ":scope[data-settings-page-open=\"vault\"] button[data-vault-filter]", when: (text) => text === "Keys & secrets", to: () => "Keys" },
@@ -31,19 +63,24 @@ const RULES: Rule[] = [
   { select: "[data-import-section] [data-setting-row] [id]", when: (text) => /^Move from .+/.test(text), to: () => "Move from another bot app" },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("backup.exportShort")), to: () => t("backup.exportShort") },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.recovery.short")), to: () => t("settings.recovery.short") },
-  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.browser.proxyDetail")),
-    to: () => "Optional proxy for public websites in the built-in browser." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: startsWith(() => t("settings.experimental.newBrowserShort", { app: productName() })),
     to: () => "Sharper pages, uploads, downloads and pop-ups." },
-  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.threadCleanup.retention.plain")),
-    to: () => t("settings.threadCleanup.retention.short") },
-  { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: exactly(() => t("settings.threadCleanup.cap.plain")),
-    to: () => t("settings.threadCleanup.cap.short") },
+  { select: "section[data-settings-block=\"look\"] > div:first-child h3", when: exactly(() => t("settings.appearance.look")), to: () => "Theme" },
+  retitle("settings.userBubbles.simpleTitle", "Use each bot’s color for my messages"),
+  { select: `section[data-settings-block="look"] ${LINE}`, when: () => true, to: (_text, element) => (rowTitle(element) === "Title" ? "What the tab shows, for everyone on this server." : "") },
+  { select: `section[data-settings-block="look"] ${TITLE}`, when: exactly(() => "Title"), to: () => "Browser tab title" },
+  { select: "section[data-settings-block=\"cleanup\"] > div:first-child h3", when: exactly(() => t("settings.threadCleanup.title")), to: () => "Keep or delete" },
+  { select: "section[data-settings-block=\"bring-in\"] > div:first-child h3", when: exactly(() => t("settings.data.bringIn")), to: () => "Import" },
+  { select: "section[data-settings-block=\"take-out\"] > div:first-child h3", when: exactly(() => t("settings.data.takeOut")), to: () => "Export" },
+  { select: "[data-add-empty=\"servers\"]", when: exactly(() => t("devicesPage.addGroup.cloudOrServer")), to: () => "Add one" },
+  retitle("settings.threadCleanup.retention.title", "Delete old event logs after"),
+  describe("settings.threadCleanup.retention.title", "Removes the step-by-step logs of finished threads. The threads stay."),
+  describe("settings.threadCleanup.cap.title", "Keeps each thread’s log at or under this size."),
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.startsWith("Back to the default look. "), to: () => "Back to the default look." },
   { select: "[data-settings-block=\"members\"] .settings-card > p", when: exactly(() => t("people.inviteHint")),
     to: () => "Admins change settings, model providers and keys. Users chat and answer approvals." },
   { select: "[data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => / Never keeps it open /.test(text),
-    to: (text) => text.replace(" Never keeps", " \u201cNever\u201d keeps").replace("computer's", "computer\u2019s") },
+    to: () => "\u201cNever\u201d keeps a bot\u2019s browser open until the app quits." },
   { select: "[data-desktop-kind] [data-setting-row] > div:last-child > div:first-child > [id] + div", when: (text) => text.includes(" · "),
     to: (text) => text.slice(text.indexOf(" · ") + 3) },
   { select: "[data-settings-block=\"about-you\"] div:has(> ul) > p", when: exactly(() => t("settings.profile.learned.hint")),

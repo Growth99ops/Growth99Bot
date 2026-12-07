@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { InstanceInfo } from "@/state/store";
 import type { InsightBucket, InsightEntry, UsageInsights } from "../../../../shared/usage-insights";
-import { connectorStops, departmentStatus } from "./Growth99TeamMap";
+import { departmentColor, departmentSummary, matchesSearch, pairs } from "./Growth99TeamMap";
 import { byLeastLeft, pillOf, resetLine, summarize } from "./LimitCards";
 import { windowsLine, type Meter } from "./limits-left";
 import { ringDash } from "./RingGauge";
 import { startedText } from "./TeamBotCard";
-import { averagePer, axisLabels, busiest, changeText, compareText, leaders, speedText, stepOf } from "./usage-spend";
+import { averagePer, axisLabels, budgetLine, busiest, busiestHour, changeText, compareText, heatShare, leaders, sparkPoints, speedText, squeeze, stepOf, weekRows } from "./usage-spend";
+import { botIdOf, trendPath } from "./UsageSpend";
 import { waitingReason } from "./WaitingOnLimit";
 
 const bucket = (start: string, costUsd: number, turns = 1): InsightBucket => ({
@@ -116,15 +117,21 @@ describe("Usage limit cards", () => {
 
 describe("Team map", () => {
   it("sums a department's bots up in words", () => {
-    expect(departmentStatus(["working", "working", "idle"])).toEqual([{ tone: "working", text: "2 working" }]);
-    expect(departmentStatus(["working", "needs-you", "needs-you", "needs-you"]).map((part) => part.text)).toEqual(["1 working", "3 need you"]);
-    expect(departmentStatus(["needs-you"]).map((part) => part.text)).toEqual(["1 needs you"]);
-    expect(departmentStatus(["idle", "idle"])).toEqual([{ tone: "idle", text: "All idle" }]);
+    expect(departmentSummary(["working", "needs-you", "needs-you", "needs-you", "idle", "idle"])).toEqual({ working: 1, needs: 3, idle: 2, text: "1 working, 3 need you, 2 idle" });
+    expect(departmentSummary(["needs-you"]).text).toBe("1 needs you");
+    expect(departmentSummary(["idle", "idle", "idle", "idle"]).text).toBe("4 idle");
+    expect(departmentSummary([]).text).toBe("No bots yet");
   });
 
-  it("joins the line from you to the centre of every column", () => {
-    expect(connectorStops(4)).toEqual([12.5, 37.5, 62.5, 87.5]);
-    expect(connectorStops(1)).toEqual([50]);
+  it("gives each department its colour by place and lays them out two to a row", () => {
+    expect([0, 1, 2, 3].map(departmentColor)).toEqual(["#4CC9F0", "#FFB84D", "#A78BFA", "#FF6FB5"]);
+    expect(departmentColor(8)).toBe(departmentColor(0));
+    expect(pairs(["a", "b", "c"])).toEqual([["a", "b"], ["c"]]);
+  });
+
+  it("finds a bot by every word of the search", () => {
+    expect(matchesSearch("AWS Cost Optimization", "cost aws")).toBe(true);
+    expect(matchesSearch("AWS Cost Optimization", "cost git")).toBe(false);
   });
 
   it("says when a bot started its work", () => {
@@ -132,5 +139,45 @@ describe("Team map", () => {
     expect(startedText(now - 12 * 60_000, now)).toBe("started 12 minutes ago");
     expect(startedText(now - 30_000, now)).toBe("started just now");
     expect(startedText(null, now)).toBeNull();
+  });
+});
+
+describe("Usage extras", () => {
+  it("reads upstream's Sunday-first hours as Monday-first rows and names the busiest hour", () => {
+    const hours = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+    hours[1]![17] = 9;
+    hours[0]![3] = 2;
+    const rows = weekRows(hours);
+    expect(rows[0]!.day).toBe("Mon");
+    expect(rows[0]!.cells[17]).toBe(9);
+    expect(rows[6]!.day).toBe("Sun");
+    expect(rows[6]!.cells[3]).toBe(2);
+    expect(busiestHour(hours)).toBe("Mondays around 5 PM");
+    expect(busiestHour(hours.map((day) => day.map(() => 0)))).toBeNull();
+  });
+
+  it("shades heatmap cells from 6% to 99% of the accent", () => {
+    expect(heatShare(0, 10)).toBe(0);
+    expect(heatShare(10, 10)).toBe(99);
+    expect(heatShare(1, 1000)).toBe(6);
+  });
+
+  it("draws a trend in seven points, the largest near the top", () => {
+    expect(squeeze([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], 7)).toEqual([2, 2, 2, 2, 2, 2, 2]);
+    expect(squeeze([1, 2], 7)).toEqual([1, 2]);
+    expect(sparkPoints([0, 5, 10], 64, 22)).toBe("0,19 32,11 64,3");
+  });
+
+  it("asks for the top bots' trends only for a bounded period", () => {
+    expect(botIdOf("bot:abc")).toBe("abc");
+    expect(trendPath(null, ["a"], "UTC")).toBeNull();
+    expect(trendPath({ from: "2026-11-01", to: "2026-11-30" }, [], "UTC")).toBeNull();
+    expect(trendPath({ from: "2026-11-01", to: "2026-11-30" }, ["a", "b"], "Asia/Kolkata")).toBe("/api/growth99/usage/insights?from=2026-11-01&to=2026-11-30&tz=Asia%2FKolkata&bots=a,b");
+  });
+
+  it("says what is left of the monthly budget", () => {
+    const money = (value: number) => `$${value.toFixed(2)}`;
+    expect(budgetLine(750, 560.21, money)).toBe("$189.79 left. 75% used");
+    expect(budgetLine(100, 120, money)).toBe("Used up. $20.00 over");
   });
 });
