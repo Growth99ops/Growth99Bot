@@ -1265,7 +1265,7 @@
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: end;
-        column-gap: 24px;
+        gap: 0 24px;
       }
       > header button[aria-label]:first-child {
         display: none;
