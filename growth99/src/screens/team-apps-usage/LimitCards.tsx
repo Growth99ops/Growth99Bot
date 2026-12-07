@@ -13,7 +13,7 @@ import { poolOn, POOL_PATH, setAccountPool, useAccountPool, type PoolSettings } 
 import { AccountTiles, readState, rowMeters, useAccountUsage, useShown, type LimitReports, type ProviderGroup } from "./AccountLimits";
 import { robotColor } from "./Growth99Robot";
 import { atLimitText, combineAccounts, type CombinedWindow } from "../../../shared/limits-combined";
-import { accountName, meterName, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits, type Meter, type PlanProvider } from "./limits-left";
+import { accountName, meterName, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits, windowsLine, type Meter, type PlanProvider } from "./limits-left";
 import { RingGauge } from "./RingGauge";
 import { closeGrowth99Usage } from "./usage-page-state";
 
@@ -21,14 +21,16 @@ export interface ProviderSummary {
   group: ProviderGroup;
   /** The provider's tightest window across its accounts. */
   low: CombinedWindow | undefined;
-  accounts: Array<{ instance: InstanceInfo; low: Meter | undefined }>;
+  /** Every window across its accounts, the headline included. */
+  windows: CombinedWindow[];
+  accounts: Array<{ instance: InstanceInfo; low: Meter | undefined; meters: Meter[] }>;
   atLimit: number;
 }
 
 export function summarize(group: ProviderGroup, metersFor: (instance: InstanceInfo) => Meter[], now = Date.now()): ProviderSummary {
   const each = group.accounts.map((instance) => ({ instance, meters: metersFor(instance) }));
   const combined = combineAccounts(each.map(({ meters }) => meters), now);
-  return { group, accounts: each.map(({ instance, meters }) => ({ instance, low: tightest(meters) })), low: combined.low, atLimit: combined.atLimit };
+  return { group, accounts: each.map(({ instance, meters }) => ({ instance, meters, low: tightest(meters) })), low: combined.low, windows: combined.windows, atLimit: combined.atLimit };
 }
 
 /** Least left first; providers that show no limits last. */
@@ -66,15 +68,16 @@ function planLine(card: ProviderSummary, pooled: boolean, rows: ReadonlyMap<stri
 
 const leftText = (meter: Meter | undefined) => !meter ? "No limits shown" : meter.left <= 0 ? "At limit" : `${meter.left}% left`;
 
-function Bar({ label, meter, value }: { label: string; meter: Meter | undefined; value?: string }) {
+function Bar({ label, meter, value, detail }: { label: string; meter: Meter | undefined; value?: string; detail?: string }) {
   const tone = meter ? toneOf(meter.left) : "ok";
   return (
     <div className="g99-u-meter" data-tone={tone}>
       <div className="g99-u-meter-head">
-        <span dir="auto">{label}</span>
+        <span dir="auto" title={label}>{label}</span>
         <span className="g99v-num" data-tone={meter && meter.left <= 0 ? "danger" : undefined}>{value ?? leftText(meter)}</span>
       </div>
       <span aria-hidden="true" className="g99v-bar"><span style={{ width: `${meter ? Math.max(meter.left, meter.left > 0 ? 2 : 0) : 0}%` }} /></span>
+      {detail && <span className="g99-u-meter-detail g99v-num">{detail}</span>}
     </div>
   );
 }
@@ -135,11 +138,23 @@ function ProviderCard({ card, wide, pooled, rows, bots, details }: {
                 {card.atLimit > 0 && <div data-tone="warning">{`${card.atLimit} at ${card.atLimit === 1 ? "its" : "their"} limit`}</div>}
               </div>
             )}
+            {multi && card.windows.length > 1 && (
+              <ul className="g99-u-limit-windows" aria-label={`${group.label} limits across ${accounts.length} accounts`}>
+                {card.windows.map((window) => (
+                  <li key={meterName(window)} data-tone={toneOf(window.left)}>
+                    <span>{meterName(window)}</span>
+                    <span className="g99v-num">{leftText(window)}</span>
+                    {resetClock(window.resetsAt) && <span>{`Resets ${resetClock(window.resetsAt)}`}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div className="g99-u-limit-bars" data-grid={wide && multi ? "" : undefined}>
             {multi
-              ? accounts.map(({ instance, low: accountLow }, index) => (
-                <Bar key={instance.instanceId} meter={accountLow} label={accountName(instance, rows.get(instance.instanceId), index)} />
+              ? accounts.map(({ instance, low: accountLow, meters: accountMeters }, index) => (
+                <Bar key={instance.instanceId} meter={accountLow} label={accountName(instance, rows.get(instance.instanceId), index)}
+                  detail={accountMeters.length > 1 ? windowsLine(accountMeters) : undefined} />
               ))
               : meters.map((meter) => <Bar key={meterName(meter)} meter={meter} label={meterName(meter)} />)}
           </div>
