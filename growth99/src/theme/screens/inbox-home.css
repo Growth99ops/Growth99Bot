@@ -1462,12 +1462,12 @@
   --g99-icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 10-2.3 5.7 M20 4v7h-7'/%3E%3C/svg%3E");
 }
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {
-  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide:first-child, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg) {
+  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg:is(.lucide-square-pen, .lucide-bot, .lucide-users, .lucide-folder-plus, .lucide-layout-template, .lucide-folder-input, .lucide-message-square-plus):first-child, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg) {
     -webkit-mask: var(--g99-icon) center / 17px 17px no-repeat;
     mask: var(--g99-icon) center / 17px 17px no-repeat;
     background: currentColor;
   }
-  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide:first-child > *, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg > *) {
+  :is([role="menu"][aria-label="New or share"] > [role="menuitem"] > svg:is(.lucide-square-pen, .lucide-bot, .lucide-users, .lucide-folder-plus, .lucide-layout-template, .lucide-folder-input, .lucide-message-square-plus):first-child > *, :is([data-menu-key="phone-devices"], [data-menu-key="settings"], [data-menu-key="announcements"], [data-menu-key="support"], [data-menu-key="sign-out"], [data-menu-key="help"], [data-menu-key="whats-new"], [data-menu-key="shortcuts"], [data-menu-key="feedback"], [data-menu-key="update"], [data-menu-key="about"]) > span:first-child > svg > *) {
     display: none;
   }
   [role="menu"][aria-label="New or share"] > [role="menuitem"] > svg.lucide-square-pen { --g99-icon: var(--g99-icon-plus); }

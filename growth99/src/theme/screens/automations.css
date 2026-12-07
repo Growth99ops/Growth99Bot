@@ -80,6 +80,11 @@
     }
     main:has([data-g99-calendar]) {
       margin-left: var(--g99-auto-rail-width, 76px);
+      padding-top: var(--g99-topbar-height, 68px);
+      box-sizing: border-box;
+    }
+    .g99-auto-cal-rail .g99-topbar {
+      position: fixed;
     }
     div:has(> [data-g99-automations-head]) {
       display: grid;
@@ -524,6 +529,16 @@
 
   &[data-narrow] {
     --g99-auto-columns: minmax(0, 1.5fr) minmax(0, 1fr) 112px;
+  }
+  &[data-narrow] .g99-auto-tools {
+    flex-wrap: nowrap;
+  }
+  &[data-narrow] .g99-auto-search {
+    min-width: 150px;
+    flex: 0 1 280px;
+  }
+  &[data-narrow] .g99-auto-total {
+    display: none;
   }
   .g99-auto-tools {
     display: flex;

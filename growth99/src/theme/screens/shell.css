@@ -946,7 +946,8 @@
     right: 24px;
     left: auto;
     z-index: 70;
-    width: 260px;
+    width: max-content;
+    min-width: 260px;
     max-width: calc(100vw - 48px);
     margin: 0;
   }
