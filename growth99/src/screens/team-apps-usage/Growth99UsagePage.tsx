@@ -1,10 +1,11 @@
-// Growth99 customization: the full-page Usage screen as the design draws it (V6 "Usage and limits"): Spend (the
-// period's total and daily bars, headline numbers, spend by bot and by provider), then "Limits left" with a card per
-// connected AI, the bots waiting on a limit and upstream's own Spending charts. Built on upstream's usage data
+// Growth99 customization: the full-page Usage screen as the design draws it (V6 "Usage and limits"): the headline
+// strip, Spend (the period's total and daily bars, headline numbers, spend by bot and by provider, when work happens and
+// tokens by type), then "Limits left" with a card per connected AI, the bots waiting on a limit and the monthly
+// budget. Built on upstream's usage data
 // (`/api/usage/insights`, as Settings → Spending), All time (`/api/growth99/usage/all-time`), department admins'
 // scoped insights (`/api/growth99/usage/insights`) and the limits AccountLimits reads. Plain English on purpose
 // (growth99/README.md).
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Download } from "lucide-react";
 
 import { localPeriodRange, USAGE_PERIODS, usageExportHref, type UsagePeriod } from "@/lib/usage-trace";
@@ -14,10 +15,11 @@ import type { InsightBucket, UsageInsights } from "../../../../shared/usage-insi
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { departmentLabel, useDepartmentAdmin } from "../../me";
 import { useLimitReports } from "./AccountLimits";
-import { LimitsSection } from "./LimitCards";
+import { LimitsSection, useProviderSummaries } from "./LimitCards";
 import { closeGrowth99Usage, useGrowth99UsageOpen } from "./usage-page-state";
 import { useSharedRead } from "../../shared-read";
 import { changeText, totalOf, type Metric } from "./usage-spend";
+import { AlertsAndBudget, TokensByType, UsageTopStrip, useBudget, useBudgetEntitled, WhenWorkHappens } from "./UsageExtras";
 import { KpiStrip, SpendByBot, SpendByProvider, SpendChartCard } from "./UsageSpend";
 import { TemplatesExtras } from "../templates/TemplatesExtras";
 import { WaitingOnLimit } from "./WaitingOnLimit";
@@ -48,9 +50,6 @@ const LIVE_REFRESH_MS: Record<Period, number | null> = {
   days90: 30_000,
   allTime: 60_000,
 };
-/** Upstream's Spending sections load when the page opens, not with the app. */
-const SpendingDetail = lazy(() => import("./SpendingDetail").then((module) => ({ default: module.SpendingDetail })));
-
 function viewerTimeZone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -150,14 +149,10 @@ function jumpTo(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
-function SpendHeading({ data, metric, period, setMetric }: { data: UsageInsights | null; metric: Metric; period: Period; setMetric(metric: Metric): void }) {
-  const change = data && period !== "allTime" ? changeText(totalOf(data.totals, metric), totalOf(data.previous, metric), data.totals.days, metric) : null;
+function SpendHeading({ metric, setMetric }: { metric: Metric; setMetric(metric: Metric): void }) {
   return (
     <div id="g99-usage-spend" className="g99-u-section-head">
-      <div>
-        <h2>Spend</h2>
-        <p>{period === "allTime" ? "Every turn since the first one recorded." : change ?? "Nothing to compare with yet."}</p>
-      </div>
+      <div><h2>Spend</h2></div>
       <div role="group" aria-label="Measure" className="g99v-seg">
         {(["cost", "tokens"] as const).map((value) => (
           <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)}>{value === "cost" ? "Spend" : "Tokens"}</button>
@@ -165,6 +160,12 @@ function SpendHeading({ data, metric, period, setMetric }: { data: UsageInsights
       </div>
     </div>
   );
+}
+
+function spendNote(data: UsageInsights | null, period: Period): string {
+  if (period === "allTime") return "Every turn since the first one recorded.";
+  const change = data ? changeText(totalOf(data.totals, "cost"), totalOf(data.previous, "cost"), data.totals.days, "cost") : null;
+  return change?.replace(/\.$/u, "") ?? "Nothing to compare with yet";
 }
 
 export function Growth99UsagePage() {
@@ -178,6 +179,10 @@ export function Growth99UsagePage() {
   const { data, stale, failed } = useInsights(period, version, reader);
   const range = useMemo(() => localPeriodRange(rangePeriod(period)), [period]);
   const limits = useLimitReports(admin);
+  const summaries = useProviderSummaries(limits);
+  const budget = useBudget(admin, version);
+  const budgets = useBudgetEntitled();
+  const zone = viewerTimeZone();
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -224,28 +229,26 @@ export function Growth99UsagePage() {
         )}
       </header>
       {reader === "none" ? <p className="g99-u-note">Usage is for admins and department admins.</p> : reader === "unknown" ? null : <>
-        <SpendHeading data={data} metric={metric} period={period} setMetric={setMetric} />
+        {data && (
+          <UsageTopStrip label={PERIOD_LABEL[period]} spent={totalOf(data.totals, "cost")} change={spendNote(data, period)} budget={budget}
+            limits={admin && (limits.plan.value || limits.antigravity.value) ? summaries : null} onJump={go} />
+        )}
+        <SpendHeading metric={metric} setMetric={setMetric} />
         {data ? <div className="g99-u-spend-body" aria-busy={stale} data-stale={stale ? "" : undefined}>
           <SpendChartCard data={data} metric={metric} allTime={allTime} />
           <KpiStrip data={data} comparable={!allTime} />
           <div className="g99-u-columns">
-            <div><SpendByBot data={data} metric={metric} /></div>
+            <div><SpendByBot data={data} metric={metric} range={allTime ? null : range} zone={zone} version={version} /></div>
             <div><SpendByProvider data={data} metric={metric} /></div>
+          </div>
+          <div className="g99-u-columns">
+            <div><WhenWorkHappens data={data} /></div>
+            <div><TokensByType data={data} /></div>
           </div>
         </div> : <p role={failed ? "alert" : "status"} className="g99-u-note">{failed ? "Usage could not be loaded. Try again in a moment." : "Loading usage…"}</p>}
         {admin && <LimitsSection reports={limits} range={allTime ? { from: "2000-01-01", to: range.to } : range} version={version} />}
         <WaitingOnLimit />
-        {admin && !allTime && data && (
-          <div className="g99-u-section">
-            <div className="g99-u-section-head">
-              <div>
-                <h2>More detail</h2>
-                <p>When work happened, tokens by type, cost per turn and spend by person.</p>
-              </div>
-            </div>
-            <Suspense fallback={<p role="status" className="g99-u-note">Loading charts…</p>}><SpendingDetail period={period} metric={metric} version={version} /></Suspense>
-          </div>
-        )}
+        {admin && budgets && <AlertsAndBudget budget={budget} />}
       </>}
     </main>
   );

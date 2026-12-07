@@ -7,7 +7,8 @@ import { providerSummary } from "./AiProviders";
 import { navCounts } from "./NavCounts";
 import { bytesLabel, upFor } from "./OverviewCards";
 import { devicesLabel, identityOf, maskedAddress, membersSummary, shortLastSeen } from "./PeopleCards";
-import { vaultCountLine } from "./VaultColumns";
+import { lastSeenWords } from "./DevicesSeen";
+import { vaultStats } from "./VaultColumns";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -52,11 +53,15 @@ describe("department rows", () => {
   });
 });
 
-describe("vault count", () => {
-  it("counts items and logins with 2-step verification", () => {
-    const login = (hasTotp: boolean) => ({ hasTotp }) as never;
-    expect(vaultCountLine([login(true), login(false)], [{}, {}, {}])).toBe("5 items, 1 with 2-step verification");
-    expect(vaultCountLine([], [{}])).toBe("1 item");
+describe("vault stats", () => {
+  it("counts items, logins with 2-step sign-in and items a bot has used", () => {
+    const login = (hasTotp: boolean, lastUsedAt?: number) => ({ hasTotp, lastUsedAt }) as never;
+    expect(vaultStats([login(true, 5), login(false)], [{ lastUsedAt: 9 }, {}, {}])).toEqual([
+      { value: 5, label: "items saved" },
+      { value: 1, label: "with 2-step sign-in" },
+      { value: 2, label: "used by a bot" },
+    ]);
+    expect(vaultStats([], [{}])[0]).toEqual({ value: 1, label: "item saved" });
   });
 });
 
@@ -100,5 +105,18 @@ describe("connected providers", () => {
 
   it("asks for attention when no account is signed in", () => {
     expect(providerSummary([account("x", { authenticated: false, account: undefined })], false, new Map()).pill).toEqual({ text: "Needs attention", tone: "warning" });
+  });
+});
+
+describe("device last seen", () => {
+  const now = Date.UTC(2026, 11, 8, 12);
+  const seen = (ms: number) => lastSeenWords({ status: "offline", lastSeen: now - ms } as never, now);
+  it("says when a device was last seen in plain words", () => {
+    expect(lastSeenWords({ status: "online", lastSeen: now } as never, now)).toBe("Now");
+    expect(seen(20_000)).toBe("Just now");
+    expect(seen(5 * 60_000)).toBe("5 minutes ago");
+    expect(seen(60 * 60_000)).toBe("1 hour ago");
+    expect(seen(30 * 60 * 60_000)).toBe("Yesterday");
+    expect(seen(4 * 24 * 60 * 60_000)).toBe("4 days ago");
   });
 });

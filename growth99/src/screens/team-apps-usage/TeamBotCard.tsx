@@ -47,11 +47,11 @@ export function startedText(startedAt: number | null, now: number): string | nul
 
 const PILL: Record<TeamTone, string> = { working: "Working", "needs-you": "Needs you", idle: "Idle" };
 
-/** The 52px slot of a bot on the map: a spinning ring while it works, a full ring while it needs you. */
-export function TeamAvatar({ bot, tone, size }: { bot: Bot; tone: TeamTone; size: "tile" | "card" }) {
-  const robot = size === "tile" ? 32 : 29;
+/** The card's face: a spinning ring while the bot works, a full ring while it needs you. */
+function TeamAvatar({ bot, tone }: { bot: Bot; tone: TeamTone }) {
+  const robot = 29;
   return (
-    <span className="g99-tm-face" data-size={size} data-tone={tone} style={{ "--g99-id": robotColor(bot.color, bot.mascotBodyColor) } as CSSProperties}>
+    <span className="g99-tm-face" data-tone={tone} style={{ "--g99-id": robotColor(bot.color, bot.mascotBodyColor) } as CSSProperties}>
       {tone !== "idle" && <span aria-hidden="true" className="g99-tm-ring" />}
       <span className="g99-tm-plate">
         <span className="g99-tm-tint"><BotAvatar bot={bot} size={bot.avatarUrl ? robot + 12 : robot} animated={false} label="" /></span>
@@ -81,7 +81,8 @@ export function TeamBotCard({ bot, department, canManage, onClose }: {
 
   useLayoutEffect(() => {
     const tile = ref.current?.parentElement?.getBoundingClientRect();
-    if (tile && tile.right + 320 > window.innerWidth) setSide("left");
+    const edge = ref.current?.closest(".g99-tm-scroll")?.getBoundingClientRect().right ?? window.innerWidth;
+    if (tile && tile.right + 320 > edge) setSide("left");
   }, []);
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export function TeamBotCard({ bot, department, canManage, onClose }: {
   return (
     <div ref={ref} role="dialog" aria-label={bot.name} className="g99-tm-card" data-side={side}>
       <div className="g99-tm-card-head">
-        <TeamAvatar bot={bot} tone={tone} size="card" />
+        <TeamAvatar bot={bot} tone={tone} />
         <div className="g99-tm-card-name">
           <div dir="auto">{bot.name}</div>
           <div>{department ? `${department} department` : "No department"}</div>

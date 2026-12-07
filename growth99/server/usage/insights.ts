@@ -1,12 +1,31 @@
 // Growth99 customization: the Usage page's charts read through `UsageAccess`, so a department admin sees only their
 // departments' bots. Upstream's /api/usage/insights stays admin-only: off a Team Cloud it does not narrow rows for members.
 import { insightReadRange, summarizeInsights, validTimeZone } from "../../../server/usage-insights.ts";
-import { flushUsageLedger, parseUsageRange, readUsage } from "../../../server/usage-ledger.ts";
+import { flushUsageLedger, parseUsageRange, readUsage, type UsageRow } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
 import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
 
 export const INSIGHTS_PATH = "/api/growth99/usage/insights";
+const MAX_SERIES = 50;
+
+export interface BotSeriesPoint { start: string; costUsd: number; tokens: number }
+
+/** Each bot's spend and tokens per bucket of the range (`?bots=a,b`): the Usage page's trend lines. */
+export function botSeries(rows: readonly UsageRow[], ids: readonly string[], range: { from: string; to: string }, timeZone: string): Record<string, BotSeriesPoint[]> {
+  const byBot = new Map<string, UsageRow[]>(ids.map((id) => [id, []]));
+  for (const row of rows) byBot.get(row.botId)?.push(row);
+  return Object.fromEntries([...byBot].map(([id, own]) => [id, summarizeInsights(own, range, timeZone).buckets.map((bucket) => ({
+    start: bucket.start,
+    costUsd: bucket.costUsd,
+    tokens: bucket.input + bucket.cachedInput + bucket.output,
+  }))]));
+}
+
+export function seriesIds(value: string | null): string[] | null {
+  if (value === null) return null;
+  return [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean))].slice(0, MAX_SERIES);
+}
 
 export function createScopedInsightsRoutes(deps: { dataDir: string; access: UsageAccess }): RouteHandler {
   return async ({ path, method, res, json, url, auth }) => {
@@ -22,6 +41,13 @@ export function createScopedInsightsRoutes(deps: { dataDir: string; access: Usag
     await flushUsageLedger(deps.dataDir);
     const range = insightReadRange(from, to);
     const stamp = ledgerStamp(deps.dataDir, range);
+    const ids = seriesIds(url.searchParams.get("bots"));
+    if (ids) {
+      const bots = insightsMemo.get(`series|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
+        () => botSeries(filter(readUsage(deps.dataDir, range)), ids, { from, to }, timeZone));
+      res.setHeader("cache-control", "no-store");
+      return json(res, 200, { bots });
+    }
     const summary = insightsMemo.get(`scoped|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
       () => summarizeInsights(filter(readUsage(deps.dataDir, range)), { from, to }, timeZone));
     res.setHeader("cache-control", "no-store");

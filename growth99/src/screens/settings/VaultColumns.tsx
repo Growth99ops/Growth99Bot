@@ -85,30 +85,117 @@ export function VaultColumns() {
   if (!items) return null;
   return <>
     {rowsFor(elements, items.logins, items.secrets).map((row) => <Columns key={row.item.kind === "login" ? row.item.login.id : row.item.secret.id} row={row} />)}
-    <VaultCount logins={items.logins} secrets={items.secrets} />
+    <VaultStats logins={items.logins} secrets={items.secrets} />
+    <VaultTableHead />
+    <VaultFilterCounts logins={items.logins.length} secrets={items.secrets.length} />
   </>;
 }
 
-/** "5 items, 3 with 2-step verification": the Version 6 line under the saved list's title. */
-export function vaultCountLine(logins: readonly LoginSummary[], secrets: readonly unknown[]): string {
+interface Stat { value: number; label: string }
+
+/** The Version 6 strip over the saved list: what is saved, what has 2-step sign-in and what a bot has used. */
+export function vaultStats(logins: readonly LoginSummary[], secrets: ReadonlyArray<{ lastUsedAt?: number | null }>): Stat[] {
   const total = logins.length + secrets.length;
-  const twoStep = logins.filter((login) => login.hasTotp).length;
-  return `${total} ${total === 1 ? "item" : "items"}${twoStep ? `, ${twoStep} with 2-step verification` : ""}`;
+  return [
+    { value: total, label: total === 1 ? "item saved" : "items saved" },
+    { value: logins.filter((login) => login.hasTotp).length, label: "with 2-step sign-in" },
+    { value: [...logins, ...secrets].filter((item) => item.lastUsedAt).length, label: "used by a bot" },
+  ];
 }
 
-function VaultCount({ logins, secrets }: { logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> }) {
+type Where = "before" | "after" | "prepend";
+
+/** A host element of ours kept beside (or first inside) the element `selector` finds, while it exists. */
+function usePlaced(name: string, tag: string, selector: string, where: Where): HTMLElement | null {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    const head = document.querySelector<HTMLElement>('[data-look="settings"] [data-settings-block="saved-list"] > div:first-child');
-    if (!head) return;
-    const element = document.createElement("p");
-    element.setAttribute("data-g99-vault-count", "");
-    head.appendChild(element);
-    setHost(element);
-    return () => { element.remove(); setHost(null); };
-  }, []);
+    const root = document.querySelector<HTMLElement>('[data-look="settings"]');
+    if (!root) return;
+    const element = document.createElement(tag);
+    element.setAttribute(name, "");
+    const place = () => {
+      observer.disconnect();
+      const at = root.querySelector(selector);
+      if (!at) element.remove();
+      else if ((where === "before" ? at.previousElementSibling : where === "after" ? at.nextElementSibling : at.firstElementChild) !== element) {
+        if (where === "before") at.before(element);
+        else if (where === "after") at.after(element);
+        else at.prepend(element);
+      }
+      setHost(at ? element : null);
+      observer.observe(root, { childList: true, subtree: true });
+    };
+    const observer = new MutationObserver(place);
+    place();
+    return () => { observer.disconnect(); element.remove(); setHost(null); };
+  }, [name, tag, selector, where]);
+  return host;
+}
+
+const SAVED = '[data-vault] > [data-settings-block="saved-list"]';
+
+function VaultStats({ logins, secrets }: { logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> }) {
+  const host = usePlaced("data-g99-vault-stats", "div", SAVED, "before");
+  if (!host || !english() || (!logins.length && !secrets.length)) return null;
+  return createPortal(vaultStats(logins, secrets).map(({ value, label }) => <div key={label}><strong>{value}</strong><span>{label}</span></div>), host);
+}
+
+function VaultTableHead() {
+  const host = usePlaced("data-g99-vault-head", "div", `${SAVED} > [data-settings-rows]`, "prepend");
   if (!host || !english()) return null;
-  return createPortal(vaultCountLine(logins, secrets), host);
+  return createPortal(<><span>Name</span><span>Type</span><span>Used by</span><span>Last used</span></>, host);
+}
+
+export function VaultNote() {
+  const host = usePlaced("data-g99-vault-note", "p", SAVED, "after");
+  if (!host || !english()) return null;
+  return createPortal(<>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 11h12v9H6z M9 11V8a3 3 0 016 0v3" /></svg>
+    Values are encrypted on this server. A bot fills a saved login in on the site’s sign-in page and never reads the password back to you or to another bot.
+  </>, host);
+}
+
+function VaultFilterCounts({ logins, secrets }: { logins: number; secrets: number }) {
+  useEffect(() => {
+    const counts: Record<string, number> = { all: logins + secrets, logins, secrets };
+    const root = document.querySelector<HTMLElement>('[data-look="settings"]');
+    if (!root) return;
+    const mark = () => {
+      for (const button of root.querySelectorAll<HTMLElement>("[data-vault] button[data-vault-filter]")) {
+        const count = counts[button.getAttribute("data-vault-filter") ?? ""];
+        const next = count === undefined ? null : String(count);
+        if (button.getAttribute("data-g99-count") === next) continue;
+        if (next === null) button.removeAttribute("data-g99-count");
+        else button.setAttribute("data-g99-count", next);
+      }
+    };
+    mark();
+    const observer = new MutationObserver(mark);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      root.querySelectorAll("[data-g99-count]").forEach((button) => button.removeAttribute("data-g99-count"));
+    };
+  }, [logins, secrets]);
+  return null;
+}
+
+/** Upstream's search box drawn beside Add to Vault: typing here types into upstream's own box, which filters the list. */
+export function VaultSearch() {
+  const host = usePlaced("data-g99-vault-search", "span", `${SAVED}:has([data-vault-search]) > div:first-child [data-settings-actions]`, "prepend");
+  const [value, setValue] = useState("");
+  if (!host) return null;
+  const type = (next: string) => {
+    setValue(next);
+    const input = document.querySelector<HTMLInputElement>(`${SAVED} input[data-vault-search]`);
+    if (!input) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const upstream = document.querySelector<HTMLInputElement>(`${SAVED} input[data-vault-search]`);
+  return createPortal(
+    <input type="search" value={value} onChange={(event) => type(event.target.value)} placeholder={upstream?.placeholder ?? ""} aria-label={upstream?.getAttribute("aria-label") ?? upstream?.placeholder ?? ""} />,
+    host);
 }
 
 function english(): boolean {
@@ -135,8 +222,9 @@ function Columns({ row }: { row: Row }) {
   const bots = item.kind === "login" ? item.login.bots : item.secret.bots;
   const at = item.kind === "login" ? item.login.lastUsedAt : item.secret.lastUsedAt;
   return <>
-    {createPortal(item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
+    {createPortal(english() ? "Value hidden" : item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
     {createPortal(<>
+      <span data-g99-vault-type="">{item.kind === "login" ? "Login" : "Key"}</span>
       <Who bots={bots} />
       <span data-g99-vault-used="">{at ? t("settings.logins.used", { when: relativeTime(at) }) : t("settings.logins.neverUsed")}</span>
     </>, hosts.cols)}
