@@ -214,7 +214,7 @@ export function Growth99Rail() {
       <NavItem label="Settings" icon={PATHS.settings} active={at === "settings"} onClick={() => go("settings")} />
       <div className="g99-rail-spacer" />
       {desktop && (reader === "admin" || reader === "department") && <NavSpendCard compact={collapsed} onOpen={() => go("usage")} />}
-      {desktop && reader === "admin" && <NavLimits onOpen={() => go("usage")} />}
+      {desktop && reader !== "unknown" && <NavLimits admin={reader === "admin"} onOpen={reader === "none" ? undefined : () => go("usage")} />}
       <NavAccount />
       {desktop && <TopBar leave={leave} />}
       {desktop && <PaletteExtras />}

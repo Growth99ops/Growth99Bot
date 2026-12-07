@@ -128,6 +128,7 @@ Limits, on purpose:
 | `GET /api/growth99/me` | everyone | adds `departmentAdmin: [names]` (`""` is General; empty for admins) |
 | `GET /api/growth99/usage/insights?from&to&tz` | admins (whole server), department admins (their departments) | upstream's insights shape |
 | `GET /api/growth99/usage/all-time`, `GET /api/growth99/usage/accounts` | same scoping | as before |
+| `GET /api/growth99/usage/limits-summary` | everyone signed in | each provider's limits across its accounts, no account named (see "Limits left") |
 | `POST /api/bots` | department admins too | `{ name, title?, description?, modelSelection?, requireAvailableModel?, look fields, section? }` |
 | `GET /api/growth99/department-bots/templates` | admins, department admins | the library catalog, one-bot templates only |
 | `POST /api/growth99/department-bots/import` | admins, department admins | `{ department, library \| url \| files, preview? }` → `201 { bots, routines, … }` |
@@ -166,10 +167,14 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   - the 240px workspace nav: the brand row (custom title, server address), Home, Bots, Inbox (count), Automations
     (how many stopped), Team, then Apps, Usage, **Connect** (kept, though V6 leaves it out) and Settings; the
     "Spent in 30 days" card with a line of each day (admins: the server, department admins: their departments, from
-    upstream's insights or `/api/growth99/usage/insights`; members see no card); the "AI limits left" card (admins only,
-    as the Usage page: `/api/plan-usage` and `/api/growth99/usage/limits`), one row per connected provider with what is
-    left of its tightest window and, on hover or focus, its details beside the nav: every window with what is left and
-    when it resets, how many of its accounts can run and when the tightest one resets (Escape closes them). They are
+    upstream's insights or `/api/growth99/usage/insights`; members see no card); the "AI limits left" card (everyone
+    signed in: admins from the Usage page's reads, `/api/plan-usage` and `/api/growth99/usage/limits`; members,
+    department admins and viewers from `/api/growth99/usage/limits-summary`, which names no account), one row per
+    connected provider with what is left across its accounts (see "Limits left": a pool's windows are averaged, the
+    tightest is the row) and, on hover or focus, its details beside the nav: every window across the accounts with what
+    is left and when it resets, how many of its accounts can run, and for admins each account by its Settings name with
+    what is left of its tightest window (Escape closes them). The card's title opens Usage for admins and department
+    admins; members' rows show their details only. They are
     drawn in the page's `<body>` at a fixed place (`growth99/src/shell/floating-tip.ts`), because the nav scrolls and
     a scrolling box clips whatever sticks out of it; the account row (name, role) with upstream's account menu, and
     the theme switch;
@@ -281,8 +286,8 @@ upstream's Settings: every page, row, fold and action is upstream's, restyled th
   given to, then Members see, Roles, Department group chats and Access levels.
 - **AI** (`AiProviders.tsx`): Check again and Add a provider beside the title. Upstream's provider list is drawn as
   **Connected** (each provider's own mark from upstream's provider icons on a neutral plate, a status pill, how it signs
-  in or its pool, what is left of its tightest limit or how many of its pooled accounts can run, read from the Usage
-  page's limit reads, and Manage) and **Add a provider** tiles with See N more. Manage and Set up open upstream's own
+  in or its pool, what is left of its tightest limit across its accounts ("72% of gemini · weekly left across 5
+  accounts", with "1 of 5 at limit" in the pill), read from the Usage page's limit reads, and Manage) and **Add a provider** tiles with See N more. Manage and Set up open upstream's own
   folds in place, where the Pool accounts switch and members' accounts are as before.
 - **Vault**: Add to Vault beside the title, the All / Logins / Keys filter, the search, "Saved logins and keys" with its
   item count, and rows with a tile, the 2-step pill, the item's line, who may use it ("Any bot" or the bot), when it was
@@ -500,7 +505,8 @@ providers** (when every account of a pooled provider is limited, try other provi
   provider list in `shared/limit-backup.ts`) because it breaks those providers' terms and can get the accounts closed;
   the pool goes through the same check, so those accounts only stand in while the one in use is signed out, or when
   they are pay-per-use API keys (never for Antigravity, which has no keys). The switch says this on those providers,
-  reading upstream's list. Do not loosen this.
+  reading upstream's list. Do not loosen this. For a signed-out account, upstream weighs the bot's own backup list
+  (`signedOutChosen`); the pool's accounts are added after it there too, from the account the thread is on.
 - Saved in `<data dir>/growth99/account-pool.json` (`providers` per driver kind, e.g. `"antigravityAgent": true`;
   `enabled` is the older pool-everything switch and still counts for providers with no entry). `GET`/`PUT
   /api/growth99/account-pool` with `{ "providers": { "<driver>": bool } }` or `{ "otherProviders": bool }` (admins).
@@ -693,10 +699,21 @@ Code: `growth99/src/screens/team-apps-usage/Growth99UsagePage.tsx`, `UsageSpend.
 #### Limits left
 
 **Limits left** has a card per connected provider, the one with the least left first and at full width. Each card shows
-the provider's mark (the app's own provider icons), its plan or "Pool of N accounts", a pill (Healthy, Running low,
-"2 at limit"), a ring with what is **left** of its tightest limit window, a bar per account (or per limit window for a
-single account), when that window resets ("Resets at 5:30 AM, in 9h 20m") and the bots that use it. **Details** opens
-every account's own tile: each limit window ("5-hour · 98% left · resets 2:30 PM", "Weekly · 6% left · resets Thu 9:00
+the provider's mark (the app's own provider icons), its plan or "Pool of N accounts", a pill (Healthy, Running low, or
+"1 of 4 at limit" while some of its accounts are at their limit; red only when every account is, or when the combined
+number is 5% or less), a ring with what is **left** across its accounts, a bar per account named as in Settings → AI
+(or per limit window for a single account), when that window resets ("Resets at 5:30 AM, in 9h 20m") and the bots that
+use it.
+
+A provider with several accounts is summed up per window (`growth99/shared/limits-combined.ts`, one helper for the
+Usage page, the nav, Home and Settings → AI, and the server's members' summary): what each account has left of that
+window, added up and divided by the accounts that report it, so 4 accounts at 100, 100, 100 and 0 leave 75%. The window
+with the least left is the headline. Its reset is the soonest among the accounts at their limit in it (5% or less
+left), else the soonest among all. An account that shares no limits (signed in, but its read failed) counts as an account
+and is left out of the averages. The bars keep each account's own tightest window, so the one at 0 still shows.
+
+Accounts are named as in Settings → AI (the account's name there), else by the address it signed in with, else
+"Account 1", "Account 2" in Settings' order. **Details** opens every account's own tile: each limit window ("5-hour · 98% left · resets 2:30 PM", "Weekly · 6% left · resets Thu 9:00
 AM"), what the account used in the period (`GET /api/growth99/usage/accounts?from&to`, admins) and how many bots use it.
 Bars and rings are coloured by what is left (plenty; getting low at 25% or less; out at 5% or less), and each account
 is read aloud as "Claude usage: 5-hour 98% left, Weekly 6% left". When a provider is getting low, a banner says so with
@@ -733,7 +750,14 @@ How each provider's limits are read:
   on that account ("Couldn't read Antigravity's limits. Try Refresh."), never a broken page. An account whose config
   sets `usageMeter: false` is not read. `GET /api/growth99/usage/limits[?refresh=1]` (admins, upstream's
   `PlanProviderRow` shape: each group in `models`); the page reads it beside `/api/plan-usage`, so a slow CLI never
-  holds the other providers.
+  holds the other providers. Verification fixtures set `OMB_TEST_AGY_USAGE_FILE` (a JSON file of each account's
+  `agy usage --json` answer, by account id) instead of starting `agy` (`agy-fixture.ts`).
+- **Everyone's summary**: `GET /api/growth99/usage/limits-summary` (everyone signed in, viewers too) answers
+  `{ fetchedAt, providers: [{ driverKind, accounts, reporting, atLimit, windows: [{ section, label, left, resetsAt,
+  accounts, atLimit }] }] }`: each provider's combined windows and account counts, never an account's name, address,
+  id or plan. It reads what the admins' reads keep (plan usage 45 seconds, Antigravity 5 minutes per account, a read in
+  flight shared), takes no `?refresh=1`, and starts no `agy` of its own while those are fresh. Pay-per-use keys and
+  custom endpoints have no plan limits and are left out (`growth99/server/usage/limits-summary.ts`).
 - **Grok Build** and **ChatGPT signed in with Continue with ChatGPT**: their providers give no remaining usage to apps;
   the account says so with a link to Cursor's dashboard or ChatGPT's Usage page, as upstream does. Nothing is scraped.
 

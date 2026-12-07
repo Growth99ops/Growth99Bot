@@ -1,8 +1,11 @@
-// Growth99 customization: one line per connected AI provider, with what is left of its tightest limit, for the nav's
-// "AI limits left" card and Home's "AI limits" card. Built from the Usage page's own readings (limits-left.ts).
+// Growth99 customization: one line per connected AI provider, with what is left across its accounts
+// (growth99/shared/limits-combined.ts), for the nav's "AI limits left" card and Home's "AI limits" card. Admins' lines
+// are built from the Usage page's own readings (limits-left.ts) and name each account; everyone else's come from the
+// server's combined summary, which names none.
 import type { InstanceInfo } from "@/state/store";
+import { atLimitText, combineAccounts, type CombinedWindow, type LimitsSummaryProvider } from "../../shared/limits-combined";
 import { connected, groupByProvider } from "../screens/team-apps-usage/AccountLimits";
-import { mergeRows, metersOf, tightest, toneOf, usageElsewhere, type LeftTone, type Meter, type PlanProvider, type PlanUsageReport, type UsageElsewhere } from "../screens/team-apps-usage/limits-left";
+import { accountName, mergeRows, metersOf, tightest, toneOf, usageElsewhere, type LeftTone, type Meter, type PlanProvider, type PlanUsageReport, type UsageElsewhere } from "../screens/team-apps-usage/limits-left";
 
 const NAMES: Record<string, { short: string; long: string }> = {
   antigravityAgent: { short: "Gemini", long: "Google Gemini" },
@@ -18,16 +21,18 @@ export interface ProviderLimit {
   driverKind: string;
   short: string;
   long: string;
-  /** The first account, for the provider's mark. */
-  instance: InstanceInfo;
+  /** An account of the provider, for its mark; absent when this browser has none to show. */
+  instance: InstanceInfo | undefined;
   /** The tightest window across the provider's accounts; undefined when none of them shares its limits. */
-  low: Meter | undefined;
+  low: CombinedWindow | undefined;
   tone: LeftTone;
-  /** The other windows of the account with the least left, after `low`. */
-  more: Meter[];
+  /** The provider's other windows across its accounts, after `low`. */
+  more: CombinedWindow[];
   accounts: number;
   /** Accounts at a limit (5% or less left). */
   atLimit: number;
+  /** Admins only: each account by name with its tightest window. */
+  each?: Array<{ name: string; low: Meter | undefined }>;
   elsewhere: UsageElsewhere | null;
 }
 
@@ -36,29 +41,50 @@ const metersFor = (rows: ReadonlyMap<string, PlanProvider>) => (instance: Instan
   return row?.ok ? metersOf(row) : [];
 };
 
+const namesOf = (driverKind: string, plan: boolean, label: string) => (plan && NAMES[driverKind]) || { short: label, long: label };
+
+const byLeastLeft = (limits: ProviderLimit[]) => limits.sort((a, b) => (a.low?.left ?? 101) - (b.low?.left ?? 101));
+
 export function providerLimits(instances: readonly InstanceInfo[], ...reports: Array<PlanUsageReport | null>): ProviderLimit[] {
   const rows = mergeRows(...reports);
   const meters = metersFor(rows);
   const accounts = instances.filter((instance) => connected(instance, rows.get(instance.instanceId)));
-  return groupByProvider(accounts).map((group) => {
-    const each = new Map(group.accounts.map((instance) => [instance, meters(instance)]));
-    const low = tightest([...each.values()].flat());
-    const lowest = low ? group.accounts.find((instance) => each.get(instance)!.includes(low)) : undefined;
-    const names = NAMES[group.driverKind] && group.key === group.driverKind ? NAMES[group.driverKind]! : { short: group.label, long: group.label };
+  return byLeastLeft(groupByProvider(accounts).map((group): ProviderLimit => {
+    const each = group.accounts.map(meters);
+    const combined = combineAccounts(each);
     return {
       key: group.key,
       driverKind: group.driverKind,
-      short: names.short,
-      long: names.long,
-      instance: group.accounts[0]!,
+      ...namesOf(group.driverKind, group.key === group.driverKind, group.label),
+      instance: group.accounts[0],
+      low: combined.low,
+      tone: combined.low ? toneOf(combined.low.left) : "ok",
+      more: combined.windows.filter((window) => window !== combined.low),
+      accounts: combined.accounts,
+      atLimit: combined.atLimit,
+      ...(group.accounts.length > 1 ? { each: group.accounts.map((instance, index) => ({ name: accountName(instance, rows.get(instance.instanceId), index), low: tightest(each[index]!) })) } : {}),
+      elsewhere: combined.low ? null : group.accounts.map(usageElsewhere).find(Boolean) ?? null,
+    };
+  }));
+}
+
+/** The server's members' summary, with a mark from this browser's copy of an account of the same provider. */
+export function providerLimitsFromSummary(providers: readonly LimitsSummaryProvider[], instances: readonly InstanceInfo[]): ProviderLimit[] {
+  return byLeastLeft(providers.map((provider): ProviderLimit => {
+    const low = tightest(provider.windows);
+    return {
+      key: provider.driverKind,
+      driverKind: provider.driverKind,
+      ...namesOf(provider.driverKind, true, provider.driverKind),
+      instance: instances.find((instance) => instance.driverKind === provider.driverKind),
       low,
       tone: low ? toneOf(low.left) : "ok",
-      more: lowest ? each.get(lowest)!.filter((meter) => meter !== low) : [],
-      accounts: group.accounts.length,
-      atLimit: group.accounts.filter((instance) => (tightest(each.get(instance)!)?.left ?? 100) <= 5).length,
-      elsewhere: low ? null : group.accounts.map(usageElsewhere).find(Boolean) ?? null,
+      more: provider.windows.filter((window) => window !== low),
+      accounts: provider.accounts,
+      atLimit: provider.atLimit,
+      elsewhere: null,
     };
-  }).sort((a, b) => (a.low?.left ?? 101) - (b.low?.left ?? 101));
+  }));
 }
 
 /** "of this session left", "of this week left", "Gemini · Weekly left". */
@@ -75,9 +101,10 @@ export function windowName(meter: Meter): string {
   return meter.section ? `${meter.section} · ${meter.label}` : meter.label;
 }
 
-/** "Healthy", "Getting low", "2 at limit". */
+/** "Healthy", "Getting low", "1 of 4 at limit": a pool with one account out is not out. */
 export function providerStatus(limit: Pick<ProviderLimit, "low" | "atLimit" | "accounts">): { text: string; tone: LeftTone } {
-  if (limit.atLimit > 0) return { text: limit.accounts > 1 ? `${limit.atLimit} at limit` : "At limit", tone: limit.atLimit >= limit.accounts ? "danger" : "warning" };
+  const limited = atLimitText(limit);
+  if (limited) return { text: limited, tone: limit.atLimit >= limit.accounts || (limit.low && toneOf(limit.low.left) === "danger") ? "danger" : "warning" };
   if (limit.low && toneOf(limit.low.left) !== "ok") return { text: "Getting low", tone: "warning" };
   return { text: "Healthy", tone: "ok" };
 }

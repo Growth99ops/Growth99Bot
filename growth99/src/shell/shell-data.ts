@@ -62,7 +62,7 @@ function timeZone(): string {
 }
 
 /** Bumps every `everyMs` while mounted. */
-function useTick(everyMs: number, on: boolean): number {
+export function useTick(everyMs: number, on: boolean): number {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!on) return;
