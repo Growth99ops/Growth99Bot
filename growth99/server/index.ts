@@ -2,6 +2,7 @@
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import { createSettingsOverviewRoutes } from "./settings/overview.ts";
 import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
+import { createMcpServersMemberView } from "./connected-tools/mcp-member-view.ts";
 import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
 import type { SessionRecord } from "../../server/sessions.ts";
@@ -13,6 +14,7 @@ import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./d
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 import { createMemberAccountsGate } from "./member-accounts.ts";
+import { createMemberAddAccountAnswers } from "./accounts/member-answers.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 import { createBotStatsRoutes } from "./bots/stats.ts";
@@ -21,6 +23,9 @@ import { createUsageAccess } from "./usage/access.ts";
 import { createScopedInsightsRoutes } from "./usage/insights.ts";
 import { AntigravityLimits, createLimitsRoutes, type LimitsRouteDeps } from "./usage/limits.ts";
 import { runAgyUsage } from "./usage/agy-runner.ts";
+import { fixtureAgyRun, fixtureSnapshot } from "./usage/agy-fixture.ts";
+import { createLimitsSummaryRoutes } from "./usage/limits-summary.ts";
+import { loadPlanUsage, planAccountsFromInstances } from "../../server/plan-usage.ts";
 import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
@@ -112,12 +117,20 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
-  deps.routes.push(createLimitsRoutes({ ...deps.usageLimits, limits: new AntigravityLimits({ run: runAgyUsage }) }));
+  const antigravityLimits = new AntigravityLimits({ run: fixtureAgyRun() ?? runAgyUsage });
+  const usageLimits = { configs: deps.usageLimits.configs, snapshot: fixtureSnapshot(deps.usageLimits.snapshot) };
+  deps.routes.push(createLimitsRoutes({ ...usageLimits, limits: antigravityLimits }));
+  deps.routes.push(createLimitsSummaryRoutes({
+    ...usageLimits,
+    limits: antigravityLimits,
+    planUsage: (configs) => loadPlanUsage({ accounts: planAccountsFromInstances(configs) }),
+  }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
-  deps.routes.unshift(createConnectedToolsMemberView());
+  deps.routes.unshift(createMemberAddAccountAnswers());
+  deps.routes.unshift(createConnectedToolsMemberView(), createMcpServersMemberView());
   deps.routes.push(createSettingsOverviewRoutes());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);

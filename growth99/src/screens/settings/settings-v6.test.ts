@@ -91,11 +91,11 @@ describe("connected providers", () => {
     expect(summary.left).toEqual({ text: "62% of 5-hour left", percent: 62, tone: "ok" });
   });
 
-  it("counts a pool's accounts at their limit and those that can still run", () => {
+  it("shows what is left across a pool's accounts and how many are at their limit", () => {
     const summary = providerSummary([account("a"), account("b"), account("c")], true, new Map([["a", limit("a", 0)], ["b", limit("b", 40)]]));
-    expect(summary.pill).toEqual({ text: "1 at limit", tone: "warning" });
+    expect(summary.pill).toEqual({ text: "1 of 3 at limit", tone: "warning" });
     expect(summary.line).toBe("Max plan, signed in. Pool of 3 accounts");
-    expect(summary.left).toEqual({ text: "2 of 3 accounts can run", percent: 67, tone: "warning" });
+    expect(summary.left).toEqual({ text: "20% of 5-hour left across 2 accounts", percent: 20, tone: "warning" });
   });
 
   it("asks for attention when no account is signed in", () => {

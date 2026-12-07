@@ -52,7 +52,7 @@ import type { SessionRegistry } from "../sessions.ts";
 import type { Store } from "../store.ts";
 import type { BusyFlag, ConfigStatus } from "./config.ts";
 import { ownSignInRoute, withOwnStatus, type OwnSignInRouteDeps } from "./own-sign-in.ts";
-import { PASS, type RouteHandler } from "./table.ts";
+import { PASS, type RouteHandler } from "./table.ts"; import { memberSignInMethod } from "../../growth99/shared/member-copy.ts"; // growth99: a member's ChatGPT sign-in method
 
 export interface InstanceRouteDeps {
   store: Pick<Store, "bots" | "tasks">;
@@ -88,10 +88,10 @@ export interface InstanceRouteDeps {
 
 /** The engines as a member (a client-scope session) sees them: names, models and capabilities, never the signed-in
  * account, CLI paths, sign-in commands or a server's address. */
-function memberInstances(described: unknown): unknown[] {
+export function memberInstances(described: unknown): unknown[] { // growth99: exported for members' add-account answers
   return (Array.isArray(described) ? described as Array<Record<string, any>> : []).map((instance) => ({
     instanceId: instance.instanceId, driverKind: instance.driverKind, displayName: instance.displayName, readOnly: true,
-    ...(instance.ownSignIn ? { ownSignIn: true, ...(instance.authentication ? { authentication: instance.authentication } : {}) } : {}),
+    ...memberSignInMethod(instance) /* growth99: a member's ChatGPT sign-in method */, ...(instance.ownSignIn ? { ownSignIn: true, ...(instance.authentication ? { authentication: instance.authentication } : {}) } : {}),
     ...(instance.icon ? { icon: instance.icon } : {}), ...(instance.access ? { access: instance.access } : {}),
     models: instance.models, ...(instance.capabilities ? { capabilities: instance.capabilities } : {}),
     snapshot: { state: instance.snapshot?.state, ...(typeof instance.snapshot?.authenticated === "boolean" ? { authenticated: instance.snapshot.authenticated } : {}) },

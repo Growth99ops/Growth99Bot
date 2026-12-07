@@ -1,5 +1,5 @@
-// Growth99 customization: the Usage page's "Limits left" (design V6): a card per connected provider with a ring for its
-// tightest limit, each account (or each limit window) as a bar, when it resets and which bots use it; a banner when a
+// Growth99 customization: the Usage page's "Limits left" (design V6): a card per connected provider with a ring for what
+// is left across its accounts (growth99/shared/limits-combined.ts), each account (or each limit window) as a bar, when it resets and which bots use it; a banner when a
 // provider is running low. Every number is what is LEFT, read as AccountLimits reads it (upstream's `/api/plan-usage`
 // and Growth99's `agy usage` reading for Antigravity). "Details" opens every account's own tile.
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -12,25 +12,23 @@ import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { poolOn, POOL_PATH, setAccountPool, useAccountPool, type PoolSettings } from "../../pool/pool-settings";
 import { AccountTiles, readState, rowMeters, useAccountUsage, useShown, type LimitReports, type ProviderGroup } from "./AccountLimits";
 import { robotColor } from "./Growth99Robot";
-import { meterName, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits, type Meter, type PlanProvider } from "./limits-left";
+import { atLimitText, combineAccounts, type CombinedWindow } from "../../../shared/limits-combined";
+import { accountName, meterName, resetClock, resetIn, tightest, toneOf, usageElsewhere, whyNoLimits, type Meter, type PlanProvider } from "./limits-left";
 import { RingGauge } from "./RingGauge";
 import { closeGrowth99Usage } from "./usage-page-state";
 
 export interface ProviderSummary {
   group: ProviderGroup;
-  low: Meter | undefined;
+  /** The provider's tightest window across its accounts. */
+  low: CombinedWindow | undefined;
   accounts: Array<{ instance: InstanceInfo; low: Meter | undefined }>;
   atLimit: number;
 }
 
-export function summarize(group: ProviderGroup, metersFor: (instance: InstanceInfo) => Meter[]): ProviderSummary {
-  const accounts = group.accounts.map((instance) => ({ instance, low: tightest(metersFor(instance)) }));
-  return {
-    group,
-    accounts,
-    low: tightest(accounts.flatMap(({ low }) => (low ? [low] : []))),
-    atLimit: accounts.filter(({ low }) => low !== undefined && toneOf(low.left) === "danger").length,
-  };
+export function summarize(group: ProviderGroup, metersFor: (instance: InstanceInfo) => Meter[], now = Date.now()): ProviderSummary {
+  const each = group.accounts.map((instance) => ({ instance, meters: metersFor(instance) }));
+  const combined = combineAccounts(each.map(({ meters }) => meters), now);
+  return { group, accounts: each.map(({ instance, meters }) => ({ instance, low: tightest(meters) })), low: combined.low, atLimit: combined.atLimit };
 }
 
 /** Least left first; providers that show no limits last. */
@@ -41,9 +39,10 @@ export function byLeastLeft(cards: readonly ProviderSummary[]): ProviderSummary[
 export function pillOf(card: ProviderSummary): { tone: "ok" | "warning" | "danger" | "idle"; text: string } {
   if (!card.low) return { tone: "idle", text: "Limits not shown" };
   const tone = toneOf(card.low.left);
+  const limited = atLimitText({ accounts: card.accounts.length, atLimit: card.atLimit });
+  if (limited) return { tone: tone === "danger" || card.atLimit >= card.accounts.length ? "danger" : "warning", text: limited };
   if (tone === "ok") return { tone, text: "Healthy" };
-  if (tone === "warning") return { tone, text: "Running low" };
-  return { tone, text: card.accounts.length > 1 ? `${card.atLimit} at limit` : "At limit" };
+  return { tone, text: tone === "warning" ? "Running low" : "At limit" };
 }
 
 /** "Resets at 5:30 AM, in 9h 20m". */
@@ -128,7 +127,7 @@ function ProviderCard({ card, wide, pooled, rows, bots, details }: {
       {low ? (
         <div className="g99-u-limit-body">
           <div className="g99-u-limit-ring">
-            <RingGauge left={low.left} size={wide ? 140 : 124} caption={`left · ${low.label}`} label={`${low.left}% of ${meterName(low)} left`} />
+            <RingGauge left={low.left} size={wide ? 140 : 124} caption={`left · ${low.label}`} label={`${low.left}% of ${meterName(low)} left${low.accounts > 1 ? ` across ${low.accounts} accounts` : ""}`} />
             {wide && multi && (
               <div className="g99-u-limit-count">
                 <div className="g99v-num">{room.toLocaleString()}</div>
@@ -140,7 +139,7 @@ function ProviderCard({ card, wide, pooled, rows, bots, details }: {
           <div className="g99-u-limit-bars" data-grid={wide && multi ? "" : undefined}>
             {multi
               ? accounts.map(({ instance, low: accountLow }, index) => (
-                <Bar key={instance.instanceId} meter={accountLow} label={instance.snapshot.account?.email?.trim() || rows.get(instance.instanceId)?.email || `Account ${index + 1}`} />
+                <Bar key={instance.instanceId} meter={accountLow} label={accountName(instance, rows.get(instance.instanceId), index)} />
               ))
               : meters.map((meter) => <Bar key={meterName(meter)} meter={meter} label={meterName(meter)} />)}
           </div>
