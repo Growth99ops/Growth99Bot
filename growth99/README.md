@@ -514,11 +514,13 @@ can then use it, and it can be pooled. Only admins remove, sign out or rename an
 (`CLIENT_ALLOW` lets them create accounts and sign in only accounts added after setup, never the built-in ones), and a
 member cannot sign in over an account that is already signed in (`growth99/server/member-accounts.ts`). Upstream's own
 rules still apply: Claude and ChatGPT sign-ins finish in a browser on the server's computer. Members get a read-only copy
-of each account, without its address or sign-in method, so the cards group them by engine instead
+of each account, without its address, CLI paths or install details, so the cards group them by engine instead
 (`growth99/src/member-account-group.ts`): Claude, Antigravity, and Codex as ChatGPT; pay-per-use keys and custom
-endpoints are left out. That copy has no install details either, so a member's Antigravity sign-in keeps upstream's
-Google sign-in panel, with the box for the pasted code, when the account list is read again (coming back from the
-Google tab reads it), instead of turning into "not ready" (`growth99/src/member-sign-in.ts`).
+endpoints are left out. Adding an account answers members with that same copy (`growth99/server/accounts/member-answers.ts`;
+upstream answers with the admin's). A ChatGPT account's copy keeps how it signs in (`authentication.method` alone,
+`growth99/shared/member-copy.ts`), so a member gets the right sign-in steps (Continue with ChatGPT or a device code). A
+member's Antigravity sign-in shows upstream's Google sign-in panel, with the box for the pasted code, and keeps it when
+the account list is read again (coming back from the Google tab reads it) (`growth99/src/member-sign-in.ts`).
 
 ### Removing an account that bots use
 

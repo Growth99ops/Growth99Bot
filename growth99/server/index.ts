@@ -13,6 +13,7 @@ import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./d
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 import { createMemberAccountsGate } from "./member-accounts.ts";
+import { createMemberAddAccountAnswers } from "./accounts/member-answers.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
 import { createAllTimeUsageRoutes } from "./usage/all-time.ts";
 import { createBotStatsRoutes } from "./bots/stats.ts";
@@ -117,6 +118,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
+  deps.routes.unshift(createMemberAddAccountAnswers());
   deps.routes.unshift(createConnectedToolsMemberView());
   deps.routes.push(createSettingsOverviewRoutes());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
