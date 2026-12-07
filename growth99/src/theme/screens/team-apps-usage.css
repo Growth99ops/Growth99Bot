@@ -1621,9 +1621,15 @@
       font: 600 32px/1.15 var(--g99v-display);
       letter-spacing: -0.025em;
     }
+    > header > div:first-child {
+      min-width: 0;
+      flex: 1 1 340px;
+    }
     > header > div:last-child {
       flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
+      margin-left: auto;
     }
     > header > div:last-child > button,
     > header > div:last-child > details > summary {

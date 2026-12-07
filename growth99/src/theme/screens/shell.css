@@ -640,7 +640,14 @@
   position: relative;
   width: 38px;
   padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
   color: var(--color-ink-secondary);
+}
+.g99-btn.g99-topbar-bell:hover,
+.g99-btn.g99-topbar-bell[aria-expanded="true"] {
+  background: var(--g99-subtle);
 }
 .g99-topbar-bell-dot {
   position: absolute;
@@ -878,7 +885,7 @@
   scrollbar-width: none;
 }
 .g99-filters .g99-seg > button {
-  padding: 5px 8px;
+  padding: 5px 6px;
 }
 .g99-filter-empty {
   margin: 10px 14px 0;
@@ -1098,6 +1105,9 @@
     :is([data-sidebar-section-line], [data-section]) > button:first-child {
       padding: 0;
       font-size: 13px;
+    }
+    :is([data-sidebar-section-line], [data-section]) > button:first-child > [data-section-mark-icon] {
+      display: none;
     }
     :is([data-sidebar-section-line], [data-section]) > button:first-child > span {
       color: var(--color-ink-secondary);

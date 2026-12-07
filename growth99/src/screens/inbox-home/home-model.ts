@@ -37,6 +37,17 @@ export function runsToday(runs: readonly RoutineRun[], now = Date.now()): RunsTo
   };
 }
 
+/** How many of `times` fall on each of the last `days` local days, oldest first, today last. */
+export function perDay(times: readonly number[], days: number, now = Date.now()): number[] {
+  const today = startOfToday(now);
+  const counts = new Array<number>(days).fill(0);
+  for (const at of times) {
+    const back = Math.round((today - startOfToday(at)) / DAY);
+    if (back >= 0 && back < days) counts[days - 1 - back]! += 1;
+  }
+  return counts;
+}
+
 export type TodayState = "failed" | "finished" | "next" | "scheduled" | "running";
 
 export interface TodayItem { key: string; at: number; name: string; botId: string; state: TodayState }

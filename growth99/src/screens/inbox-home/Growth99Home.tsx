@@ -3,6 +3,7 @@
 // comes from upstream's own state or routes; spend and limits show only to people allowed to read them.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Gauge, Inbox, RotateCw } from "lucide-react";
 
 import type { InboxRow } from "../../../../shared/inbox";
 import { plainPreviewText } from "../../../../shared/plain-preview";
@@ -25,13 +26,16 @@ import { useProviderLimits } from "../../shell/NavLimits";
 import { providerStatus } from "../../shell/provider-limits";
 import { useSpend } from "../../shell/shell-data";
 import { closeHome, useLeaveOnNavigation } from "./home-state";
-import { greeting, homeSummary, runsToday, TODAY_WORD, todayTimeline } from "./home-model";
+import { greeting, homeSummary, perDay, runsToday, TODAY_WORD, todayTimeline } from "./home-model";
 import { dayAndTime, NoFace, StuckAutomationRow, useStuckAutomations } from "./needs";
 import { Face, QuickAsk } from "./QuickAsk";
 
 const NEEDS_SHOWN = 4;
 const LATEST_SHOWN = 4;
 const WORKING_SHOWN = 3;
+const SPARK_DAYS = 7;
+const SPARK_WIDTH = 84;
+const SPARK_HEIGHT = 34;
 
 let lastSession: SessionState | null = null;
 
@@ -63,12 +67,28 @@ function Card({ title, sub, link, onLink, children }: { title: string; sub?: str
   );
 }
 
-function Stat({ dot, label, value, line, onClick }: { dot: string; label: string; value: string; line: string; onClick(): void }) {
+/** The last days of a stat as a small line with the area under it; nothing while every day is zero. */
+function StatSpark({ values }: { values: readonly number[] }) {
+  if (values.length < 2 || values.every((value) => value <= 0)) return null;
+  const top = Math.max(...values);
+  const points = values.map((value, index) => `${Math.round((index / (values.length - 1)) * SPARK_WIDTH)},${Math.round(SPARK_HEIGHT - 3 - (value / top) * (SPARK_HEIGHT - 6))}`);
   return (
-    <button type="button" className="g99-home-stat" onClick={onClick}>
-      <span className="g99-home-stat-label"><span className="g99-home-stat-dot" data-tone={dot} aria-hidden="true" />{label}</span>
-      <span className="g99-home-stat-value g99-num">{value}</span>
-      <span className="g99-home-stat-line">{line}</span>
+    <svg className="g99-home-spark" aria-hidden="true" viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`} width={SPARK_WIDTH} height={SPARK_HEIGHT}>
+      <polygon points={`0,${SPARK_HEIGHT} ${points.join(" ")} ${SPARK_WIDTH},${SPARK_HEIGHT}`} fill="currentColor" opacity="0.12" />
+      <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function Stat({ dot, label, value, line, series, onClick }: { dot: string; label: string; value: string; line: string; series: readonly number[]; onClick(): void }) {
+  return (
+    <button type="button" className="g99-home-stat" data-tone={dot} onClick={onClick}>
+      <span className="g99-home-stat-text">
+        <span className="g99-home-stat-label"><span className="g99-home-stat-dot" data-tone={dot} aria-hidden="true" />{label}</span>
+        <span className="g99-home-stat-value g99-num">{value}</span>
+        <span className="g99-home-stat-line">{line}</span>
+      </span>
+      <StatSpark values={series} />
     </button>
   );
 }
@@ -110,6 +130,11 @@ export function Growth99Home() {
   const minute = Math.floor(now / 60_000) * 60_000;
   const today = useMemo(() => runsToday(runs, minute), [runs, minute]);
   const timeline = useMemo(() => todayTimeline(routines, runs, minute), [routines, runs, minute]);
+  const trend = useMemo(() => {
+    const ran = runs.filter((run) => run.status !== "queued").map((run) => run.startedAt ?? run.scheduledFor);
+    const failed = runs.filter((run) => run.status === "failed" || run.status === "missed").map((run) => run.startedAt ?? run.scheduledFor);
+    return { runs: perDay(ran, SPARK_DAYS, minute), failed: perDay(failed, SPARK_DAYS, minute), inbox: perDay((view?.rows ?? []).map((row) => row.at), SPARK_DAYS, minute) };
+  }, [runs, view, minute]);
   const rerun = stuck.filter(({ status }) => status.state === "needs-you" && status.fix === "run");
   const faceOf = (id: string | undefined): BotFace | undefined => (id ? faces.find((face) => face.id === id) : undefined);
   const botName = (id: string) => bots.find((bot) => bot.id === id)?.name ?? "";
@@ -119,9 +144,9 @@ export function Growth99Home() {
   const toAutomations = () => go(() => dispatch({ type: "showRoutines" }));
   const toUsage = () => go(openGrowth99Usage);
   const suggestions = [
-    ...(rerun.length ? [{ key: "rerun", text: `Run the ${rerun.length} stopped ${rerun.length === 1 ? "automation" : "automations"} again`, run: () => { for (const item of rerun) void actions.runNow(item.automation); } }] : []),
-    { key: "finished", text: "What finished today?", run: () => setPrompt({ text: "What finished today?", at: Date.now() }) },
-    ...(admin ? [{ key: "limits", text: "Which AI limits are low?", run: toUsage }] : []),
+    ...(rerun.length ? [{ key: "rerun", icon: <RotateCw size={14} aria-hidden="true" />, text: `Run the ${rerun.length} stopped ${rerun.length === 1 ? "automation" : "automations"} again`, run: () => { for (const item of rerun) void actions.runNow(item.automation); } }] : []),
+    { key: "finished", icon: <Inbox size={14} aria-hidden="true" />, text: "What finished today?", run: () => setPrompt({ text: "What finished today?", at: Date.now() }) },
+    ...(admin ? [{ key: "limits", icon: <Gauge size={14} aria-hidden="true" />, text: "Which AI limits are low?", run: toUsage }] : []),
   ];
 
   return createPortal(
@@ -137,7 +162,7 @@ export function Growth99Home() {
               </div>
               <QuickAsk prompt={prompt} />
               <div className="g99-home-suggestions">
-                {suggestions.map((item) => <button key={item.key} type="button" className="g99-glass-chip" onClick={item.run}>{item.text}</button>)}
+                {suggestions.map((item) => <button key={item.key} type="button" className="g99-glass-chip" onClick={item.run}>{item.icon}{item.text}</button>)}
               </div>
             </div>
             <div className="g99-home-hero-side">
@@ -161,10 +186,12 @@ export function Growth99Home() {
 
           <section className="g99-home-stats" aria-label="Today at a glance">
             <Stat dot="warning" label="Needs you" value={String(waiting)}
-              line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped` : waiting ? "waiting on your answer" : "all caught up"} onClick={() => toInbox()} />
-            <Stat dot="accent" label="Runs today" value={String(today.total)} line={`${today.finished} finished, ${today.failed} failed`} onClick={toAutomations} />
-            <Stat dot="blue" label="Inbox" value={String(unread)} line="new results from bots" onClick={() => toInbox()} />
-            {spend && <Stat dot="purple" label="Spent today" value={formatUsd(spend.today) || "$0"} line={`${formatUsd(spend.total) || "$0"} in 30 days`} onClick={toUsage} />}
+              line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped` : waiting ? "waiting on your answer" : "all caught up"}
+              series={trend.failed} onClick={() => toInbox()} />
+            <Stat dot="accent" label="Runs today" value={String(today.total)} line={`${today.finished} finished, ${today.failed} failed`} series={trend.runs} onClick={toAutomations} />
+            <Stat dot="blue" label="Inbox" value={String(unread)} line="new results from bots" series={trend.inbox} onClick={() => toInbox()} />
+            {spend && <Stat dot="purple" label="Spent today" value={formatUsd(spend.today) || "$0"} line={`${formatUsd(spend.total) || "$0"} in 30 days`}
+              series={spend.daily.slice(-SPARK_DAYS)} onClick={toUsage} />}
           </section>
 
           <div className="g99-home-grid">
