@@ -2723,27 +2723,35 @@
 }
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) body [role="dialog"][aria-labelledby="team-library-title"] {
-    inset: var(--g99-topbar-height, 8px) 8px 8px var(--g99-nav-width, 76px);
+    inset: var(--g99-topbar-height, 8px) 0 0 var(--g99-nav-width, 76px);
     border: 0;
     border-radius: 0;
 
+    & > header {
+      position: relative;
+      padding-bottom: 52px;
+    }
     & > div:has(> label input) {
-      top: 37px;
-      right: 392px;
+      top: 89px;
+      right: auto;
+      left: 32px;
     }
     & > div:has(> label input) > label {
       width: 240px;
     }
+    & .g99-tpl-describe {
+      position: absolute;
+      top: 89px;
+      left: 280px;
+    }
+    & [data-template-gallery] {
+      padding-top: 22px;
+    }
+    & section[aria-labelledby="ready-bots-title"] > [role="group"] {
+      align-self: flex-start;
+      justify-content: flex-start;
+    }
   }
-}
-@media (min-width: 768px) and (max-width: 1199px) {
-  :root:is([data-skin="midnight"], [data-skin="daylight"]) body [role="dialog"][aria-labelledby="team-library-title"] > div:has(> label input) {
-    position: static;
-    padding: 12px 32px 0;
-  }
-}
-.g99-tpl-describe {
-  order: -1;
 }
 
 /* What's new (V6 "Announcements": upstream's Announcements page with AnnouncementsHead.tsx): every update on one

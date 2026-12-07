@@ -1408,11 +1408,11 @@
       gap: 2px;
     }
     [data-settings-block="saved-list"]:has(> div > [data-vault-filter], > div > [data-vault-search]) {
-      margin-top: 57px;
+      margin-top: 55px;
     }
     [data-settings-block="saved-list"] > div:first-child [data-settings-actions] {
       position: absolute;
-      top: -93px;
+      top: -95px;
       right: 4px;
     }
     [data-settings-block="saved-list"]:has(> div > [data-vault-filter], > div > [data-vault-search]) > div:first-child [data-settings-actions] {
