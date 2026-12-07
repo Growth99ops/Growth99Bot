@@ -1116,6 +1116,11 @@
       font-weight: 600;
       line-height: 20px;
     }
+    :is([data-sidebar-section-line], [data-section]) > button:first-child > [data-section-trail] {
+      min-width: 0;
+      margin-inline-start: 0;
+      justify-content: flex-start;
+    }
     :is([data-sidebar-section-line], [data-section]) > button:first-child > svg {
       order: 2;
       width: 15px;

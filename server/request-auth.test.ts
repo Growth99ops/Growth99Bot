@@ -198,7 +198,7 @@ describe("scopes", () => {
       ["PATCH", "/api/bots/x/model"], ["PATCH", "/api/groups/g/setup"], ["POST", "/api/teams/import"], ["POST", "/api/share/import"], ["POST", "/api/share/export"],
       ["POST", "/api/team-library/github"], ["GET", "/api/setup-import/grok"],
       ["GET", "/api/bots/x/memory"], ["PUT", "/api/bots/x/memory"], ["PUT", "/api/sidebar-sections/coordination"], ["PUT", "/api/groups/order"], ["GET", "/api/threads/t/events"],
-      ["GET", "/api/mcp/servers"], ["POST", "/api/mcp/servers"], ["GET", "/api/bots/x/mcp-servers"], ["POST", "/api/connectors/slack/authorize"],
+      ["POST", "/api/mcp/servers"], ["GET", "/api/bots/x/mcp-servers"], /* growth99: members read the MCP servers list */ ["POST", "/api/connectors/slack/authorize"],
       ["POST", "/api/bots/x/slack-management"], ["GET", "/api/bots/x/slack-management/extra"], ["POST", "/api/bots/x/library"], ["GET", "/api/bots/x/library/extra"],
       ["PUT", "/api/config"], ["POST", "/api/auth/pairing"], ["GET", "/api/auth/sessions"], ["DELETE", "/api/auth/sessions/abc"],
       ["POST", "/api/live/session"], ["POST", "/api/live/call/end"], ["GET", "/api/live/call"], ["PATCH", "/api/live/settings"],
@@ -484,6 +484,30 @@ describe("resolveRequestAuth", () => {
       request({ host: "127.0.0.1:8799" }, "POST"),
       options("/api/internal/coordinate-bots"),
     ).auth?.kind).toBe("loopback");
+  });
+
+  it("lets only the desktop's own page or main process read or press Update all's engines over loopback", () => {
+    const options = { sessions, cookieName, streamPath: "/api/events", url: new URL("/api/updates/engines", "http://x"), loopbackMutationToken: "owner-token-123" };
+    const owner = { "x-openmausbot-desktop-owner": "owner-token-123" };
+    for (const method of ["GET", "POST"]) {
+      const program = resolveRequestAuth(request({ host: "127.0.0.1:8799" }, method), options);
+      expect(program.auth, `${method} from a local program`).toBeNull();
+      expect(program.status).toBe(403);
+      const crossSite = resolveRequestAuth(request({ host: "127.0.0.1:8799", origin: "http://127.0.0.1:9000", "sec-fetch-site": "cross-site", ...owner }, method), options);
+      expect(crossSite.auth, `${method} from another page`).toBeNull();
+      expect(resolveRequestAuth(request({ host: "127.0.0.1:8799", ...owner }, method), options).auth?.kind, `${method} from the desktop`).toBe("loopback");
+    }
+  });
+
+  it("lets only the desktop's own page or main process take or let go of the restart hold over loopback", () => {
+    const options = { sessions, cookieName, streamPath: "/api/events", url: new URL("/api/updates/hold", "http://x"), loopbackMutationToken: "owner-token-123" };
+    const owner = { "x-openmausbot-desktop-owner": "owner-token-123" };
+    for (const method of ["POST", "DELETE"]) {
+      const program = resolveRequestAuth(request({ host: "127.0.0.1:8799" }, method), options);
+      expect(program.auth, `${method} from a local program`).toBeNull();
+      expect(program.status).toBe(403);
+      expect(resolveRequestAuth(request({ host: "127.0.0.1:8799", ...owner }, method), options).auth?.kind, `${method} from the desktop`).toBe("loopback");
+    }
   });
 
   it("never grants loopback trust to a request that came through a proxy, whatever Host it carries", () => {

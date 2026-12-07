@@ -592,7 +592,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts|limits-summary)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/connectors(?:\/(?:catalog|connected|suggestions))?$/ },
+  { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
   // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/my-vault$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/my-vault\/secrets$/ },
@@ -718,6 +718,10 @@ function mutatingPublicRoute(method: string, path: string): boolean {
   if (upper === "GET" && (/^\/api\/webhooks\/[\w-]+\/address$/.test(path) || /^\/api\/(?:bots\/[\w-]+\/)?local-computer$/.test(path))) return true;
   // Hands out what a Grok Bot wrote about the person, from their Downloads folder.
   if (upper === "GET" && path === "/api/setup-import/grok") return true;
+  // Tells how many chats answer and asks npm for engine versions: Update all's, never a local program's.
+  if (path === "/api/updates/engines") return true;
+  // Holds this server's restart for an update: the updater's (Update all or the quiet install), never a local program's.
+  if (path === "/api/updates/hold") return true;
   // Drives a bot's browser: a WebSocket upgrade is a GET, but what it carries is input.
   if (/^\/api\/bots\/[\w-]+\/browser\/(?:stream|desktop)$/.test(path)) return true;
   // Shows the bots' USB phone: a WebSocket upgrade is a GET that a local process could send without an Origin.
