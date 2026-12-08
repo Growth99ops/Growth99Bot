@@ -1884,8 +1884,17 @@ button.g99-u-bot-row:hover {
    growth99/src/screens/team-apps-usage/Growth99TeamMap.tsx over upstream's canvas. */
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) main:has([data-g99-team-map]) {
+    overflow-y: auto;
     background: var(--g99v-frame);
     color: var(--g99v-ink);
+
+    > div:has([data-g99-team-map]) {
+      flex: 1 0 auto;
+    }
+    [data-g99-team-map] ~ [data-team-canvas] {
+      position: absolute;
+      inset: 0;
+    }
 
     > header {
       align-items: flex-end;
@@ -2053,10 +2062,11 @@ button.g99-u-bot-row:hover {
   color: var(--g99v-ink-3);
 }
 .g99-tm {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 20;
   display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
   box-sizing: border-box;
   flex-direction: column;
   padding: 14px 28px 32px;
@@ -2066,8 +2076,7 @@ button.g99-u-bot-row:hover {
 }
 .g99-tm-board {
   display: flex;
-  min-height: 0;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   padding: 22px 22px 18px;
   border: 1px solid var(--g99v-line);
@@ -2078,12 +2087,10 @@ button.g99-u-bot-row:hover {
 }
 .g99-tm-scroll {
   display: flex;
-  min-height: 0;
-  flex: 1;
+  flex: 1 0 auto;
   flex-direction: column;
   margin: -10px;
   padding: 10px;
-  overflow: auto;
 }
 .g99-tm-you-row,
 .g99-tm-trunk {
