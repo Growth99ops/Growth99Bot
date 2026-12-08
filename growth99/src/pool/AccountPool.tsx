@@ -10,7 +10,7 @@ import { api } from "@/state/api";
 import { engineDisplayName } from "@/lib/engine-name";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { otherSignInOfSameSubscription } from "../../../shared/limit-backup";
-import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
+import { ownPick, POOL_PATH, poolOn, serverPinned, setAccountPool, setOwnPick, useAccountPool, type PoolSettings } from "./pool-settings";
 import { planProviderLabel } from "./provider-label";
 
 export function accountLabel(instance: Pick<InstanceInfo, "instanceId" | "displayName" | "snapshot">): string {
@@ -96,7 +96,8 @@ export function poolLine(count: number, sameSubscription: boolean): string {
 }
 
 /** In the chat's model menu, a pooled provider shows once and this line says so; the server picks the account. "Pick one
- * account" lists every account and keeps the bot on the one picked, until "Use the whole pool". */
+ * account" lists every account: an admin keeps the bot on the one picked, until "Use the whole pool"; a member's pick
+ * stays on their own chat, as every member's model pick does, and only their menu lists the accounts. */
 export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId: string }) {
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
@@ -106,11 +107,15 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
   const pinned = settings.pinned?.[botId] === true;
   const pool = active && poolOn(settings, active.driverKind) ? instances.filter((instance) => instance.driverKind === active.driverKind) : [];
   const pin = async (next: boolean) => {
+    if (!admin || (!serverPinned(botId) && ownPick(settings, botId))) {
+      setOwnPick(botId, next);
+      return;
+    }
     setBusy(true);
     try {
       setAccountPool(await api<PoolSettings>(POOL_PATH, { method: "PUT", body: JSON.stringify({ pin: { botId, pinned: next } }) }));
     } catch {
-      // members cannot change it; the line keeps saying what the bot uses
+      // the line keeps saying what the bot uses
     } finally {
       setBusy(false);
     }
@@ -122,10 +127,8 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
           <span className="min-w-0 flex-1 truncate" title={admin ? pool.map(accountLabel).join("\n") : undefined}>
             {pinned ? `One account: ${accountLabel(active)}` : poolLine(pool.length, otherSignInOfSameSubscription(pool[0]!, pool[1]!))}
           </span>
-          {admin && (
-            <button type="button" disabled={busy} className="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-menu-hover disabled:opacity-50"
-              onClick={() => void pin(!pinned)}>{pinned ? "Use the whole pool" : "Pick one account"}</button>
-          )}
+          <button type="button" disabled={busy} className="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-menu-hover disabled:opacity-50"
+            onClick={() => void pin(!pinned)}>{pinned ? "Use the whole pool" : "Pick one account"}</button>
         </div>
       )}
     </>
