@@ -1,45 +1,20 @@
 import { t } from "@/lib/i18n";
 import { ActivitySection } from "../../ActivitySection";
-import { AdminOnly } from "../../AdminOnly";
 import { AttachmentStorageSettings } from "../../AttachmentStorageSettings";
 import { AccessOverview } from "../../bot-access/AccessOverview";
-import { CompanyBackupSettings } from "../../CompanyBackupSettings";
-import { ImportSettings } from "../../ImportSettings";
 import { PeopleSection } from "../../PeopleSection";
 import { SettingsGroup, SettingsRows } from "../../SettingsPrimitives";
 import { ThreadCleanupSettings } from "../../ThreadCleanupSettings";
-import { UsageSection } from "../../UsageSection";
 import { VaultSettings } from "../../VaultSettings";
-import { WorkspaceBackupSettings } from "../../WorkspaceBackupSettings";
 import { WorkspacesSection } from "../../WorkspacesSection";
 import { AdvancedPagePart } from "../AdvancedSection";
 import { useSettingsShell } from "../settings-shell";
-import { MoveSection } from "./PlacePages";
 // growth99: the fork's customizations (growth99/README.md).
 import { DepartmentAccessCard } from "../../../../growth99/src/DepartmentAccessCard";
 import { DepartmentVault } from "../../../../growth99/src/DepartmentVault"; import { MemberVault } from "../../../../growth99/src/MemberVault";
 
 export function VaultPage() {
   return <div data-settings-block="saved" className="flex flex-col gap-6">{/* growth99: a member's own Vault and a department admin's */}<MemberVault /><DepartmentVault /><VaultSettings /></div>;
-}
-
-export function SpendingPage() {
-  return <div data-settings-block="summary" className="flex flex-col gap-6"><AdminOnly note="settings.adminOnly.usage"><UsageSection /></AdminOnly></div>;
-}
-
-export function ImportExportPage() {
-  return <AdminOnly>
-    <WorkspaceBackupSettings layout={({ importRow, exportRow }) => <>
-      <SettingsGroup label={t("settings.data.bringIn")} block="bring-in">
-        <ImportSettings>{importRow}</ImportSettings>
-      </SettingsGroup>
-      <SettingsGroup label={t("settings.data.takeOut")} block="take-out">
-        <SettingsRows>{exportRow}</SettingsRows>
-        <CompanyBackupSettings />
-      </SettingsGroup>
-      <MoveSection />
-    </>} />
-  </AdminOnly>;
 }
 
 export function DataPage() {

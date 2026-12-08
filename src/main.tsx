@@ -24,6 +24,7 @@ import { endedBeforeReload, forgetEndedSession } from "./lib/session-ended";
 import { signInGateShown } from "./lib/sign-in-gate";
 import { startDesktopLaunchMarks } from "./lib/launch-marks";
 import { serverFetch } from "./lib/relay-server";
+import { startStaleChunkGuard } from "./lib/stale-chunk";
 import "./styles.css";
 // growth99: the Growth99 look, over upstream's default skins (growth99/README.md).
 import "../growth99/src/theme/growth99-theme.css";
@@ -41,6 +42,8 @@ const pageLanguage = loadPageLanguage();
 // The app is its own chunk, so these pages don't parse it. Everywhere else its fetch starts now, alongside the session
 // read, instead of after it. A failed fetch renders as a throw, so PageBoundary offers a reload.
 const PAGES_WITHOUT_THE_APP = new Set(["/home", "/pair", "/desktop-viewer", "/local-app"]);
+// A chunk the server no longer serves (a redeploy mid-session) reloads the tab instead of leaving it on the error page.
+startStaleChunkGuard();
 const loadApp = () => import("./App").catch((error: unknown) => ({ default: (): never => { throw error; } }));
 const appPage = PAGES_WITHOUT_THE_APP.has(location.pathname) ? null : loadApp();
 if (appPage) startDesktopLaunchMarks();
