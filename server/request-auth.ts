@@ -11,6 +11,7 @@ import type { Scope, SessionRecord, SessionRegistry } from "./sessions.ts";
 import { denyReason as companionDenial, isCompanionNotice } from "../companion/src/routes.ts";
 import type { ServerTextParams } from "../shared/server-text.ts";
 import { userError, type UserError, type UserErrorKey } from "./user-errors.ts";
+import { membersSignInToMcp } from "../growth99/server/connected-tools/mcp-card-sign-in.ts"; // growth99: members sign in to shared MCP servers (growth99/README.md)
 
 /** `owner`: the machine's owner. `service`: a shared server where every bot's shell is a loopback caller too,
  * so loopback without a session may reach only SERVICE_ALLOW. */
@@ -336,7 +337,7 @@ export function clearSessionCookie(name: string): string {
 }
 
 /** What a `client` session may do. Default deny: a new route is admin-only until listed here. */
-export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: RegExp; feature?: "sharedComputers" }> = [
+export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: RegExp; feature?: "sharedComputers"; when?: () => boolean /* growth99 */ }> = [
   { methods: ["GET"], path: /^\/api\/auth\/session$/ },
   { methods: ["GET"], path: /^\/api\/notifications$/ },
   { methods: ["POST"], path: /^\/api\/notifications\/read-all$/ },
@@ -591,6 +592,8 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself; everyone reads the combined AI limits (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts|limits-summary)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
+  // growth99: members with an email sign in to a shared MCP server from Apps; the Growth99 gate refuses everyone else who is not an admin (growth99/README.md).
+  { methods: ["GET", "POST", "DELETE"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/sign-in(?:\/[0-9a-f-]{36})?$/, when: membersSignInToMcp },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
   // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
@@ -603,6 +606,7 @@ export function requiredScope(method: string, path: string, features: { sharedCo
   const upper = method.toUpperCase();
   for (const rule of CLIENT_ALLOW) {
     if (rule.feature && features[rule.feature] !== true) continue;
+    if (rule.when && !rule.when()) continue; // growth99: a row is on only while its Growth99 switch is
     if (rule.path.test(path) && rule.methods.includes(upper)) return "client";
   }
   return "admin";

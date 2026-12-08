@@ -110,4 +110,20 @@ posixOnly("Growth99 members sign in from a shared MCP server's card, end to end"
     expect(await (await fetch(started.body.url)).text()).toMatch(/^Signed in\./);
     await expect.poll(() => JSON.stringify(dump()?.prompt ?? "").includes("the person signed in to postiz"), { timeout: 20_000 }).toBe(true);
   }, 90_000);
+
+  it("lets a member sign in from Apps → MCP servers, and keeps signing out and everyone else admins'", async () => {
+    const added = await api("POST", "/api/mcp/servers", { name: "planner", type: "http", url: `${provider!.url}/mcp-oauth-dynamic` });
+    expect(added.status, JSON.stringify(added.body)).toBeLessThan(300);
+    const start = "/api/mcp/servers/planner/sign-in";
+    expect(await api("POST", start, undefined, PHONE)).toMatchObject({ status: 403, body: { error: "forbidden: this session lacks the admin scope" } });
+    expect(await api("POST", start, undefined, VIC)).toEqual({ status: 403, body: { error: VIEW_ONLY_ERROR } });
+
+    const started = await api("POST", start, undefined, ANA);
+    expect(started.status, JSON.stringify(started.body)).toBe(200);
+    expect(started.body.auth.phase).toBe("waiting");
+    expect(await (await fetch(started.body.auth.authorizationUrl)).text()).toMatch(/^Signed in\./);
+    await expect.poll(async () => (await api("GET", `${start}/${started.body.auth.flowId}`, undefined, ANA)).body.auth?.phase, { timeout: 20_000 }).toBe("succeeded");
+
+    expect((await api("POST", "/api/mcp/servers/planner/sign-out", undefined, ANA)).status).toBe(403);
+  }, 60_000);
 });
