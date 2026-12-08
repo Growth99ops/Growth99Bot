@@ -13,6 +13,7 @@ import { removeTempDir, waitForExit } from "../../../server/testing/cleanup.ts";
 import { startFakePostiz, type FakePostiz } from "../../../server/testing/fake-postiz.ts";
 import { freePortBlock } from "../../../server/testing/ports.ts";
 import { VIEW_ONLY_ERROR } from "../department-access/viewer-gate.ts";
+import { COMMAND_TEST_ADMINS_ONLY } from "./mcp-panel-gate.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const FAKE_CLI = join(ROOT, "server", "testing", "fake-claude-cli.ts");
@@ -111,7 +112,7 @@ posixOnly("Growth99 members sign in from a shared MCP server's card, end to end"
     await expect.poll(() => JSON.stringify(dump()?.prompt ?? "").includes("the person signed in to postiz"), { timeout: 20_000 }).toBe(true);
   }, 90_000);
 
-  it("lets a member sign in from Apps → MCP servers, and keeps signing out and everyone else admins'", async () => {
+  it("lets a member sign in to and test a server from Apps → MCP servers, and keeps changing it and everyone else admins'", async () => {
     const added = await api("POST", "/api/mcp/servers", { name: "planner", type: "http", url: `${provider!.url}/mcp-oauth-dynamic` });
     expect(added.status, JSON.stringify(added.body)).toBeLessThan(300);
     const start = "/api/mcp/servers/planner/sign-in";
@@ -124,6 +125,14 @@ posixOnly("Growth99 members sign in from a shared MCP server's card, end to end"
     expect(await (await fetch(started.body.auth.authorizationUrl)).text()).toMatch(/^Signed in\./);
     await expect.poll(async () => (await api("GET", `${start}/${started.body.auth.flowId}`, undefined, ANA)).body.auth?.phase, { timeout: 20_000 }).toBe("succeeded");
 
+    const tested = await api("POST", "/api/mcp/servers/planner/test", undefined, ANA);
+    expect(tested.status, JSON.stringify(tested.body)).toBe(200);
+    expect(tested.body.ok).toBe(true);
+    expect((await api("POST", "/api/mcp/servers/planner/test", undefined, PHONE)).status).toBe(403);
     expect((await api("POST", "/api/mcp/servers/planner/sign-out", undefined, ANA)).status).toBe(403);
+    expect((await api("PATCH", "/api/mcp/servers/planner", { enabled: false }, ANA)).status).toBe(403);
+
+    expect((await api("POST", "/api/mcp/servers", { name: "local", command: process.execPath, args: ["-e", ""] })).status).toBeLessThan(300);
+    expect(await api("POST", "/api/mcp/servers/local/test", undefined, ANA)).toEqual({ status: 403, body: { error: COMMAND_TEST_ADMINS_ONLY } });
   }, 60_000);
 });

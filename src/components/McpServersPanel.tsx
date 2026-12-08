@@ -35,7 +35,7 @@ import { isRemoteMcpListing, type McpServerListing } from "./mcp-draft";
 import { HOSTED_KEY_HEADER, HOSTED_MCP_APPS, hostedConnections, hostedMcpApp, hostedServerName, mcpServerConnected, ownMcpServer, type HostedApp, type HostedConnections, type HostedMcpAppId } from "@/lib/hosted-mcp-apps";
 import { CHAT_TOOL_LIMIT, chatToolBudgetFit } from "../../shared/tool-budget";
 import { openBotSettings } from "./bot-panel/panel-link";
-import { memberSignedInMcp } from "../../growth99/src/mcp-member-sign-in"; // growth99: members sign in to shared MCP servers
+import { mayTurnOnMcp } from "../../growth99/src/mcp-member-sign-in"; // growth99: members sign in to shared MCP servers
 
 export interface ProbeResult {
   ok: boolean;
@@ -219,7 +219,7 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
     loadGeneration.current += 1;
     forgetProbe(name);
     let result: ProbeResult = await toolsCheck(name, api);
-    if (result.ok) {
+    if (result.ok && mayTurnOnMcp()) { // growth99: turning a server on stays admins'
       try {
         listed((await api(`/api/mcp/servers/${encodeURIComponent(name)}`, { method: "PATCH", body: JSON.stringify({ enabled: true }) })).servers);
         switchedOn.current[name] = Date.now();
@@ -364,11 +364,10 @@ export function McpServersPanel({ embedded = false, hostedCards, hideHosted = fa
       if (!mounted.current || controller.signal.aborted) return;
       if (result.phase === "succeeded") {
         setSignInFlow({ ...result, flowId: null, authorizationUrl: null });
-        if (await memberSignedInMcp(api, listed)) return; // growth99: a member's sign-in ends here
         const tested = hosted ? await signedInToolsCheck(server.name, api, controller.signal, hosted.label) : await toolsCheck(server.name, api, controller.signal);
         if (controller.signal.aborted || !mounted.current) return;
         setProbe((current) => ({ ...current, [server.name]: tested }));
-        if (!tested.ok) return;
+        if (!tested.ok || !mayTurnOnMcp()) return; // growth99: turning a server on stays admins'
         const enabled = await api(`/api/mcp/servers/${server.name}`, { method: "PATCH", body: JSON.stringify({ enabled: true }) });
         if (!mounted.current) return;
         listed(enabled.servers);
