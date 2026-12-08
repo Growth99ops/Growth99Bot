@@ -15,7 +15,7 @@ import { usePopoverDismiss } from "@/hooks/use-popover-dismiss";
 import { type Bot, type InstanceInfo } from "@/state/store";
 import { useMenuMotion } from "../MenuMotion";
 import { modelMenuKey, modelMenuPointerMove } from "../model-menu-keys";
-import { SIMPLE_POPOVER_WIDTH } from "../ModelPicker";
+import { SIMPLE_POPOVER_WIDTH } from "../ModelPicker"; import { v6PickerWidth } from "../../../growth99/src/chat/ModelPickerPanes"; // growth99: Version 6 model menu
 import { InstanceProviderMark } from "../ProviderIcons";
 import { SimpleModelMenu } from "../SimpleModelMenu";
 import { BackupReasoning } from "../BackupReasoning";
@@ -69,7 +69,7 @@ function BackupChooser({ bot, current, exclude, onPick, label, title, buttonRef,
       const anchor = triggerRef.current?.getBoundingClientRect();
       const menu = menuRef.current;
       if (!anchor || !menu) return;
-      setPlacement((locked) => pickerPlacement(anchor, { width: SIMPLE_POPOVER_WIDTH, height: menu.offsetHeight },
+      setPlacement((locked) => pickerPlacement(anchor, { width: v6PickerWidth(SIMPLE_POPOVER_WIDTH) /* growth99: two panes */, height: menu.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight }, locked ?? undefined));
     };
     place();
@@ -183,7 +183,7 @@ function BackupChooser({ bot, current, exclude, onPick, label, title, buttonRef,
             left: placement?.left ?? 0,
             top: placement?.top,
             bottom: placement?.bottom,
-            width: placement?.width ?? SIMPLE_POPOVER_WIDTH,
+            width: placement?.width ?? v6PickerWidth(SIMPLE_POPOVER_WIDTH), // growth99: two panes
             maxHeight: placement?.maxHeight,
             transformOrigin: placement?.origin,
             visibility: placement ? undefined : "hidden",
