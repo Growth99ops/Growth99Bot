@@ -592,8 +592,9 @@ export const CLIENT_ALLOW: ReadonlyArray<{ methods: readonly string[]; path: Reg
   // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself; everyone reads the combined AI limits (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts|limits-summary)|department-vault|department-bots\/templates)$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
-  // growth99: members with an email sign in to a shared MCP server from Apps; the Growth99 gate refuses everyone else who is not an admin (growth99/README.md).
+  // growth99: members with an email sign in to a shared MCP server from Apps and test one reached by URL; the Growth99 gate refuses everyone else who is not an admin (growth99/README.md).
   { methods: ["GET", "POST", "DELETE"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/sign-in(?:\/[0-9a-f-]{36})?$/, when: membersSignInToMcp },
+  { methods: ["POST"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/test$/, when: membersSignInToMcp },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
   // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
