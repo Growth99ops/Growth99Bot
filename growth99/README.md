@@ -617,8 +617,11 @@ model chip, "Use <bot>'s model" and the bot profile's Model card say "Antigravit
 stands for the account in use while it is signed in, else the first signed-in account, so a signed-out account never
 makes the pool read "Sign in". Admins can press **Pick one account**: every account shows under its own name, and the
 bot stays on the one picked, with no pool moves, until **Use the whole pool**. Saved per bot as `pinned` in
-`account-pool.json`; `PUT /api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. A member's
-pick still stays on their chat.
+`account-pool.json`; `PUT /api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. Members
+and department admins have **Pick one account** too, in the model menu and in a failed turn's Switch model: their menu
+lists every account, and the one they pick is for their own chat only (members never change a shared bot), so when the
+account in use reaches its limit they can move their chat to another account by hand. That list is kept per browser
+(`localStorage` `growth99.pool.ownPicks`) until **Use the whole pool**. Nothing moves by itself at a limit.
 
 The same-plan rule is unchanged: a pool of Antigravity (or Claude, ChatGPT, Grok) sign-ins only stands in while the one
 in use is signed out. When that account reaches its usage limit the chat says so; the pool does not move by itself to
