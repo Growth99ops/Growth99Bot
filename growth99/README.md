@@ -449,9 +449,13 @@ admins read "Only an admin of this installation can sign in to …". Now anyone 
 in from a card in a chat they can see. The sign-in is the server's, so every bot that uses that MCP server then uses it,
 as when an admin signs in. Still refused: viewers (the view-only gate), people who signed in with a pairing code (no
 address to tie the sign-in to), and a Team Cloud, which keeps upstream's rule (each person signs in to their own
-servers). Adding, changing, removing and signing out a server in Settings stay admins'. The page the browser shows after
+servers). The same people can press **Sign in** on a shared server in **Apps → MCP servers** (for example Cloudflare);
+before, that answered "forbidden: this session lacks the admin scope". After a member signs in there the list is read
+again; testing the server's tools and turning a server on stay admins', so a server that is off stays off until an admin
+turns it on. Adding, changing, removing and signing out a server stay admins'. The page the browser shows after
 the provider's sign-in still says "return to OpenMausBot". Code: `growth99/server/connected-tools/mcp-card-sign-in.ts`,
-test `mcp-card-sign-in.e2e.test.ts` (a real server with a stand-in OAuth provider; set `G99_E2E_FORCE=1` on Windows).
+`growth99/src/mcp-member-sign-in.ts`, test `mcp-card-sign-in.e2e.test.ts` (a real server with a stand-in OAuth
+provider, both ways in; set `G99_E2E_FORCE=1` on Windows).
 
 ### Members' own Vault entries
 
