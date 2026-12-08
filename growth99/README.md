@@ -730,8 +730,8 @@ parts inside them read upstream's colour names, which take the design's values t
   columns (34px face, a status dot that bobs while it works, a "Lead" tag on its chief, what it is on, in the warning
   colour while it needs you) and "+ Add a bot to <department>" (upstream's add or remove bots). The footer has the
   legend ("No dot means idle"), upstream's message bar and a **Show screens** switch (upstream's own). Bots without a
-  department are the "General" card; who hands work to whom stays in upstream's list under the map. The board scrolls
-  inside itself (the design scrolls the page).
+  department are the "General" card; who hands work to whom stays in upstream's list under the map. The whole page
+  scrolls, as the design does: the board grows with its departments, and the message bar stays in its last row.
 - **Bot quick card**: pressing a bot opens a card beside its row and marks the row (tint and accent ring): its
   department, Working / Needs you / Idle (or Paused), what it is on (the thread's title, its latest step and when it
   started; no "step N of M", nothing estimates it), its model, **Message**, **Profile** and, for admins, **Pause** /
@@ -875,7 +875,8 @@ capped at a year. Export CSV stays per period (at most a year, upstream's limit)
 - **One summary per ledger state.** The server keeps each usage summary (upstream's `/api/usage/insights`, Growth99's
   scoped insights, All time and per-account use) while the month files it read are unchanged, for 60 seconds at most
   and 24 answers in all (`growth99/server/usage/insights-memo.ts`). All time keeps its answer 30 seconds through new
-  turns. Each answer is kept per reader and, for a department admin, per department and its bots.
+  turns. Growth99's answers are shared by everyone who reads the same rows (every admin, or department admins of the
+  same departments and bots), so one new turn is summed up once, not once per open app; upstream's insights stay per reader.
 - **Half the work per summary.** Local days and hours are read once per quarter hour (`local-clock.ts`).
 - **Fewer live reads.** After turns start or end the page reads again 5 seconds later for Today, 15 for 30 days, 30 for
   90 days and a minute for All time; Last month never changes, and a hidden page waits until it is shown.

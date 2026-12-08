@@ -7,7 +7,7 @@ import { summarizeInsights, validTimeZone } from "../../../server/usage-insights
 import { flushUsageLedger, readUsage } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
-import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
+import { insightsMemo, ledgerStamp } from "./insights-memo.ts";
 
 export const ALL_TIME_PATH = "/api/growth99/usage/all-time";
 const MONTH_FILE = /^(\d{4})-(\d{2})\.jsonl$/;
@@ -41,7 +41,7 @@ export function createAllTimeUsageRoutes(deps: { dataDir: string; access: UsageA
     const to = today(timeZone);
     const from = firstUsageDay(deps.dataDir) ?? to;
     const stamp = ledgerStamp(deps.dataDir, "all");
-    const summary = insightsMemo.get(`all-time|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${timeZone}|${to}`, stamp, () => {
+    const summary = insightsMemo.get(`all-time|${deps.dataDir}|${deps.access.scopeKey(auth)}|${timeZone}|${to}`, stamp, () => {
       const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }));
       return summarizeInsights(rows, { from: from > to ? to : from, to }, timeZone);
     }, ALL_TIME_FRESH_MS);

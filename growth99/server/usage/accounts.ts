@@ -4,7 +4,7 @@ import { flushUsageLedger, readUsage, type UsageRow } from "../../../server/usag
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { firstUsageDay } from "./all-time.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
-import { insightsMemo, ledgerStamp, readerKey } from "./insights-memo.ts";
+import { insightsMemo, ledgerStamp } from "./insights-memo.ts";
 
 export const ACCOUNTS_USAGE_PATH = "/api/growth99/usage/accounts";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,7 +43,7 @@ export function createAccountsUsageRoutes(deps: { dataDir: string; access: Usage
     if (!first || to < first) return json(res, 200, { accounts: {} });
     const range = { from: new Date(`${from < first ? first : from}T00:00:00Z`), to: new Date(`${to}T23:59:59.999Z`) };
     const stamp = ledgerStamp(deps.dataDir, range);
-    const accounts = insightsMemo.get(`accounts|${deps.dataDir}|${readerKey(auth)}|${deps.access.scopeKey(auth)}|${from}|${to}`, stamp, () => usageByAccount(filter(readUsage(deps.dataDir, range))));
+    const accounts = insightsMemo.get(`accounts|${deps.dataDir}|${deps.access.scopeKey(auth)}|${from}|${to}`, stamp, () => usageByAccount(filter(readUsage(deps.dataDir, range))));
     res.setHeader("cache-control", "no-store");
     return json(res, 200, { accounts });
   };
