@@ -16,6 +16,7 @@ import { isLoopbackHost, isProxied, provesSameOrigin, requestOrigin, type Reques
 import { serverLine, type ServerLineKey } from "../server-lines.ts";
 import { appLabel } from "../team-connections.ts";
 import { runsElsewhere } from "./mcp-config.ts";
+import { memberSignsInFromMcpCard } from "../../growth99/server/connected-tools/mcp-card-sign-in.ts"; // growth99: members sign in from MCP cards (growth99/README.md)
 
 interface CardStore {
   messagesFor(threadId: string): readonly Message[];
@@ -131,7 +132,7 @@ export function createMcpSignInCards(deps: McpSignInCardDeps) {
   /** A shared server's sign-in becomes every bot's, so it takes an admin, as Settings does. A personal one is the turn's
    * person's own sign-in, so only they may make it. Null: this asker may; else the sentence the card shows them. */
   function mayAuthorize(auth: RequestAuth, name: string, label: string, threadId: string, language: string | undefined): string | null {
-    if (!deps.personal().includes(name)) return auth.scopes.includes("admin") ? null : serverLine(language, "server.mcp.signIn.adminOnly", { label });
+    if (!deps.personal().includes(name)) return auth.scopes.includes("admin") || memberSignsInFromMcpCard(auth) ? null : serverLine(language, "server.mcp.signIn.adminOnly", { label }); // growth99: members and department admins sign in from a card
     const person = deps.turnPerson(threadId);
     if (person && auth.kind === "session" && personKey(auth.session) === person) return null;
     return person ? serverLine(language, "server.mcp.signIn.onlyPerson", { name: deps.personName(person) }) : serverLine(language, "server.mcp.signIn.onlyOwner");
