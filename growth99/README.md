@@ -443,6 +443,16 @@ hold a key, and no bot's own server, whose bot they may not see. Before, upstrea
 stayed on "Loading MCP servers…". Adding, changing and removing a server stay admins'. Code:
 `growth99/server/connected-tools/mcp-member-view.ts`.
 
+**Signing in to an MCP server from a chat.** When a bot adds a shared MCP server that needs a sign-in (Basecamp, Linear,
+any OAuth server), it shows a **Sign in** card in the chat. Upstream let only admins press it, so members and department
+admins read "Only an admin of this installation can sign in to …". Now anyone signed in with an email address can sign
+in from a card in a chat they can see. The sign-in is the server's, so every bot that uses that MCP server then uses it,
+as when an admin signs in. Still refused: viewers (the view-only gate), people who signed in with a pairing code (no
+address to tie the sign-in to), and a Team Cloud, which keeps upstream's rule (each person signs in to their own
+servers). Adding, changing, removing and signing out a server in Settings stay admins'. The page the browser shows after
+the provider's sign-in still says "return to OpenMausBot". Code: `growth99/server/connected-tools/mcp-card-sign-in.ts`,
+test `mcp-card-sign-in.e2e.test.ts` (a real server with a stand-in OAuth provider; set `G99_E2E_FORCE=1` on Windows).
+
 ### Members' own Vault entries
 
 On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.

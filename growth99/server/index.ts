@@ -3,6 +3,7 @@
 import { createSettingsOverviewRoutes } from "./settings/overview.ts";
 import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
 import { createMcpServersMemberView } from "./connected-tools/mcp-member-view.ts";
+import { letMembersSignInFromMcpCards } from "./connected-tools/mcp-card-sign-in.ts";
 import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
 import type { SessionRecord } from "../../server/sessions.ts";
@@ -131,6 +132,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createMemberAddAccountAnswers());
   deps.routes.unshift(createConnectedToolsMemberView(), createMcpServersMemberView());
+  letMembersSignInFromMcpCards(!deps.teamCloud);
   deps.routes.push(createSettingsOverviewRoutes());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));
   startAccountPool(deps.dataDir);
