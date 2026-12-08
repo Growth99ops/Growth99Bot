@@ -38,7 +38,7 @@ import { useAiSwitch } from "@/lib/ai-switch";
 import { usePickerPane } from "@/lib/model-picker-pane";
 import { SimpleModelTrigger } from "./ModelPickerTrigger";
 import { USAGE_WARN_WIDENS, UsageBars, UsageMenuRows } from "./EngineUsage";
-import { PoolMenuLine, usePooledPicker } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
+import { PoolMenuLine, usePooledPicker, usePoolNames } from "../../growth99/src/pool/AccountPool"; // growth99: account pool
 import { chatPickSetsDefault } from "../../growth99/src/model-pick"; import { v6PickerWidth } from "../../growth99/src/chat/ModelPickerPanes"; // growth99: a chat pick sets the bot's model; Version 6 model menu
 import { Select } from "./Select";
 
@@ -284,7 +284,7 @@ export function ModelPicker({
 
   const selection = bot.modelSelection;
   const refocusAfterPick = useRefocusAfterPick(menuRef, open, selection, query);
-  const instances = withTypedModels(state.instances, selection, query);
+  const instances = usePoolNames(withTypedModels(state.instances, selection, query), bot.id); // growth99: a pooled provider reads as the pool
   const active = instances.find((instance) => instance.instanceId === selection.instanceId);
   const pickerInstances = usePooledPicker(configuredModelInstances(instances, selection.instanceId), bot.id, selection.instanceId); // growth99: a pooled provider is one entry
   const selectedVariantLabel = selection.variant === undefined ? undefined : variantLabel(
@@ -432,7 +432,7 @@ export function ModelPicker({
 
   const profile = (state.profile?.id === bot.id ? state.profile : undefined) ?? bot;
   const follows = threadId ? profile.tasks?.find((task) => task.threadId === threadId)?.followsBotModel : undefined;
-  const botModelInstance = state.instances.find((instance) => instance.instanceId === profile.modelSelection.instanceId);
+  const botModelInstance = instances.find((instance) => instance.instanceId === profile.modelSelection.instanceId); // growth99: a pooled provider reads as the pool
   const botModelName = botModelInstance ? `${engineDisplayName(botModelInstance)} · ${modelLabel(botModelInstance, profile.modelSelection.model)}${variantSuffix(botModelInstance, profile.modelSelection.model, profile.modelSelection.variant)}` : profile.modelSelection.model;
 
   const pickBotModel = () => {

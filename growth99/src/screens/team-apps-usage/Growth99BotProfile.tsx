@@ -27,6 +27,7 @@ import { identityStyle } from "../../chat/BotPlate";
 import { useBotFootprint } from "../../chat/bot-footprint";
 import { openBotMenu, statusOf } from "./bot-status";
 import { teamLinks } from "./Growth99TeamMap";
+import { usePoolNames } from "../../pool/AccountPool";
 
 function Card({ title, subtitle, action, children, className }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -320,7 +321,7 @@ export function Growth99BotProfile({ bot, onAll }: { bot: Bot; onAll(): void }) 
   const status = statusOf(bot);
   const paused = isPausedHere(config, "bot", bot.id);
   const held = !paused && isBotHeld(config, bot.id);
-  const instance = instances.find((candidate) => candidate.instanceId === bot.modelSelection.instanceId);
+  const instance = usePoolNames(instances, bot.id).find((candidate) => candidate.instanceId === bot.modelSelection.instanceId);
   const model = bot.modelSelection.model === "auto" ? "Auto" : modelLabel(instance, bot.modelSelection.model);
   const provider = instance ? engineDisplayName(instance) : "Not connected";
   const about = bot.title?.trim() || bot.description?.trim();
