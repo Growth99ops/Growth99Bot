@@ -214,7 +214,8 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
   - Inbox: one card, the list (All / Needs you / Finished, Done kept) on the left and the chosen line on the right: a
     stopped automation shows its last 24 runs, when it stopped finishing and how to get it running (its fix, Run
     again, Open Automations); a result shows what the bot said with Open chat and Done; a question opens upstream's own
-    reading view in the right-hand side;
+    reading view in the right-hand side, and choosing any other line closes it. A result read here stays in its place
+    in the list until you leave the Inbox (the server files it under Done at once), so the lines never jump;
   - Sign in: the form on the left (email first, the pairing code one link away) and the hero aside on the right. The
     aside is the same for everyone and names nothing on the server, because nobody has signed in yet.
 - Every upstream file touched is a one-line hook listed in [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
@@ -373,7 +374,8 @@ Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-
   "Use <bot>'s own model … Reset" when the thread has its own pick, Reasoning as a segmented control (Auto and upstream's
   levels), Add a provider and Manage providers. The account pool line (Pool of N accounts, Pick one account / Use the
   whole pool) and upstream's usage bars sit at its foot. It takes upstream's menu data and actions unchanged, so picks,
-  the admin-pick-sets-the-bot rule, sign-ins and favourites work as before.
+  the admin-pick-sets-the-bot rule, sign-ins and favourites work as before. Its columns scroll without a scrollbar.
+  **Add a backup AI** (Bot settings and the bot profile) opens the same two panes.
 - **Bot profile** (`growth99/src/screens/team-apps-usage/Growth99BotProfile.tsx`): a page on the frame with a
   breadcrumb, an identity-tinted hero (status, department, lead, model, where it works; Message, Pause, Settings,
   More), **its week in numbers** (turns this week and how many finished, average turn against last week, handoffs in
@@ -907,7 +909,8 @@ In **Settings → People → Department access → Access levels**, each signed-
 ### Bot profile: model, backups and Settings
 
 The bot profile (the chat header's Profile button) has a **Model** card: the bot's model with Change, and upstream's
-backup list to add, reorder or remove the AIs it moves to at a usage limit. The **Settings** icon opens
+backup list to add, reorder or remove the AIs it moves to at a usage limit. Change, or a click on the model row, opens
+the model menu right there (upstream's `ModelPicker` for the bot's own model), not Bot settings. The **Settings** icon opens
 upstream's full Bot settings in the same panel; the panel then keeps opening on Settings in that browser until
 **Profile** (in the panel's header) is pressed.
 

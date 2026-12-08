@@ -134,7 +134,7 @@ function AutomationDetail({ pick, face, actions }: { pick: Extract<Pick, { kind:
   );
 }
 
-function NewsDetail({ row, face, onOpenChat }: { row: InboxRow; face: BotFace | undefined; onOpenChat(row: InboxRow): void }) {
+function NewsDetail({ row, face, onOpenChat, onDone }: { row: InboxRow; face: BotFace | undefined; onOpenChat(row: InboxRow): void; onDone(row: InboxRow): void }) {
   return (
     <div className="g99-inbox-detail-body">
       <div className="g99-inbox-detail-head">
@@ -145,7 +145,7 @@ function NewsDetail({ row, face, onOpenChat }: { row: InboxRow; face: BotFace | 
         </div>
         <button type="button" className="g99-btn" onClick={() => onOpenChat(row)}><MessageSquare size={16} aria-hidden="true" />Open chat</button>
         {row.tab === "info" && (
-          <button type="button" className="g99-btn g99-tip" data-kind="ghost" data-tip="Done" aria-label="Done" onClick={() => doneInboxRow(row)}>
+          <button type="button" className="g99-btn g99-tip" data-kind="ghost" data-tip="Done" aria-label="Done" onClick={() => onDone(row)}>
             <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={CHECK} /></svg>
           </button>
         )}
@@ -178,7 +178,8 @@ function useDetailBox(detail: HTMLElement | null) {
   }, [detail]);
 }
 
-function InboxPage({ reading }: { reading: boolean }) {
+function InboxPage({ readingId }: { readingId: string | null }) {
+  const reading = readingId !== null;
   const view = useInboxView();
   const team = useTeamPeople();
   const now = useSharedClock(30_000);
@@ -188,6 +189,7 @@ function InboxPage({ reading }: { reading: boolean }) {
   const { openInChat } = useInboxActions(view);
   const [tab, setTab] = useState<Tab>("all");
   const [chosen, setChosen] = useState<string | null>(null);
+  const [readHere, setReadHere] = useState<ReadonlySet<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
   const [detail, setDetail] = useState<HTMLElement | null>(null);
   const page = useRef<HTMLElement>(null);
@@ -199,15 +201,25 @@ function InboxPage({ reading }: { reading: boolean }) {
     ...rows.filter((row) => row.tab === "needs-you").map((row): Pick => ({ kind: "ask", row })),
     ...stuck.map((item): Pick => ({ kind: "automation", ...item })),
   ];
-  const finished: Pick[] = rows.filter((row) => row.tab === "info").map((row): Pick => ({ kind: "news", row }));
-  const done: Pick[] = rows.filter((row) => row.tab === "done").map((row): Pick => ({ kind: "news", row }));
+  const stays = (row: InboxRow) => row.tab === "info" || (row.tab === "done" && readHere.has(row.id));
+  const finished: Pick[] = rows.filter(stays).map((row): Pick => ({ kind: "news", row }));
+  const done: Pick[] = rows.filter((row) => !stays(row) && row.tab === "done").map((row): Pick => ({ kind: "news", row }));
   const fixes = inboxFixes(team?.needsYou, view);
   const shown = [...(tab !== "finished" ? needs : []), ...(tab !== "needs-you" ? finished : [])];
-  const current = [...needs, ...finished, ...done].find((pick) => pickKey(pick) === chosen) ?? shown[0] ?? null;
+  const picks = [...needs, ...finished, ...done];
+  const current = picks.find((pick) => readingId !== null && pickKey(pick) === `ask:${readingId}`)
+    ?? picks.find((pick) => pickKey(pick) === chosen) ?? shown[0] ?? null;
   const choose = (pick: Pick) => {
     setChosen(pickKey(pick));
-    if (pick.kind === "ask") readInboxLine(pick.row.id);
-    if (pick.kind === "news" && pick.row.unread) readInboxRow(pick.row);
+    readInboxLine(pick.kind === "ask" ? pick.row.id : null);
+    if (pick.kind === "news" && pick.row.unread) {
+      setReadHere((ids) => new Set(ids).add(pick.row.id));
+      readInboxRow(pick.row);
+    }
+  };
+  const markDone = (row: InboxRow) => {
+    setReadHere((ids) => new Set([...ids].filter((id) => id !== row.id)));
+    doneInboxRow(row);
   };
   const openChat = (row: InboxRow) => {
     readInboxRow(row);
@@ -268,7 +280,7 @@ function InboxPage({ reading }: { reading: boolean }) {
           </div>
           <div ref={setDetail} className="g99-inbox-detail">
             {!reading && current?.kind === "automation" && <AutomationDetail pick={current} face={faceOf(current.automation.botId)} actions={actions} />}
-            {!reading && current?.kind === "news" && <NewsDetail row={current.row} face={faceOf(current.row.from.botId)} onOpenChat={openChat} />}
+            {!reading && current?.kind === "news" && <NewsDetail row={current.row} face={faceOf(current.row.from.botId)} onOpenChat={openChat} onDone={markDone} />}
             {!reading && current?.kind === "ask" && (
               <div className="g99-inbox-detail-body">
                 <p className="g99-inbox-text">{reasonOf(current.row)}</p>
@@ -287,5 +299,5 @@ function InboxPage({ reading }: { reading: boolean }) {
 export function Growth99InboxHeader() {
   const { reading } = useInboxPanel();
   useLeaveOnNavigation(closeInbox);
-  return createPortal(<InboxPage reading={Boolean(reading)} />, document.body);
+  return createPortal(<InboxPage readingId={reading ?? null} />, document.body);
 }

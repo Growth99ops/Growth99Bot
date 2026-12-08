@@ -198,6 +198,7 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
         height: auto;
         box-sizing: border-box;
         padding: 0 12px 0 20px;
+        border: 0;
         background: var(--color-app);
       }
       [data-look="chat-header"]::before,
@@ -1557,6 +1558,36 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
   border-radius: 14px;
   background: var(--g99-accent-tint, color-mix(in srgb, var(--color-accent) 18%, var(--color-app)));
 }
+/* The row is upstream's model menu for the bot's model: its own button covers the row, so the row opens it in place. */
+.g99-bp-model[data-g99-bp-model] {
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.g99-bp-model[data-g99-bp-model]:hover {
+  background: color-mix(in srgb, var(--color-accent) 24%, var(--color-app));
+}
+.g99-bp-model[data-g99-bp-model]:has(button[aria-haspopup]:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.g99-bp-model-label {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+}
+.g99-bp-model[data-g99-bp-model] button[aria-haspopup] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0;
+  cursor: pointer;
+}
 .g99-bp-model .g99-bp-tile {
   width: 38px;
   height: 38px;
@@ -1703,6 +1734,14 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
 .g99-bp-models [data-panel-row="backups"] > div:first-child {
   display: none;
 }
+.g99-bp-models [data-panel-row="backups"] > :not(:first-child) {
+  margin-top: 0;
+  padding-left: 0;
+}
+.g99-bp-models [data-backup] > div:has(> [data-select-native]) {
+  max-width: 50%;
+  flex: 0 0 152px;
+}
 .g99-bp-back {
   order: -1;
   flex: none;
@@ -1729,8 +1768,9 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
 }
 
 /* The chat's model menu (growth99/src/chat/ModelPickerPanes.tsx): providers on the left, models on the right. The
-   account pool line (growth99/src/pool/AccountPool.tsx) and upstream's usage bars go to its foot. */
-[data-model-picker-content]:has(> [data-g99-model-panes]) {
+   account pool line (growth99/src/pool/AccountPool.tsx) and upstream's usage bars go to its foot. The backup AI chooser
+   (Bot settings and the bot profile) draws the same panes. */
+:is([data-model-picker-content], [data-backup-menu]):has(> [data-g99-model-panes]) {
   height: min(506px, calc(100vh - 32px));
   overflow: hidden;
   border: 1px solid var(--color-hairline);
@@ -1738,6 +1778,15 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   background: var(--color-app);
   box-shadow: var(--g99-shadow-pop, 0 24px 60px rgba(0, 0, 0, 0.5));
   font-family: var(--font-sans);
+}
+/* Model menus scroll by wheel, touch and keys without a scrollbar in each column: the provider rail is too narrow for
+   one, and the model list and the column around it otherwise each drew their own. */
+:root:is([data-skin="midnight"], [data-skin="daylight"]) :is([data-model-picker-content], [data-backup-menu]),
+:root:is([data-skin="midnight"], [data-skin="daylight"]) :is([data-model-picker-content], [data-backup-menu]) * {
+  scrollbar-width: none;
+}
+:root:is([data-skin="midnight"], [data-skin="daylight"]) :is([data-model-picker-content], [data-backup-menu]) ::-webkit-scrollbar {
+  display: none;
 }
 [data-model-picker-content]:has(> [data-g99-model-panes]) > [data-usage-menu] {
   order: 1;

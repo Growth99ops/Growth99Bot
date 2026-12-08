@@ -192,7 +192,7 @@ export function NavLimits({ admin, onOpen }: { admin: boolean; onOpen?: () => vo
             }}>
             <ProviderTile instance={limit.instance} driverKind={limit.driverKind} />
             <span className="g99-nav-limit-name">{limit.short}</span>
-            {limit.low ? <Bar left={limit.low.left} /> : <span className="g99-meter" aria-hidden="true" />}
+            {limit.low && <Bar left={limit.low.left} />}
             <span className="g99-nav-limit-left g99-num" data-tone={limit.tone}>{limit.low ? `${limit.low.left}%` : "–"}</span>
           </button>
         </div>

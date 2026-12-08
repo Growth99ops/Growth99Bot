@@ -13,6 +13,7 @@ import { useBotSettingsDerived } from "@/components/bot-settings/useBotSettingsD
 import { BackupAis } from "@/components/bot-panel/BackupAis";
 import { openBotSettings } from "@/components/bot-panel/panel-link";
 import { useDesktopCapabilities } from "@/components/DesktopCapabilities";
+import { ModelPicker } from "@/components/ModelPicker";
 import { isBotHeld, isPausedHere, setPaused } from "@/lib/bot-pause";
 import { engineDisplayName } from "@/lib/engine-name";
 import { modelLabel } from "@/lib/model-label";
@@ -226,16 +227,22 @@ function WorksWith({ bot }: { bot: Bot }) {
   );
 }
 
-/** The bot's model and the backups it moves to at a usage limit or a sign-out: upstream's own backup list. */
+/** The bot's model and the backups it moves to at a usage limit or a sign-out. The model row is upstream's own model
+ * menu for the bot's default model (as in Bot settings → Model), opened in place by the row or by Change. */
 function ModelCard({ bot, model, provider }: { bot: Bot; model: string; provider: string }) {
-  const dispatch = useStoreDispatch();
   const { patch } = useBotSettingsDerived(bot);
+  const row = useRef<HTMLDivElement>(null);
+  const openMenu = () => row.current?.querySelector<HTMLButtonElement>("button[aria-haspopup]")?.click();
   return (
-    <Card title="Model" className="g99-bp-models" action={<button type="button" className="g99-bp-link" onClick={() => openBotSettings(dispatch, "model")}>Change</button>}>
-      <div className="g99-bp-model">
-        <span className="g99-bp-tile" aria-hidden="true"><Sparkle size={18} /></span>
-        <span className="g99-bp-grow"><span className="g99-bp-strong g99-bp-big">{model}</span><span className="g99-bp-sub">{provider}</span></span>
-        <span className="g99-bp-pill" data-tone="accent"><span aria-hidden="true" />Main</span>
+    <Card title="Model" className="g99-bp-models" action={<button type="button" className="g99-bp-link" onClick={openMenu}>Change</button>}>
+      <div ref={row} className="g99-bp-model" data-g99-bp-model="">
+        <ModelPicker bot={bot} contained className="g99-bp-model-picker" label={(
+          <span className="g99-bp-model-label">
+            <span className="g99-bp-tile" aria-hidden="true"><Sparkle size={18} /></span>
+            <span className="g99-bp-grow"><span className="g99-bp-strong g99-bp-big">{model}</span><span className="g99-bp-sub">{provider}</span></span>
+            <span className="g99-bp-pill" data-tone="accent"><span aria-hidden="true" />Main</span>
+          </span>
+        )} />
       </div>
       <BackupAis bot={bot} onChange={(fallback) => patch({ fallback })} />
     </Card>
