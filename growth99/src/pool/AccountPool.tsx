@@ -11,6 +11,7 @@ import { engineDisplayName } from "@/lib/engine-name";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { otherSignInOfSameSubscription } from "../../../shared/limit-backup";
 import { POOL_PATH, poolOn, setAccountPool, useAccountPool, type PoolSettings } from "./pool-settings";
+import { planProviderLabel } from "./provider-label";
 
 export function accountLabel(instance: Pick<InstanceInfo, "instanceId" | "displayName" | "snapshot">): string {
   return instance.snapshot.account?.email?.trim() || engineDisplayName(instance);
@@ -71,9 +72,31 @@ export function usePooledPicker(listed: InstanceInfo[], botId: string, inUse: st
   }, [listed, settings, botId, inUse]);
 }
 
-/** In the chat's model menu, a pooled provider shows once and this line says so: "Pool of 4 accounts · ted@… in use";
- * the server moves between them. "Pick one account" lists every account and keeps the bot on the one picked, until
- * "Use the whole pool". */
+/** The model menu's providers with every account of a pooled provider named as the provider ("Antigravity (Google)"),
+ * not as the account in use, unless the bot is kept on one account. */
+export function usePoolNames(listed: InstanceInfo[], botId: string): InstanceInfo[] {
+  const settings = useAccountPool();
+  return useMemo(() => poolNamed(listed, settings, botId), [listed, settings, botId]);
+}
+
+export function poolNamed<T extends Pick<InstanceInfo, "driverKind" | "displayName" | "access">>(listed: T[], settings: PoolSettings, botId: string): T[] {
+  if (settings.pinned?.[botId] === true) return listed;
+  const named = (instance: T) => {
+    const label = planProviderLabel(instance);
+    if (!label || !poolOn(settings, instance.driverKind)) return undefined;
+    return listed.filter((other) => other.driverKind === instance.driverKind).length > 1 ? label : undefined;
+  };
+  return listed.some(named) ? listed.map((instance) => { const label = named(instance); return label ? { ...instance, displayName: label } : instance; }) : listed;
+}
+
+/** What the model menu says under a pooled provider: how many accounts and how the server uses them, never which account
+ * is in use, as the pool is one entry. */
+export function poolLine(count: number, sameSubscription: boolean): string {
+  return `Pool of ${count} accounts · ${sameSubscription ? "another stands in if the one in use is signed out" : "moves to the next at a usage limit"}`;
+}
+
+/** In the chat's model menu, a pooled provider shows once and this line says so; the server picks the account. "Pick one
+ * account" lists every account and keeps the bot on the one picked, until "Use the whole pool". */
 export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId: string }) {
   const settings = useAccountPool();
   const instances = useStoreSelector((state) => state.instances);
@@ -96,8 +119,8 @@ export function PoolMenuLine({ instanceId, botId }: { instanceId: string; botId:
     <>
       {active && pool.length > 1 && (
         <div data-growth99="pool-line" className="flex items-center gap-2 px-3 pb-1 pt-2 text-[12px] text-ink-secondary">
-          <span className="min-w-0 flex-1 truncate" title={pool.map(accountLabel).join("\n")}>
-            {pinned ? `One account: ${accountLabel(active)}` : `Pool of ${pool.length} accounts · ${accountLabel(active)} in use`}
+          <span className="min-w-0 flex-1 truncate" title={admin ? pool.map(accountLabel).join("\n") : undefined}>
+            {pinned ? `One account: ${accountLabel(active)}` : poolLine(pool.length, otherSignInOfSameSubscription(pool[0]!, pool[1]!))}
           </span>
           {admin && (
             <button type="button" disabled={busy} className="shrink-0 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-accent hover:bg-menu-hover disabled:opacity-50"

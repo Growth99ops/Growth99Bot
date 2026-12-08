@@ -594,14 +594,23 @@ Code: `growth99/server/accounts/move-off-account.ts`, `growth99/src/pool/account
 ### Whole pool or one account
 
 In the chat's model menu, a pooled provider is **one entry**, the shared pool, not a row per account: in the Version 6
-panes one tab "Antigravity · Pool of 4 accounts" with how the server moves between them, in upstream's Simple list and
-Advanced rail one provider; "Pool of 4 accounts · ted@… in use" says which account is in use. The entry stands for the
-account in use while it is signed in, else the first signed-in account, so a signed-out account never makes the pool
-read "Sign in". Admins can press **Pick one account**: every account shows, and the bot stays on the one picked, with no
-pool moves, until **Use the whole pool**. Saved per bot as `pinned` in `account-pool.json`; `PUT
-/api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. A member's pick still stays on their
-chat. The same-plan rule is unchanged: a pool of Antigravity sign-ins only stands in while the one in use is signed out.
-Code: `usePooledPicker`, `poolEntry` and `poolEntryWords` in `growth99/src/pool/AccountPool.tsx`.
+panes one tab "Antigravity (Google) · Pool of 4 accounts" with how the server moves between them, in upstream's Simple
+list and Advanced rail one provider. The pool is named as the provider, never as the account in use: the pane title, the
+model chip, "Use <bot>'s model" and the bot profile's Model card say "Antigravity (Google)", and the menu's foot says
+"Pool of 4 accounts · another stands in if the one in use is signed out" (admins see the accounts on hover). The entry
+stands for the account in use while it is signed in, else the first signed-in account, so a signed-out account never
+makes the pool read "Sign in". Admins can press **Pick one account**: every account shows under its own name, and the
+bot stays on the one picked, with no pool moves, until **Use the whole pool**. Saved per bot as `pinned` in
+`account-pool.json`; `PUT /api/growth99/account-pool` with `{ "pin": { "botId": "…", "pinned": true } }`. A member's
+pick still stays on their chat.
+
+The same-plan rule is unchanged: a pool of Antigravity (or Claude, ChatGPT, Grok) sign-ins only stands in while the one
+in use is signed out. When that account reaches its usage limit the chat says so; the pool does not move by itself to
+another sign-in of the same plan. To keep going, pick another provider in the failed turn's Switch model
+(members can, for their chat), give the bot a backup AI of another provider, or turn on **Also use other providers**
+(Usage → AI accounts and limits), which moves a limited thread to another provider's default model by itself.
+Code: `usePooledPicker`, `usePoolNames`, `poolLine`, `poolEntry` and `poolEntryWords` in
+`growth99/src/pool/AccountPool.tsx`; the provider names in `growth99/src/pool/provider-label.ts`.
 
 ### Model picks in chat
 

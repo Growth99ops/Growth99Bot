@@ -14,6 +14,7 @@ import {
   type Meter, type PlanProvider, type PlanUsageReport,
 } from "./limits-left";
 import { combineAccounts } from "../../../shared/limits-combined";
+import { planProviderLabel } from "../../pool/provider-label";
 import { readShared, useSharedRead } from "../../shared-read";
 
 export const GROWTH99_LIMITS_PATH = "/api/growth99/usage/limits";
@@ -139,15 +140,6 @@ export function LimitsSummary({ reports }: { reports: LimitReports }) {
 
 export interface ProviderGroup { key: string; driverKind: string; label: string; accounts: InstanceInfo[] }
 
-const PROVIDER_LABEL: Record<string, string> = {
-  antigravityAgent: "Antigravity (Google)",
-  claudeAgent: "Claude",
-  codex: "ChatGPT and Codex",
-  grokAgent: "Grok",
-  grokBuild: "Grok Build (Cursor)",
-  opencodeGo: "OpenCode",
-};
-
 /** Signed in and running here, or reporting limits: an installed AI nobody signed in to is not a connected account. */
 export function connected(instance: InstanceInfo, row: PlanProvider | undefined): boolean {
   if (instance.readOnly) return false;
@@ -160,9 +152,9 @@ export function connected(instance: InstanceInfo, row: PlanProvider | undefined)
 export function groupByProvider(accounts: readonly InstanceInfo[]): ProviderGroup[] {
   const groups = new Map<string, ProviderGroup>();
   for (const instance of accounts) {
-    const plan = PROVIDER_LABEL[instance.driverKind] !== undefined && instance.access !== "api" && instance.access !== "custom";
+    const plan = planProviderLabel(instance);
     const key = plan ? instance.driverKind : `${instance.driverKind}:${engineDisplayName(instance)}`;
-    const group = groups.get(key) ?? { key, driverKind: instance.driverKind, label: plan ? PROVIDER_LABEL[instance.driverKind]! : engineDisplayName(instance), accounts: [] };
+    const group = groups.get(key) ?? { key, driverKind: instance.driverKind, label: plan ?? engineDisplayName(instance), accounts: [] };
     group.accounts.push(instance);
     groups.set(key, group);
   }

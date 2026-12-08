@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poolEntry, poolEntryWords, pooledDuplicates } from "./AccountPool";
+import { poolEntry, poolEntryWords, pooledDuplicates, poolLine, poolNamed } from "./AccountPool";
 
 const accounts = [
   { instanceId: "antigravity", driverKind: "antigravityAgent" },
@@ -54,5 +54,30 @@ describe("a pooled provider is one entry in the model menu", () => {
     const groups = pool.map((instance) => ({ instance, provider: "Antigravity" }));
     expect(poolEntryWords(groups[1]!, groups, pool, settings)).toBeNull();
     expect(poolEntryWords(groups[1]!, [groups[1]!], pool, { enabled: false, otherProviders: false })).toBeNull();
+  });
+});
+
+describe("a pooled provider is named as the provider, not as the account in use", () => {
+  const settings = { enabled: false, otherProviders: false, providers: { antigravityAgent: true } };
+  const listed = [
+    { instanceId: "antigravity", driverKind: "antigravityAgent", displayName: "srini@example.com" },
+    { instanceId: "antigravity-2", driverKind: "antigravityAgent", displayName: "ted@example.com" },
+    { instanceId: "key", driverKind: "antigravityAgent", displayName: "Gemini key", access: "api" as const },
+    { instanceId: "claude", driverKind: "claudeAgent", displayName: "Claude" },
+  ];
+
+  it("names every plan sign-in of a pooled provider Antigravity (Google)", () => {
+    expect(poolNamed(listed, settings, "bot").map((instance) => instance.displayName))
+      .toEqual(["Antigravity (Google)", "Antigravity (Google)", "Gemini key", "Claude"]);
+  });
+
+  it("keeps each account's own name when the bot is kept on one account or the provider is not pooled", () => {
+    expect(poolNamed(listed, { ...settings, pinned: { bot: true } }, "bot")).toBe(listed);
+    expect(poolNamed(listed, { enabled: false, otherProviders: false }, "bot")).toBe(listed);
+  });
+
+  it("says how the pool works without naming an account", () => {
+    expect(poolLine(8, true)).toBe("Pool of 8 accounts · another stands in if the one in use is signed out");
+    expect(poolLine(3, false)).toBe("Pool of 3 accounts · moves to the next at a usage limit");
   });
 });
