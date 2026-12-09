@@ -366,7 +366,7 @@ Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-
   mode and the header no longer shows it (viewers, who have no composer, keep it in the header). With the bot's screen
   open the header drops Call and the composer drops the model and Skills.
 - **Bot's screen**: a 400px card beside the chat with the bot's face and "<name>'s screen" over underlined tabs: Screen,
-  **Routines** (now in Simple mode too, `growth99/src/chat/panel-tabs.ts`), Browser, Data, and Files or Phone where
+  **Routines** (now in Simple mode too, `growth99/src/chat/panel-tabs.ts`; Simple mode keeps this tab strip instead of upstream's heading and links), Browser, Data, and Files or Phone where
   upstream shows them. Where the bot works is a list of radio rows.
 - **Model menu** (`growth99/src/chat/ModelPickerPanes.tsx`): connected providers as tabs on the left with how much each
   has left (upstream's limits) and a provider mark, the chosen provider's models as radio rows with a one-line note and
@@ -840,7 +840,8 @@ How each provider's limits are read:
   use. This server never reads or reuses a Google token (upstream stopped that in v0.1.193; keep it that way). Each
   group becomes its own lines ("Gemini · Weekly · 93% left"); a reset time of 1970 means untouched, so full with no
   reset. Answers are kept 5 minutes per account (`?refresh=1` reads again), each run is stopped after 15 s, and two
-  accounts are read at a time. A signed-out account, the Classic runtime, a slow or failed run each give a plain line
+  accounts are read at a time. While the server is short of memory, or turns wait for room, no `agy` is started: the
+  last answer stands, or the account says to try Refresh in a few minutes, so the bots get that memory. A signed-out account, the Classic runtime, a slow or failed run each give a plain line
   on that account ("Couldn't read Antigravity's limits. Try Refresh."), never a broken page. An account whose config
   sets `usageMeter: false` is not read. `GET /api/growth99/usage/limits[?refresh=1]` (admins, upstream's
   `PlanProviderRow` shape: each group in `models`); the page reads it beside `/api/plan-usage`, so a slow CLI never

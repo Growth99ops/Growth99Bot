@@ -1,5 +1,6 @@
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
+import { engineMemory } from "../../server/engine-memory.ts";
 import { createSettingsOverviewRoutes } from "./settings/overview.ts";
 import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
 import { createMcpServersMemberView } from "./connected-tools/mcp-member-view.ts";
@@ -119,7 +120,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createScopedInsightsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
-  const antigravityLimits = new AntigravityLimits({ run: fixtureAgyRun() ?? runAgyUsage });
+  const antigravityLimits = new AntigravityLimits({ run: fixtureAgyRun() ?? runAgyUsage, busy: () => engineMemory.waiting() || engineMemory.shortOfRoom() });
   const usageLimits = { configs: deps.usageLimits.configs, snapshot: fixtureSnapshot(deps.usageLimits.snapshot) };
   deps.routes.push(createLimitsRoutes({ ...usageLimits, limits: antigravityLimits }));
   deps.routes.push(createLimitsSummaryRoutes({

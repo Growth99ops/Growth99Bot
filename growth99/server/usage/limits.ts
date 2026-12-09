@@ -21,6 +21,7 @@ export const LIMIT_ERRORS = {
   classic: "Antigravity's limits show with Google's Antigravity CLI. Switch this account to it in Settings → AI.",
   timeout: "Antigravity took too long to report its limits. Try Refresh.",
   unreadable: "Couldn't read Antigravity's limits. Try Refresh.",
+  busy: "The server is short of memory, so Antigravity's limits are read once its bots have room. Try Refresh in a few minutes.",
 } as const;
 
 export interface LimitsRow extends PlanProviderRow {
@@ -72,6 +73,8 @@ export interface AntigravityLimitsOptions {
   now?: () => number;
   cacheMs?: number;
   timeoutMs?: number;
+  /** The server is short of memory or turns wait for room: no CLI is started, the last answer stands. */
+  busy?: () => boolean;
 }
 
 export class AntigravityLimits {
@@ -79,6 +82,7 @@ export class AntigravityLimits {
   readonly #now: () => number;
   readonly #cacheMs: number;
   readonly #timeoutMs: number;
+  readonly #busy: () => boolean;
   readonly #cache = new Map<string, { key: string; at: number; row: LimitsRow }>();
   readonly #reading = new Map<string, Promise<LimitsRow>>();
 
@@ -87,6 +91,7 @@ export class AntigravityLimits {
     this.#now = options.now ?? Date.now;
     this.#cacheMs = options.cacheMs ?? CACHE_MS;
     this.#timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+    this.#busy = options.busy ?? (() => false);
   }
 
   async rows(accounts: readonly LimitsAccount[], refresh = false): Promise<LimitsRow[]> {
@@ -108,6 +113,7 @@ export class AntigravityLimits {
     if (!refresh && cached?.key === key && this.#now() - cached.at < this.#cacheMs) return Promise.resolve({ ...cached.row, name: account.name });
     const running = this.#reading.get(key);
     if (running) return running;
+    if (this.#busy()) return Promise.resolve(cached?.key === key ? { ...cached.row, name: account.name } : errorRow(account, LIMIT_ERRORS.busy));
     const read = this.#read(account).then((row) => {
       this.#cache.set(account.id, { key, at: this.#now(), row });
       return row;

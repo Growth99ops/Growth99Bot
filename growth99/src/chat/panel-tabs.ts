@@ -10,6 +10,11 @@ function growth99Desktop(): boolean {
   return GROWTH99_SKINS.has(document.documentElement.dataset.skin ?? "") && window.matchMedia?.(DESKTOP).matches === true;
 }
 
+/** Version 6 keeps the bot's screen's tab strip in Simple mode too, where upstream draws a heading and links instead. */
+export function v6TabStrip(): boolean {
+  return growth99Desktop();
+}
+
 export function v6PanelTabs(tabs: ComputerPanelView[]): ComputerPanelView[] {
   if (tabs.includes("routines") || !growth99Desktop()) return tabs;
   const at = tabs.indexOf("computer") + 1;

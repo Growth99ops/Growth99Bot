@@ -57,6 +57,24 @@ describe("Antigravity limits", () => {
     expect(run).toHaveBeenCalledTimes(4);
   });
 
+  it("starts no CLI while the server is short of room, and keeps the last answer", async () => {
+    let now = 0, busy = false;
+    const run = vi.fn<AgyRun>(async () => output());
+    const limits = new AntigravityLimits({ run, now: () => now, busy: () => busy });
+    busy = true;
+    const [first] = await limits.rows([account("a")]);
+    expect(first).toMatchObject({ ok: false, error: LIMIT_ERRORS.busy });
+    expect(run).not.toHaveBeenCalled();
+    busy = false;
+    await limits.rows([account("a")]);
+    expect(run).toHaveBeenCalledTimes(1);
+    busy = true;
+    now = 20 * 60_000;
+    const [kept] = await limits.rows([account("a")], true);
+    expect(kept).toMatchObject({ ok: true });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("reads again when the account's CLI or environment changed", async () => {
     const run = vi.fn<AgyRun>(async () => output());
     const limits = new AntigravityLimits({ run });
