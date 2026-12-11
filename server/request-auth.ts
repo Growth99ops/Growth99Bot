@@ -13,6 +13,7 @@ import { denyReason as companionDenial, isCompanionNotice } from "../companion/s
 import type { ServerTextParams } from "../shared/server-text.ts";
 import { userError, type UserError, type UserErrorKey } from "./user-errors.ts";
 import { membersSignInToMcp } from "../growth99/server/connected-tools/mcp-card-sign-in.ts"; // growth99: members sign in to shared MCP servers (growth99/README.md)
+import { membersChangeWebhooks } from "../growth99/server/automations/member-webhooks.ts"; // growth99: members change webhook automations of bots they see (growth99/README.md)
 
 /** `owner`: the machine's owner. `service`: a shared server where every bot's shell is a loopback caller too,
  * so loopback without a session may reach only SERVICE_ALLOW. */
@@ -626,6 +627,10 @@ export const CLIENT_ALLOW: ReadonlyArray<{
   { methods: ["POST"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/test$/, when: membersSignInToMcp },
   // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
+  // growth99: members create, pause, run, edit and delete webhook automations and copy their address; the webhook routes refuse one whose bot or room they cannot see (growth99/README.md).
+  { methods: ["POST"], path: /^\/api\/webhooks(?:\/[\w-]+\/(?:test|rotate))?$/, when: membersChangeWebhooks },
+  { methods: ["PATCH", "DELETE"], path: /^\/api\/webhooks\/[\w-]+$/, when: membersChangeWebhooks },
+  { methods: ["GET"], path: /^\/api\/webhooks\/[\w-]+\/address$/, when: membersChangeWebhooks },
   // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/my-vault$/ },
   { methods: ["POST"], path: /^\/api\/growth99\/my-vault\/secrets$/ },
