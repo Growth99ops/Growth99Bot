@@ -5,6 +5,7 @@ import { createSettingsOverviewRoutes } from "./settings/overview.ts";
 import { createConnectedToolsMemberView } from "./connected-tools/member-view.ts";
 import { createMcpServersMemberView } from "./connected-tools/mcp-member-view.ts";
 import { letMembersSignInFromMcpCards } from "./connected-tools/mcp-card-sign-in.ts";
+import { letMembersChangeWebhooks } from "./automations/member-webhooks.ts";
 import { createMcpPanelGate } from "./connected-tools/mcp-panel-gate.ts";
 import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
@@ -135,6 +136,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.unshift(createMemberAddAccountAnswers());
   deps.routes.unshift(createConnectedToolsMemberView(), createMcpServersMemberView());
   letMembersSignInFromMcpCards(!deps.teamCloud);
+  letMembersChangeWebhooks(!deps.teamCloud);
   deps.routes.unshift(createMcpPanelGate());
   deps.routes.push(createSettingsOverviewRoutes());
   deps.routes.unshift(createMoveOffAccountGate({ ...deps.accountMove, signedIn: deps.accountSignedIn, log: deps.log }));

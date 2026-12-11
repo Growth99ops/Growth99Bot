@@ -470,6 +470,16 @@ admins'. The page the browser shows after the provider's sign-in still says "ret
 `growth99/server/connected-tools/mcp-card-sign-in.ts`, `mcp-panel-gate.ts`, `growth99/src/mcp-member-sign-in.ts`, test `mcp-card-sign-in.e2e.test.ts` (a real server with a stand-in OAuth
 provider, both ways in; set `G99_E2E_FORCE=1` on Windows).
 
+### Webhook automations for members
+
+Upstream lets members create, pause, run, edit and delete scheduled automations of the bots they see, but keeps webhook
+automations ("When another app calls it") admins': a member opening one read "forbidden: this session lacks the admin
+scope". On a self-hosted server, anyone who can see a webhook's bot (or room) may now create, pause, resume, run, edit and
+delete it, and copy or replace its address. A webhook on a bot they cannot see (a department not given to them) is answered
+as one that does not exist, and so is moving one onto such a bot. Viewers stay refused by the view-only gate; a Team Cloud
+keeps upstream's rule. App-event automations are unavailable on a self-hosted server (upstream), so nothing changes there.
+Code: `growth99/server/automations/member-webhooks.ts`, test `member-webhooks.test.ts`.
+
 ### Members' own Vault entries
 
 On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.
