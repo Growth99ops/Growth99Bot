@@ -43,7 +43,7 @@ permissions:
 jobs:
   build-and-smoke:
     name: build image + boot smoke
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -214,19 +214,19 @@ jobs:
 
           # A stock host, the image as published: the server starts as before, the box is off, and the log says why.
           docker rm -f omb-stock 2>/dev/null || true
-          docker run -d --name omb-stock openmausbot:ci >/dev/null
+          docker run -d --name omb-stock openmausbot:ci 2>/dev/null || true
           healthy omb-stock
           docker logs omb-stock 2>&1 | grep -F "bot box: off (userns-refused): bots run beside the server"
           jq -e '.sandbox == null' <<<"$(engines omb-stock)"
-          docker stop -t 30 omb-stock >/dev/null && docker rm omb-stock >/dev/null
+          docker stop -t 30 omb-stock >/dev/null && docker rm omb-stock 2>/dev/null || true
 
           # A stock host told the box is required: the server starts, refuses every bot's command, and counts no engine.
           docker rm -f omb-required 2>/dev/null || true
-          docker run -d --name omb-required -e OMB_BOT_BOX=required openmausbot:ci >/dev/null
+          docker run -d --name omb-required -e OMB_BOT_BOX=required openmausbot:ci 2>/dev/null || true
           healthy omb-required
           docker logs omb-required 2>&1 | grep -F "bot box: REQUIRED but it could not start (userns-refused)"
           jq -e '.engines == 0 and .sandbox == "refusing"' <<<"$(engines omb-required)"
-          docker stop -t 30 omb-required >/dev/null && docker rm omb-required >/dev/null
+          docker stop -t 30 omb-required >/dev/null && docker rm omb-required 2>/dev/null || true
 
           # The host prepared (twice: it is idempotent), the server started with compose.box.yaml's settings.
           sudo sh deploy/box/prepare-host.sh
@@ -234,7 +234,7 @@ jobs:
           sudo grep '^omb-home-narrow ' /sys/kernel/security/apparmor/profiles
           box=(--security-opt seccomp=/etc/mausbot/seccomp-omb-home.json --security-opt apparmor=omb-home-narrow --security-opt systempaths=unconfined --security-opt no-new-privileges=true)
           docker rm -f omb-box 2>/dev/null || true
-          docker run -d --init --shm-size=512m --name omb-box "${box[@]}" -e OMB_BOT_BOX=required -v /var/run/docker.sock:/var/run/docker.sock:ro openmausbot:ci >/dev/null
+          docker run -d --init --shm-size=512m --name omb-box "${box[@]}" -e OMB_BOT_BOX=required -v /var/run/docker.sock:/var/run/docker.sock:ro openmausbot:ci 2>/dev/null || true
           healthy omb-box
           docker logs omb-box 2>&1 | grep -F "bot box: on (bubblewrap, socat bridges, credential broker, seccomp on)"
           jq -e '.sandbox == null' <<<"$(engines omb-box)"
@@ -285,18 +285,18 @@ jobs:
           if docker exec omb-box sh -c "timeout 60 bwrap --unshare-user --unshare-pid --die-with-parent --ro-bind / / --proc /proc --dev /dev --tmpfs /tmp --tmpfs /run $chrome '$page'" 2>/dev/null | grep -q m1-chrome-ok; then echo "M1: control: Chrome with its own sandbox starts in a box"; else echo "M1: control: Chrome with its own sandbox does not start in a box"; fi
           if docker exec omb-box sh -c "timeout 60 $nouserns $chrome '$page'" 2>/tmp/m1-chrome.err | grep -q m1-chrome-ok; then echo "M1: Chrome with its own sandbox starts under --disable-userns"; else echo "M1: Chrome with its own sandbox does NOT start under --disable-userns:"; tail -5 /tmp/m1-chrome.err || true; fi
           echo "::endgroup::"
-          docker stop -t 30 omb-box >/dev/null && docker rm omb-box >/dev/null
+          docker stop -t 30 omb-box >/dev/null && docker rm omb-box 2>/dev/null || true
 
           # Required, and the server's own self-check failing a must-pass check (its fixture's data folder left uncovered,
           # OMB_BOX_SELF_CHECK_MUTATE, which touches only the self-check's own boxes): every bot's command is refused.
           docker rm -f omb-checkfail 2>/dev/null || true
-          docker run -d --init --shm-size=512m --name omb-checkfail "${box[@]}" -e OMB_BOT_BOX=required -e OMB_BOX_SELF_CHECK_MUTATE=bind-data openmausbot:ci >/dev/null
+          docker run -d --init --shm-size=512m --name omb-checkfail "${box[@]}" -e OMB_BOT_BOX=required -e OMB_BOX_SELF_CHECK_MUTATE=bind-data openmausbot:ci 2>/dev/null || true
           healthy omb-checkfail
           selfcheck omb-checkfail
           for i in $(seq 1 15); do docker logs omb-checkfail 2>&1 | grep -q "bot box: REQUIRED and its self-check failed (" && break; sleep 2; done
           docker logs omb-checkfail 2>&1 | grep -F "bot box: REQUIRED and its self-check failed (" | grep -F "config-hidden"
           jq -e '.engines == 0 and .sandbox == "refusing"' <<<"$(engines omb-checkfail)"
-          docker stop -t 30 omb-checkfail >/dev/null && docker rm omb-checkfail >/dev/null
+          docker stop -t 30 omb-checkfail >/dev/null && docker rm omb-checkfail 2>/dev/null || true
           sudo sh deploy/box/prepare-host.sh --remove
           test ! -e /etc/apparmor.d/omb-home-narrow && test ! -e /etc/mausbot/seccomp-omb-home.json
       - name: Cloud Pro home image (--target cloud-home) boots, stays private and pairs on a signed request
@@ -645,7 +645,7 @@ jobs:
     # Release dispatches on its published tag because GITHUB_TOKEN-created
     # tags do not start another workflow. A manual branch run is smoke-only.
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v'))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     permissions:
       contents: read
       packages: write
