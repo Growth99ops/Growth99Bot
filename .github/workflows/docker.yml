@@ -706,7 +706,7 @@ jobs:
             CHROME_CACHE_TAG=${{ steps.keys.outputs.chrome }}
             CHROMIUM_CACHE_TAG=${{ steps.keys.outputs.chromium }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: type=gha,mode=max,ignore-error=true
       # The Cloud Pro home machine (the Dockerfile's cloud-home target), on the
       # same runtime layers as the server image just pushed, with Claude Code,
       # Codex baked in. The Admin pins it by digest
@@ -741,7 +741,7 @@ jobs:
           cache-from: |
             type=gha
             type=gha,scope=cloud-home
-          cache-to: type=gha,scope=cloud-home,mode=max
+          cache-to: type=gha,scope=cloud-home,mode=max,ignore-error=true
       - name: Cloud home image digest
         env:
           DIGEST: ${{ steps.home.outputs.digest }}
