@@ -129,7 +129,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
     planUsage: (configs) => loadPlanUsage({ accounts: planAccountsFromInstances(configs) }),
   }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
-  deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault }));
+  deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault, record: deps.record }));
   if (!deps.cloudHome) deps.routes.push(createMemberVaultRoutes({ vault: deps.vault, botVisible: deps.botVisible }));
   deps.routes.unshift(createMemberAccountsGate(deps.accountSignedIn));
   deps.routes.unshift(createMemberAddAccountAnswers());

@@ -109,16 +109,21 @@ departments' people, they:
   administer more than one), a one-bot template from the library, or a GitHub link to a template. The bot goes into
   their department and gets the department's audience from the start. They cannot set its settings, its audience,
   whom it reports to, a preset, or the server's New bot defaults; another department is refused;
-- **see their department's Vault** (Settings → Vault): the names of saved secrets and the sites of saved logins kept to
-  their departments' bots, narrowed to those bots. Never a value, username or 2FA key; never anything from 1Password or
-  Bitwarden; never an entry given to every bot; never a member's own entry (see "Members' own Vault entries").
+- **keep their department's Vault** (Settings → Vault): the names of saved secrets and the sites of saved logins kept to
+  their departments' bots, narrowed to those bots, with **Add secret**, **Add login**, **Change** and **Delete**. They add
+  an item for one or more of their departments' bots (never every bot), and change or delete only an item kept to their
+  own departments' bots alone: one also given to another department's bots or to every bot says an admin changes it. A
+  saved value, username, password or 2FA key is never shown again, only replaced. Never anything from 1Password or
+  Bitwarden; never a member's own entry (see "Members' own Vault entries"). Saving a login whose site and username another
+  department already has is refused, and so is changing a key an MCP server uses. Each change is a
+  `department-vault.*` row in Settings → Activity.
 
 Limits, on purpose:
 
 - A template that makes group chats, has a team lead (Chief of Staff), connects shared apps or adds preset bots is
   refused ("Ask an admin to add it"); the library list shows only its one-bot templates. A folder on the server cannot
   be imported.
-- Bitwarden, 1Password, adding or changing Vault items, AI account limits (`/api/plan-usage`), Settings → Spending and
+- Bitwarden, 1Password, Vault items given to every bot or to another department, AI account limits (`/api/plan-usage`), Settings → Spending and
   upstream's own New bot, Team library and Import stay admins'.
 - New bot sits in the desktop bot list's + menu; phones do not show it.
 - Every check reads `department-access.json` on each request; while it is damaged nobody is a department admin.
@@ -132,7 +137,11 @@ Limits, on purpose:
 | `POST /api/bots` | department admins too | `{ name, title?, description?, modelSelection?, requireAvailableModel?, look fields, section? }` |
 | `GET /api/growth99/department-bots/templates` | admins, department admins | the library catalog, one-bot templates only |
 | `POST /api/growth99/department-bots/import` | admins, department admins | `{ department, library \| url \| files, preview? }` → `201 { bots, routines, … }` |
-| `GET /api/growth99/department-vault` | department admins | `{ departments, secrets: [{ id, name, bots }], logins: [{ id, site, bots, hasTotp }] }` |
+| `GET /api/growth99/department-vault` | department admins | `{ departments, bots, secrets: [{ id, name, bots, editable }], logins: [{ id, site, bots, editable, hasTotp }] }` |
+| `POST /api/growth99/department-vault/secrets` | department admins | `{ name, value, bots: [ids] }` → `201` with the list |
+| `PATCH`/`DELETE /api/growth99/department-vault/secrets/<id>` | department admins, own items | `{ name?, value?, bots? }` → `200` with the list |
+| `POST /api/growth99/department-vault/logins` | department admins | `{ site, username, password, totp?, bots: [ids] }` → `201` with the list |
+| `PATCH`/`DELETE /api/growth99/department-vault/logins/<id>` | department admins, own items | `{ site?, username?, password?, totp?, bots? }` → `200` with the list |
 
 Code: `growth99/server/department-admins/` (`scope.ts` who administers what, `hooks.ts` the call from upstream's create
 route, `bot-create.ts` the body it allows, `bot-routes.ts` templates and import, `vault.ts`), `growth99/server/usage/`
