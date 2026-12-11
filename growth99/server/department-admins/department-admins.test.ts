@@ -116,8 +116,8 @@ describe("a department admin's Vault", () => {
       [login("aws", ["deployer"]), login("bw", ["deployer"], "bitwarden"), login("op", ["deployer"], "1password"), login("all", "all")],
       own,
     );
-    expect(listed.secrets).toEqual([{ id: "deploy-key", name: "deploy-key", bots: ["deployer"], createdAt: 1, updatedAt: 2 }]);
-    expect(listed.logins).toEqual([{ id: "aws", site: "aws.example", bots: ["deployer"], hasTotp: false, createdAt: 1 }]);
+    expect(listed.secrets).toEqual([{ id: "deploy-key", name: "deploy-key", bots: ["deployer"], editable: false, createdAt: 1, updatedAt: 2 }]);
+    expect(listed.logins).toEqual([{ id: "aws", site: "aws.example", bots: ["deployer"], editable: true, hasTotp: false, createdAt: 1 }]);
     expect(JSON.stringify(listed)).not.toContain("secret-user");
   });
 });
