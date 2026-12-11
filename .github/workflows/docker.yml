@@ -52,7 +52,7 @@ jobs:
       - name: Boot the container and prove the server + UI answer
         run: |
           set -euo pipefail
-          docker rm -f omb 2>/dev/null || true
+          docker rm --force omb 2>/dev/null || true
           docker run -d --name omb openmausbot:ci
           for i in $(seq 1 40); do
             if docker exec omb curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot; then break; fi
@@ -70,7 +70,7 @@ jobs:
         # and a licensed self-hoster would silently run the open-source edition.
         run: |
           set -euo pipefail
-          docker rm -f omb-ent 2>/dev/null || true
+          docker rm --force omb-ent 2>/dev/null || true
           docker run -d --name omb-ent -e OMB_LICENSE_KEY=omb1.not.real openmausbot:ci
           for i in $(seq 1 40); do
             if docker exec omb-ent curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot; then break; fi
@@ -83,7 +83,7 @@ jobs:
           grep -q '"edition":"oss"' <<<"$edition"
           grep -q 'enterprise layer disabled: OMB_LICENSE_KEY signature does not match' <<<"$edition"
           docker exec omb-ent test -f /app/dist-server/enterprise/LICENSE
-          docker rm -f omb-ent 2>/dev/null || true
+          docker rm --force omb-ent 2>/dev/null || true
       - name: Prove the non-root user can browse with the baked-in Chrome
         run: |
           set -euo pipefail
@@ -110,13 +110,13 @@ jobs:
         run: |
           set -euo pipefail
           probe() { docker run --rm --network bridge curlimages/curl:8.14.1 -s --max-time 3 "http://$1:$2/" >/dev/null; }
-          docker rm -f leaky 2>/dev/null || true
+          docker rm --force leaky 2>/dev/null || true
           docker run -d --name leaky --entrypoint node openmausbot:ci -e "require('http').createServer((q,s)=>s.end('leak')).listen(8799,'0.0.0.0')"
           sleep 2
           leaky_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' leaky)
           test -n "$leaky_ip"
           probe "$leaky_ip" 8799 || { echo "probe cannot see a 0.0.0.0 listener; the check would be vacuous"; exit 1; }
-          docker rm -f leaky 2>/dev/null || true
+          docker rm --force leaky 2>/dev/null || true
           ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' omb)
           test -n "$ip"
           if probe "$ip" 8799 || probe "$ip" 8800; then
@@ -131,7 +131,7 @@ jobs:
         # unbuffered, and that hooks stay reachable without a session.
         run: |
           set -euo pipefail
-          docker rm -f omb 2>/dev/null || true
+          docker rm --force omb 2>/dev/null || true
           docker tag openmausbot:ci ghcr.io/milind-soni/openmausbot:latest
           printf 'DOMAIN=localhost\nENGINES=\n' > deploy/.env
           docker compose -f deploy/docker-compose.yml up -d --no-build
@@ -213,7 +213,7 @@ jobs:
           engines() { docker exec "$1" curl -sf http://127.0.0.1:8799/api/health/engines; }
 
           # A stock host, the image as published: the server starts as before, the box is off, and the log says why.
-          docker rm -f omb-stock 2>/dev/null || true
+          docker rm --force omb-stock 2>/dev/null || true
           docker run -d --name omb-stock openmausbot:ci 2>/dev/null || true
           healthy omb-stock
           docker logs omb-stock 2>&1 | grep -F "bot box: off (userns-refused): bots run beside the server"
@@ -221,7 +221,7 @@ jobs:
           docker stop -t 30 omb-stock >/dev/null && docker rm omb-stock 2>/dev/null || true
 
           # A stock host told the box is required: the server starts, refuses every bot's command, and counts no engine.
-          docker rm -f omb-required 2>/dev/null || true
+          docker rm --force omb-required 2>/dev/null || true
           docker run -d --name omb-required -e OMB_BOT_BOX=required openmausbot:ci 2>/dev/null || true
           healthy omb-required
           docker logs omb-required 2>&1 | grep -F "bot box: REQUIRED but it could not start (userns-refused)"
@@ -233,7 +233,7 @@ jobs:
           sudo sh deploy/box/prepare-host.sh
           sudo grep '^omb-home-narrow ' /sys/kernel/security/apparmor/profiles
           box=(--security-opt seccomp=/etc/mausbot/seccomp-omb-home.json --security-opt apparmor=omb-home-narrow --security-opt systempaths=unconfined --security-opt no-new-privileges=true)
-          docker rm -f omb-box 2>/dev/null || true
+          docker rm --force omb-box 2>/dev/null || true
           docker run -d --init --shm-size=512m --name omb-box "${box[@]}" -e OMB_BOT_BOX=required -v /var/run/docker.sock:/var/run/docker.sock:ro openmausbot:ci 2>/dev/null || true
           healthy omb-box
           docker logs omb-box 2>&1 | grep -F "bot box: on (bubblewrap, socat bridges, credential broker, seccomp on)"
@@ -289,7 +289,7 @@ jobs:
 
           # Required, and the server's own self-check failing a must-pass check (its fixture's data folder left uncovered,
           # OMB_BOX_SELF_CHECK_MUTATE, which touches only the self-check's own boxes): every bot's command is refused.
-          docker rm -f omb-checkfail 2>/dev/null || true
+          docker rm --force omb-checkfail 2>/dev/null || true
           docker run -d --init --shm-size=512m --name omb-checkfail "${box[@]}" -e OMB_BOT_BOX=required -e OMB_BOX_SELF_CHECK_MUTATE=bind-data openmausbot:ci 2>/dev/null || true
           healthy omb-checkfail
           selfcheck omb-checkfail
@@ -326,9 +326,9 @@ jobs:
           # An incomplete contract exits instead of serving.
           if timeout 60 docker run --name home-bad -e OMB_CLOUD_ROLE=home omb-cloud-home:ci; then echo "an incomplete contract served"; exit 1; fi
           grep -q "Cloud home configuration is invalid" <<<"$(docker logs home-bad 2>&1)"
-          docker rm -f home-bad 2>/dev/null || true
+          docker rm --force home-bad 2>/dev/null || true
           # A Fly Machine runs the launcher as root with every capability; Docker's defaults leave out the one that lowers an OOM score.
-          docker rm -f home 2>/dev/null || true
+          docker rm --force home 2>/dev/null || true
           docker run -d --name home --cap-add SYS_RESOURCE -p 127.0.0.1:18080:8080 -v omb-home-ci:/data "${contract[@]}" omb-cloud-home:ci
           E=http://127.0.0.1:18080
           healthy() {
@@ -408,7 +408,7 @@ jobs:
           test "$(code "${H[@]}" -H "Authorization: Bearer $session" $E/api/bots)" = 200
           test "$(pair "$body" "$(rand43)" "$(date +%s)" "$(rand43)")" = 401
           test "$(pair "$body" "$secret" "$(date +%s)" "$(rand43)")" = 200
-          docker rm -f home 2>/dev/null || true
+          docker rm --force home 2>/dev/null || true
           docker volume rm omb-home-ci 2>/dev/null || true
       - name: Cloud home on an own server names a client only through its owner's proxies, serves its own domain, and starts again after an unclean kill
         # Without FLY_APP_NAME the home is on its own server, where any local process reaches the published port and a
@@ -428,7 +428,7 @@ jobs:
             -e "OMB_PUBLIC_URL=https://$host" -e "OMB_CLOUD_BOOTSTRAP_SECRET=$secret" -e OMB_COMPOSIO_BROKER_URL=http://127.0.0.1:9)
           run_home() { # name volume port [docker run options...]
             local name=$1 volume=$2 port=$3; shift 3
-            docker rm -f "$name" 2>/dev/null || true
+            docker rm --force "$name" 2>/dev/null || true
             docker run -d --name "$name" --init --stop-timeout 30 -p "127.0.0.1:$port:8080" -v "$volume:/data" "${contract[@]}" "$@" omb-cloud-home:ci 2>/dev/null || true
           }
           healthy() { # name port
@@ -481,13 +481,13 @@ jobs:
           test "$(bad_pair 18083 -H 'Cf-Connecting-IP: 192.0.2.11')" = 401                 # no header: the proxy itself
           for i in $(seq 1 10); do bad_pair_inside proxied -H "X-Forwarded-For: 192.0.2.$((i + 20))" >/dev/null; done
           test "$(bad_pair_inside proxied -H 'X-Forwarded-For: 192.0.2.40')" = 429
-          docker rm -f proxied 2>/dev/null || true
+          docker rm --force proxied 2>/dev/null || true
           docker volume rm omb-proxied-ci 2>/dev/null || true
           # A setting that would let any client name itself, or that the edge's config would read as more, never serves.
           for bad in "OMB_CLOUD_TRUSTED_PROXIES=0.0.0.0/0" "OMB_CLOUD_TRUSTED_PROXIES=10.0.0.1}" "OMB_CLOUD_CLIENT_IP_HEADER=X-Real-IP"; do
             if timeout 60 docker run --name home-bad -v omb-bad-ci:/data "${contract[@]}" -e "$bad" omb-cloud-home:ci; then echo "$bad served"; exit 1; fi
             grep -q "Cloud home configuration is invalid" <<<"$(docker logs home-bad 2>&1)"
-            docker rm -f home-bad 2>/dev/null || true
+            docker rm --force home-bad 2>/dev/null || true
           done
           docker volume rm omb-bad-ci 2>/dev/null || true
 
@@ -511,7 +511,7 @@ jobs:
           docker restart tls 2>/dev/null || true
           healthy tls 18084
           test "$(served tls)" = "$first"
-          docker rm -f tls 2>/dev/null || true
+          docker rm --force tls 2>/dev/null || true
           docker volume rm omb-tls-ci 2>/dev/null || true
 
           # No inbound port: the home runs its tunnel's connector itself, as omb-tunnel, whose environment (the token) maus
@@ -540,12 +540,12 @@ jobs:
           test "$(from_tunnel 8812 -H 'Cf-Connecting-IP: 198.51.100.2')" = 401
           for i in $(seq 1 10); do test "$(from_tunnel 8080 -H "Cf-Connecting-IP: 198.51.100.$((i + 10))")" = 401; done
           test "$(from_tunnel 8080 -H 'Cf-Connecting-IP: 198.51.100.30')" = 429
-          docker rm -f tunnel 2>/dev/null || true
+          docker rm --force tunnel 2>/dev/null || true
           docker volume rm omb-tunnel-ci 2>/dev/null || true
           # Two ways to reach one home never serve.
           if timeout 60 docker run --name home-bad -v omb-bad-ci:/data "${contract[@]}" -e OMB_CLOUD_EDGE_TLS=1 -e "OMB_CLOUD_TUNNEL_TOKEN=$token" omb-cloud-home:ci; then echo "TLS and a tunnel served"; exit 1; fi
           grep -q "set one" <<<"$(docker logs home-bad 2>&1)"
-          docker rm -f home-bad 2>/dev/null || true
+          docker rm --force home-bad 2>/dev/null || true
           docker volume rm omb-bad-ci 2>/dev/null || true
 
           # Fly: the proxy's private address names the client in Fly-Client-IP, exactly as before.
@@ -554,7 +554,7 @@ jobs:
           for i in $(seq 1 10); do test "$(bad_pair 18082 -H 'Fly-Client-IP: 203.0.113.7' -H "Cf-Connecting-IP: 198.51.100.$i")" = 401; done
           test "$(bad_pair 18082 -H 'Fly-Client-IP: 203.0.113.7')" = 429
           test "$(bad_pair 18082 -H 'Fly-Client-IP: 203.0.113.8')" = 401
-          docker rm -f fly 2>/dev/null || true
+          docker rm --force fly 2>/dev/null || true
           docker volume rm omb-fly-ci 2>/dev/null || true
 
           # A SIGKILL leaves the server's lease behind; the same container starts again, and so does a new one.
@@ -563,16 +563,16 @@ jobs:
           docker start own 2>/dev/null || true
           healthy own 18081
           docker kill -s KILL own 2>/dev/null || true
-          docker rm -f own 2>/dev/null || true
+          docker rm --force own 2>/dev/null || true
           run_home own2 omb-own-ci 18081
           healthy own2 18081
           grep -q 7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6 <<<"$(docker run --rm -v omb-own-ci:/data:ro --entrypoint cat omb-cloud-home:ci /data/.omb-cloud-home.json)"
           # A second home on the volume the live one holds refuses to start, and the live one carries on.
           if timeout 90 docker run --name own3 -v omb-own-ci:/data "${contract[@]}" omb-cloud-home:ci; then echo "a second home started on a held volume"; exit 1; fi
           grep -qF "Another MausBot home is already running on this volume. No data was changed." <<<"$(docker logs own3 2>&1)"
-          docker rm -f own3 2>/dev/null || true
+          docker rm --force own3 2>/dev/null || true
           healthy own2 18081
-          docker rm -f own2 2>/dev/null || true
+          docker rm --force own2 2>/dev/null || true
           docker volume rm omb-own-ci 2>/dev/null || true
       - name: Prove each image ships its files once, no build cache, and a Caddy without capabilities
         # A pull downloads every layer, so a file written twice or a cache left
@@ -625,7 +625,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(docker image inspect -f '{{.Architecture}}' openmausbot:arm64)" = arm64
-          docker rm -f omb 2>/dev/null || true
+          docker rm --force omb 2>/dev/null || true
           docker run -d --init --shm-size=512m --name omb openmausbot:arm64
           for i in $(seq 1 40); do
             if docker exec omb curl -sf http://127.0.0.1:8799/api/health | grep -q openmausbot; then break; fi
