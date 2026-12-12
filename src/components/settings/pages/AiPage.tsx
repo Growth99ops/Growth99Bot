@@ -5,7 +5,7 @@ import { AutomaticRecoverySettings } from "../../AutomaticRecoverySettings";
 import { ContinueAfterLimitSetting } from "../../ContinueAfterLimitSetting";
 import { DecisionModelSettings } from "../../DecisionModelSettings";
 import { MemberAiAccounts } from "../../../../growth99/src/MemberAiAccounts"; // growth99: members add AI accounts
-import { EnginesSettings } from "../../EnginesSettings";
+import { EnginesSettings, OwnSignInSettings } from "../../EnginesSettings";
 import { ImageGenerationSettings } from "../../ImageGenerationSettings";
 import { SettingsFoldRow, SettingsGroup, SettingsRows } from "../../SettingsPrimitives";
 import { VideoGenerationSettings } from "../../VideoGenerationSettings";
@@ -14,6 +14,7 @@ import { KEYS_ANCHOR_FOR_FOCUS } from "../../keys/key-focus";
 import { KeysPage } from "../../keys/KeysPage";
 import { AdvancedSection } from "../AdvancedSection";
 import { useSettingsShell } from "../settings-shell";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 
 export function AiPage() {
   const { ctx, anchor } = useSettingsShell();
@@ -24,8 +25,10 @@ export function AiPage() {
   useEffect(() => { if (asksForKeys) setServices(true); }, [asksForKeys]);
   const shown = ctx.advanced || services;
   const count = KEY_SECTIONS.filter((section) => section.id !== "ai").length;
+  const member = useOwnerOrAdmin() === false;
   return <>
     {/* growth99: members add AI accounts */}<MemberAiAccounts />
+    {member && <OwnSignInSettings />}
     <AdminOnly>
       <div data-settings-block="providers" className="flex scroll-mt-4 flex-col gap-6">
         <EnginesSettings simple more={{ id: "ai-more", open: more, onToggle: () => setMore((open) => !open) }} />
