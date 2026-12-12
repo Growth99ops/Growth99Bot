@@ -7,7 +7,8 @@ import { windowsLine, type Meter } from "./limits-left";
 import { ringDash } from "./RingGauge";
 import { startedText } from "./TeamBotCard";
 import { averagePer, axisLabels, budgetLine, busiest, busiestHour, changeText, compareText, heatShare, leaders, sparkPoints, speedText, squeeze, stepOf, weekRows } from "./usage-spend";
-import { botIdOf, trendPath } from "./UsageSpend";
+import { matchesApp } from "./Growth99AppsHeader";
+import { botIdOf, emptyChartText, trendPath } from "./UsageSpend";
 import { waitingReason } from "./WaitingOnLimit";
 
 const bucket = (start: string, costUsd: number, turns = 1): InsightBucket => ({
@@ -180,4 +181,17 @@ describe("Usage extras", () => {
     expect(budgetLine(750, 560.21, money)).toBe("$189.79 left. 75% used");
     expect(budgetLine(100, 120, money)).toBe("Used up. $20.00 over");
   });
+});
+
+it("matches local app names, descriptions and makers across words", () => {
+  const app = { name: "Expenses", manifest: { name: "Original", description: "Monthly totals" }, bot: { name: "Finance", color: "blue" as const } };
+  expect(matchesApp(app, " FINANCE  expenses monthly ")).toBe(true);
+  expect(matchesApp({ ...app, bot: null }, "finance")).toBe(false);
+  expect(matchesApp(app, "original")).toBe(false);
+});
+
+it("separates inactivity from unpriced turns and missing token counts", () => {
+  expect(emptyChartText({ turns: 0, unpriced: 0 }, "cost")).toContain("date range");
+  expect(emptyChartText({ turns: 2, unpriced: 1 }, "cost")).toContain("no price");
+  expect(emptyChartText({ turns: 2, unpriced: 0 }, "tokens")).toContain("tokens");
 });

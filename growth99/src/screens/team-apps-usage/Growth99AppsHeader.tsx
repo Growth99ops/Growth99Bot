@@ -2,12 +2,13 @@
 // build one" (which opens the viewer's main bot, the Chief of Staff, to ask), "On this computer" with its All / Sites /
 // Tools filter, each app card's description and maker, and "How publishing works" under an empty Published list. Every
 // piece is placed into upstream's page; its cards, menus and actions stay upstream's.
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 
 import { BotAvatar } from "@/components/Avatar";
 import { myDefaultBot, useViewerEmail } from "@/lib/default-bot";
+import { SIDEBAR_INLINE, useMediaQuery } from "@/lib/use-media-query";
 import { useLocalApps } from "@/lib/local-apps";
 import type { Bot } from "@/state/store";
 import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -55,13 +56,26 @@ function CardExtras({ app, bot }: { app: LocalApp; bot: Bot | undefined }) {
   );
 }
 
+export function matchesApp(app: Pick<LocalApp, "name" | "manifest" | "bot">, query: string) {
+  const text = [app.name, app.manifest.description, app.bot?.name].join(" ").toLowerCase();
+  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
+}
+
 function LocalFilter({ section, apps }: { section: Element; apps: readonly LocalApp[] }) {
   const [filter, setFilter] = useState<AppFilter>("all");
-  useEffect(() => {
+  const [query, setQuery] = useState("");
+  const matches = useMemo(() => apps.filter((app) => matchesApp(app, query)), [apps, query]);
+  useLayoutEffect(() => {
+    const ids = new Set(matches.map((app) => app.id));
     section.setAttribute("data-g99-app-filter", filter);
-    return () => section.removeAttribute("data-g99-app-filter");
-  }, [section, filter]);
-  const count = (kind: AppKind) => apps.filter((app) => appKind(app) === kind).length;
+    const items = section.querySelectorAll("[data-local-app]");
+    for (const item of items) item.toggleAttribute("data-g99-unmatched", !ids.has(item.getAttribute("data-local-app") ?? ""));
+    return () => {
+      section.removeAttribute("data-g99-app-filter");
+      for (const item of items) item.removeAttribute("data-g99-unmatched");
+    };
+  }, [section, filter, matches]);
+  const count = (kind: AppKind) => matches.filter((app) => appKind(app) === kind).length;
   const option = (value: AppFilter, label: string) => (
     <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>
   );
@@ -69,10 +83,21 @@ function LocalFilter({ section, apps }: { section: Element; apps: readonly Local
     <>
       {createPortal(<p className="g99-apps-local-sub">Only you can open these</p>, section)}
       {apps.length > 0 && createPortal(
-        <div role="group" aria-label="Filter apps" className="g99v-seg g99-apps-filter">
-          {option("all", `All ${apps.length}`)}
-          {option("site", count("site") ? "Sites" : "Sites (none)")}
-          {option("tool", count("tool") ? "Tools" : "Tools (none)")}
+        <div className="g99-apps-tools">
+          <label className="g99-tm-find">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Search local apps" placeholder="Search local apps" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <div role="group" aria-label="Filter apps" className="g99v-seg g99-apps-filter">
+            {option("all", `All ${matches.length}`)}
+            {option("site", `Sites ${count("site")}`)}
+            {option("tool", `Tools ${count("tool")}`)}
+          </div>
+          {(filter === "all" ? matches.length : count(filter)) === 0 && (
+            <div role="status" className="g99-apps-empty">
+              No matching apps. <button type="button" className="g99v-link" onClick={() => { setQuery(""); setFilter("all"); }}>Show all apps</button>
+            </div>
+          )}
         </div>,
         section,
       )}
@@ -97,6 +122,7 @@ function HowPublishing({ empty }: { empty: Element }) {
 }
 
 export function Growth99AppsHeader() {
+  const desktop = useMediaQuery(SIDEBAR_INLINE);
   const dispatch = useStoreDispatch();
   const bots = useStoreSelector((state) => state.bots);
   const helper = myDefaultBot(bots, useViewerEmail()) ?? bots.find((bot) => !bot.hidden);
@@ -124,7 +150,7 @@ export function Growth99AppsHeader() {
           Ask a bot to build one
         </button>
       )}
-      {local && apps && <LocalFilter section={local} apps={apps} />}
+      {desktop && local && apps && <LocalFilter section={local} apps={apps} />}
       {cards.map((card) => {
         const app = apps?.find((one) => one.id === card.parentElement?.getAttribute("data-local-app"));
         return app ? createPortal(<CardExtras app={app} bot={bots.find((one) => one.id === app.botId)} />, card, app.id) : null;

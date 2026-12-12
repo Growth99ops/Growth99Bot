@@ -128,6 +128,10 @@ export function pairs<T>(items: readonly T[]): T[][] {
   return rows;
 }
 
+function departmentLabel(section: TeamMapSection<Bot>) {
+  return section.key ? section.name : "General";
+}
+
 const COMPOSER = "[data-team-canvas] + div textarea";
 
 /** Tags a department in upstream's message bar, as typing "@Name " there does. */
@@ -226,16 +230,16 @@ function Department({ section, props, label, color, query, openId, onToggle, onS
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const all = section.key ? [...section.chiefs, ...section.members] : columnOrder([...section.chiefs, ...section.members], []).map(({ bot }) => bot);
-  const bots = query ? all.filter((bot) => matchesSearch(bot.name, query)) : all;
+  const bots = query ? all.filter((bot) => matchesSearch(label + " " + bot.name, query)) : all;
   const chiefs = new Set(section.chiefs.map((bot) => bot.id));
-  const summary = departmentSummary(all.map(teamTone));
+  const summary = departmentSummary(bots.map(teamTone));
   const open = bots.some((bot) => bot.id === openId);
   return (
     <section aria-label={`${label} department`} className="g99-tm-dept" data-open={open || undefined} style={{ "--g99-dept": color } as CSSProperties}>
       <div className="g99-tm-dept-head">
         <span aria-hidden="true" className="g99-tm-dept-letter">{label.trim().charAt(0).toUpperCase() || "G"}</span>
         <span className="g99-tm-dept-title">
-          <h2 dir="auto">{label} <span className="g99v-num">{`${all.length} ${all.length === 1 ? "bot" : "bots"}`}</span></h2>
+          <h2 dir="auto">{label} <span className="g99v-num">{bots.length === all.length ? `${all.length} ${all.length === 1 ? "bot" : "bots"}` : `${bots.length} of ${all.length} bots`}</span></h2>
           <span className="g99-tm-dept-status">
             {all.length > 0 && (
               <span aria-hidden="true" className="g99-tm-segments">
@@ -247,8 +251,8 @@ function Department({ section, props, label, color, query, openId, onToggle, onS
             <span>{summary.text}</span>
           </span>
         </span>
-        <button type="button" className="g99v-btn g99-tm-message" onClick={() => tagInComposer(section.key ? section.name : "everyone")}>
-          <MessageSquare size={16} aria-hidden="true" />Message
+        <button type="button" className="g99v-btn g99-tm-message" aria-label={section.key ? `Message ${label}` : "Message everyone"} onClick={() => tagInComposer(section.key ? section.name : "everyone")}>
+          <MessageSquare size={16} aria-hidden="true" />{section.key ? "Message" : "Message everyone"}
         </button>
         {props.canManage && (
           <span className="g99-tm-menu-anchor">
@@ -352,7 +356,7 @@ function Header({ anchor, count, departments, canManage, query, onQuery, onNewTe
         <span className="g99-tm-head-actions">
           <label className="g99-tm-find">
             <Search size={16} aria-hidden="true" />
-            <input type="search" aria-label="Find a bot" placeholder="Find a bot" value={query} onChange={(event) => onQuery(event.target.value)} />
+            <input type="search" aria-label="Find a bot or department" placeholder="Bot or department" value={query} onChange={(event) => onQuery(event.target.value)} />
           </label>
           {canManage && onNewTeam && <button type="button" className="g99v-btn" onClick={onNewTeam}><FolderPlus size={16} aria-hidden="true" />New department</button>}
           {canManage && <button type="button" className="g99v-btn" data-variant="primary" onClick={onNewBot}><Plus size={16} aria-hidden="true" />New bot</button>}
@@ -380,14 +384,17 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
   const all = [...departments, ...(loose ? [loose] : [])].map((section, index) => ({ section, color: departmentColor(index) }));
   const search = query.trim();
   const columns = search
-    ? all.filter(({ section }) => [...section.chiefs, ...section.members].some((bot) => matchesSearch(bot.name, search)))
+    ? all.filter(({ section }) => {
+      const label = departmentLabel(section);
+      return matchesSearch(label, search) || [...section.chiefs, ...section.members].some((bot) => matchesSearch(label + " " + bot.name, search));
+    })
     : all;
   const rows = pairs(columns);
   const heading = host?.closest("main")?.querySelector(":scope > header > div:first-child") ?? null;
   const closeCard = useCallback(() => setOpenId(null), []);
   const card = (bot: Bot, department: string) => <TeamBotCard bot={bot} department={department} canManage={props.canManage} onClose={closeCard} />;
   const department = ({ section, color }: (typeof all)[number]) => (
-    <Department key={section.key || "-general"} section={section} props={props} label={section.key ? section.name : "General"} color={color} query={search}
+    <Department key={section.key || "-general"} section={section} props={props} label={departmentLabel(section)} color={color} query={search}
       openId={openId} onToggle={(bot) => setOpenId((now) => (now === bot.id ? null : bot.id))} onShare={setSharing} card={card} />
   );
 
@@ -395,7 +402,7 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
   return (
     <div ref={setHost} className="g99-tm" data-g99-team-map="">
       <Header anchor={heading} count={bots.length} departments={departments.length} canManage={props.canManage}
-        query={query} onQuery={setQuery} onNewTeam={props.onNewTeam} onNewBot={() => setLibrary(true)} />
+        query={query} onQuery={(value) => { closeCard(); setQuery(value); }} onNewTeam={props.onNewTeam} onNewBot={() => setLibrary(true)} />
       <div className="g99-tm-board">
         <div className="g99-tm-scroll">
           <You name={name} departments={departments.length} bots={bots.length} tones={bots.map(teamTone)} />
@@ -407,7 +414,7 @@ export function Growth99TeamMap(props: Growth99TeamMapProps) {
               {row[1] ? department(row[1]) : <span className="g99-tm-dept-spacer" />}
             </div>
           ))}
-          {search && rows.length === 0 && <p className="g99-tm-empty">{`No bot is called "${search}".`}</p>}
+          {search && rows.length === 0 && <div className="g99-tm-empty" role="status">No matching bots or departments. <button type="button" className="g99v-link" onClick={() => setQuery("")}>Clear search</button></div>}
         </div>
         <div className="g99-tm-foot">
           <Legend />
