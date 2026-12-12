@@ -1564,7 +1564,7 @@ button.g99-u-bot-row:hover {
         line-height: 1.15;
       }
       > header h1::before {
-        content: "Apps";
+        content: "Apps" / "";
         font: 600 32px/1.15 var(--g99v-display);
         letter-spacing: -0.025em;
       }
@@ -1604,10 +1604,25 @@ button.g99-u-bot-row:hover {
         color: var(--g99v-ink-2);
         font-size: 14px;
       }
-      .g99-apps-filter {
-        grid-row: 1 / span 2;
-        grid-column: 2;
-        align-self: start;
+      .g99-apps-tools {
+        grid-row: 3;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .g99-apps-tools > label {
+        flex: 1 1 190px;
+      }
+      .g99-apps-empty {
+        flex-basis: 100%;
+        padding: 16px;
+        color: var(--g99v-ink-2);
+        text-align: center;
+      }
+      li[data-g99-unmatched] {
+        display: none;
       }
       [data-local-apps] > ul {
         grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
@@ -1885,13 +1900,18 @@ button.g99-u-bot-row:hover {
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) main:has([data-g99-team-map]) {
     overflow-y: auto;
+    scroll-padding-bottom: 110px;
     background: var(--g99v-frame);
     color: var(--g99v-ink);
 
     > div:has([data-g99-team-map]) {
       flex: 1 0 auto;
     }
+    div:has(> [data-g99-team-map]) {
+      flex-direction: column;
+    }
     [data-g99-team-map] ~ [data-team-canvas] {
+      visibility: hidden;
       position: absolute;
       inset: 0;
     }
@@ -1913,7 +1933,7 @@ button.g99-u-bot-row:hover {
       line-height: 1.15;
     }
     > header h1::before {
-      content: "Team";
+      content: "Team" / "";
       font: 600 32px/1.15 var(--g99v-display);
       letter-spacing: -0.025em;
     }
@@ -1969,13 +1989,16 @@ button.g99-u-bot-row:hover {
       font-size: 13px;
     }
 
-    /* Upstream's message bar, set in the board's last row between the legend and the zoom pill. */
     [data-team-canvas] + div {
-      bottom: 51px;
-      padding: 0 300px 0 330px;
+      position: sticky;
+      bottom: 0;
+      pointer-events: auto;
+      flex: none;
+      padding: 10px 28px 18px;
+      background: var(--g99v-frame);
     }
     [data-team-canvas] + div > div {
-      max-width: 540px;
+      max-width: 760px;
     }
     [data-team-canvas] + div > div > div:has(> .mention-editor),
     [data-team-canvas] + div > div > div:has(textarea) {
@@ -1994,7 +2017,6 @@ button.g99-u-bot-row:hover {
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--g99v-accent) 22%, transparent);
     }
     [data-team-canvas] + div textarea {
-      color: var(--g99v-ink);
       font-size: 14px;
     }
     [data-team-canvas] + div textarea::placeholder {
@@ -2069,12 +2091,13 @@ button.g99-u-bot-row:hover {
   flex: 1 1 auto;
   box-sizing: border-box;
   flex-direction: column;
-  padding: 14px 28px 32px;
+  padding: 14px 28px;
   background: var(--g99v-frame);
   color: var(--g99v-ink);
   font: 400 15px/1.5 var(--font-sans);
 }
 .g99-tm-board {
+  container: team-board / inline-size;
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -2157,6 +2180,17 @@ button.g99-u-bot-row:hover {
   height: 22px;
   margin-left: -1px;
   border-left: 2px solid var(--g99v-line);
+}
+@container team-board (max-width: 950px) {
+  .g99-tm-row {
+    flex-direction: column;
+  }
+  .g99-tm-row > .g99-tm-dept {
+    flex: none;
+  }
+  .g99-tm-row > .g99-tm-gutter, .g99-tm-row > .g99-tm-dept-spacer {
+    display: none;
+  }
 }
 .g99-tm-row {
   display: flex;
@@ -2248,12 +2282,11 @@ button.g99-u-bot-row:hover {
 }
 .g99-tm-dept-head h2 {
   margin: 0;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font: 600 20px/1.2 var(--g99v-display);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .g99-tm-dept-head h2 > span {
+  white-space: nowrap;
   color: var(--g99v-ink-2);
   font: 500 14px var(--font-sans);
 }
@@ -2264,7 +2297,7 @@ button.g99-u-bot-row:hover {
   padding-top: 5px;
   color: var(--g99v-ink-2);
   font-size: 12px;
-  white-space: nowrap;
+  flex-wrap: wrap;
 }
 .g99-tm-segments {
   display: flex;
@@ -2297,7 +2330,7 @@ button.g99-u-bot-row:hover {
 }
 .g99-tm-bots {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
   gap: 2px 8px;
   padding: 10px 8px 6px;
 }
@@ -2376,11 +2409,9 @@ button.g99-u-bot-row:hover {
   gap: 6px;
 }
 .g99-tm-bot-name > span:first-child {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 14px;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .g99-tm-lead {
   flex-shrink: 0;
@@ -3379,4 +3410,14 @@ button.g99-u-bot-row:hover {
   [data-announcements] li [data-release-notes] ul {
     color: var(--g99v-ink-2);
   }
+}
+
+.g99-u-no-bars {
+  margin: 20px 0 0;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--g99v-subtle);
+  text-align: center;
+  color: var(--g99v-ink-2);
+  font-size: 14px;
 }

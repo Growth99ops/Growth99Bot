@@ -92,6 +92,12 @@ function DailyBars({ data, metric }: { data: UsageInsights; metric: Metric }) {
   );
 }
 
+export function emptyChartText(totals: Pick<UsageInsights["totals"], "turns" | "unpriced">, metric: Metric): string {
+  if (!totals.turns) return "No turns in this period. Try a different date range.";
+  if (metric === "tokens") return "No tokens recorded for these turns.";
+  return totals.unpriced ? "Some turns have no price. Switch to Tokens to see usage." : "No spend recorded for these turns.";
+}
+
 export function SpendChartCard({ data, metric, allTime }: { data: UsageInsights; metric: Metric; allTime: boolean }) {
   const step = stepOf(data);
   const peak = busiest(data.buckets, metric);
@@ -109,7 +115,9 @@ export function SpendChartCard({ data, metric, allTime }: { data: UsageInsights;
           <div><dt>{`Busiest ${unit}`}</dt><dd className="g99v-num">{peak ? `${shortValue(metric, bucketValue(peak, metric))}, ${bucketLabel(peak.start)}` : "None yet"}</dd></div>
         </dl>
       </div>
-      <DailyBars data={data} metric={metric} />
+      {peak ? <DailyBars data={data} metric={metric} /> : (
+        <p className="g99-u-no-bars" role="status">{emptyChartText(data.totals, metric)}</p>
+      )}
     </section>
   );
 }
