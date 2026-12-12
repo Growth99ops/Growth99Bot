@@ -1052,8 +1052,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
     ? ({ WebkitAppRegion: "no-drag" } as React.CSSProperties)
     : undefined;
 
-  const botFilter = useBotFilter(phone); // growth99: bot search and status
-  const q = query.trim().toLowerCase();
+  const q = query.trim().toLowerCase(), botFilter = useBotFilter(phone); // growth99: bot search and status
   const sections = useSidebarSections({ simple, rail, density, query: botFilter.sectionQuery || q, label: sectionLabel, sidebarRef, departments: useDepartmentOrder(state.sections, dispatch) });
   const botDrag = useSidebarBotDrag({ dispatch, announce: sections.announce, onNamed: sections.focusHeader, onRenamed: sections.renamed,
     onError: (text) => setTeamFeedback({ error: true, text }), onCancelled: () => sidebarRef.current?.focus() }), roomDrag = useSidebarRoomDrag({ dispatch, announce: sections.announce, enabled: (sections.interactive || density === "icons") && !phone && !q, groups: state.groups });
