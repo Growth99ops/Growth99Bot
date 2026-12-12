@@ -1,10 +1,7 @@
-// Growth99 customization: what the design adds to each bot row (when it last spoke or "Pinned", a dot for unread
-// messages, and a status dot on the face: teal while the bot works, amber while it needs you) and the "Show all N bots"
-// link under the list. Upstream's rows stay as they are; these pieces are portalled into them, so every upstream row action keeps
-// working.
 import { memo, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { safePreview } from "./safe-preview";
 import { botShowsUnread } from "@/lib/bot-unread";
 import { sidebarBotStatus } from "@/components/SidebarBotActivity";
 import type { Bot } from "@/state/store";
@@ -95,7 +92,7 @@ export function previewLine(bot: Pick<Bot, "busy" | "messages">): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     const text = messages[i]!.text;
     if (typeof text !== "string" || !text.trim()) continue;
-    return text.replace(MARKS, "").split("\n").map((line) => line.trim()).find(Boolean) ?? "";
+    return safePreview(text.split("\n").find((line) => line.trim()) ?? "").replace(MARKS, "");
   }
   return "";
 }
@@ -191,7 +188,7 @@ export function Growth99SidebarRows({ anchor }: { anchor: HTMLElement | null }) 
         return bot && bare ? createPortal(<RowPreview text={bot.preview} />, bare, `g99-preview-${id}`) : null;
       })}
       {list && shown > 0 && createPortal(
-        <button type="button" className="g99-show-all" onClick={() => dispatch({ type: "showTeamMap" })}>{`Show all ${shown} bots`}</button>,
+        <button type="button" className="g99-show-all" onClick={() => dispatch({ type: "showTeamMap" })}>{`Open team map (${shown})`}</button>,
         list,
         "g99-show-all",
       )}

@@ -72,7 +72,7 @@ import { botListItemPointerIntent } from "@/lib/sidebar-selection";
 import { SidebarFooter } from "./SidebarFooter";
 import { SidebarPhoneBar } from "./SidebarPhoneBar";
 import { PhoneHero } from "./SidebarPhoneHero";
-import { SidebarProfileMenu } from "./SidebarProfileMenu"; import { Growth99SidebarHeader } from "../../growth99/src/sidebar/Growth99SidebarHeader"; import { DepartmentNewBotMenuItem } from "../../growth99/src/sidebar/DepartmentNewBot"; // growth99: the fork's customizations (growth99/README.md)
+import { SidebarProfileMenu } from "./SidebarProfileMenu"; import { safePreview } from "../../growth99/src/sidebar/safe-preview"; import { Growth99SidebarHeader, useBotFilter } from "../../growth99/src/sidebar/Growth99SidebarHeader"; import { DepartmentNewBotMenuItem } from "../../growth99/src/sidebar/DepartmentNewBot"; // growth99: the fork's customizations (growth99/README.md)
 import { PHONE_LAYOUT, useMediaQuery } from "@/lib/use-media-query";
 import { GlassBar, GlassScrollFrame, GlassScroller } from "./GlassScrollFrame";
 import { DesktopWorkspaceSwitcher, endCloudHowTo } from "./DesktopWorkspaceSwitcher"; import { PlaceTint } from "./PlaceTint"; import { ChromeRailToggle } from "./ChromeRailToggle";
@@ -811,7 +811,7 @@ export const BotListItem = memo(function BotListItem(props: BotRowProps) {
               <RowMoveLine bot={bot}>{working ? (
                 <SidebarWorkingStep bot={bot} last={last} subagentMessages={workingThreadId(bot) === bot.threadId ? visible : []} />
               ) : (
-                <FadeLine>{waiting ? waitingPreview(visible) : teammateWait ? t("sidebar.preview.waitingOnTeammate") : queued && !failed ? t("task.queued") : failed ? lastLine(bot, visible, instances, advanced) : placed ? placedLine(bot, advanced) : botPreview(bot, visible, instances, advanced)}</FadeLine>
+                <FadeLine>{safePreview(waiting ? waitingPreview(visible) : teammateWait ? t("sidebar.preview.waitingOnTeammate") : queued && !failed ? t("task.queued") : failed ? lastLine(bot, visible, instances, advanced) : placed ? placedLine(bot, advanced) : botPreview(bot, visible, instances, advanced))}</FadeLine>
               )}</RowMoveLine>
             </span>
           )}
@@ -1052,13 +1052,13 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
     ? ({ WebkitAppRegion: "no-drag" } as React.CSSProperties)
     : undefined;
 
-  const q = query.trim().toLowerCase();
-  const sections = useSidebarSections({ simple, rail, density, query: q, label: sectionLabel, sidebarRef, departments: useDepartmentOrder(state.sections, dispatch) });
+  const q = query.trim().toLowerCase(), botFilter = useBotFilter(phone); // growth99: bot search and status
+  const sections = useSidebarSections({ simple, rail, density, query: botFilter.sectionQuery || q, label: sectionLabel, sidebarRef, departments: useDepartmentOrder(state.sections, dispatch) });
   const botDrag = useSidebarBotDrag({ dispatch, announce: sections.announce, onNamed: sections.focusHeader, onRenamed: sections.renamed,
     onError: (text) => setTeamFeedback({ error: true, text }), onCancelled: () => sidebarRef.current?.focus() }), roomDrag = useSidebarRoomDrag({ dispatch, announce: sections.announce, enabled: (sections.interactive || density === "icons") && !phone && !q, groups: state.groups });
 
   const sideLists = useTeamSideLists(state), matchingBots = sideLists.bots
-    .filter((b) => !b.hidden && !isPlaceId(b.id)) // a My Cloud bot open in place is drawn as its own row of the one list
+    .filter((b) => !b.hidden && !isPlaceId(b.id) && botFilter.matches(b)) // a My Cloud bot open in place is drawn as its own row of the one list
     .filter(
       (b) =>
         !q ||
@@ -1216,7 +1216,7 @@ export const Sidebar = memo(function Sidebar({ open, onClose, collapseToIcons = 
       )}
     >
       <GlassScrollFrame className="flex-1" fade><PlaceTint />
-      <GlassBar edge="top" className="z-20">{/* growth99: the Growth99 list header (growth99/README.md) */}<Growth99SidebarHeader />
+      <GlassBar edge="top" className="z-20">{/* growth99: the Growth99 list header (growth99/README.md) */}<Growth99SidebarHeader controls={botFilter} count={matchingBots.length} />
       <div
         data-sidebar-top-row={corner ? "corner" : simpleDesk ? "simple" : true}
         className={cn(

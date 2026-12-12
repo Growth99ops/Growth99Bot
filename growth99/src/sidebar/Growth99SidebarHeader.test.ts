@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { botMatches, hiddenRowsCss } from "./Growth99SidebarHeader";
+import { botMatches } from "./Growth99SidebarHeader";
 
 const bots = [
   { id: "a", tasks: [{ activity: "waiting-on-you" }], busy: true },
@@ -16,15 +16,18 @@ describe("bot list filters", () => {
     expect(bots.every((bot) => botMatches(bot, "all"))).toBe(true);
   });
 
-  it("hides the other rows, tiles included, and nothing for All", () => {
-    const css = hiddenRowsCss(bots, "working");
-    expect(css).toContain('[data-sidebar-bot-row="b"]');
-    expect(css).toContain('[data-sidebar-tile][data-sidebar-bot-row="c"]');
-    expect(css).not.toContain('"a"');
-    expect(hiddenRowsCss(bots, "all")).toBe("");
+  it("combines name, role or department with status", () => {
+    const bot = { id: "a", name: "Monitor", title: "Reporting", section: "Infra", busy: true };
+    for (const query of ["mon", "report", "infra"]) expect(botMatches(bot, "working", query)).toBe(true);
+    expect(botMatches(bot, "working", "other")).toBe(false);
+    expect(botMatches(bot, "unread", "infra")).toBe(false);
   });
 
-  it("leaves an unexpected id out of the rule instead of writing it into CSS", () => {
-    expect(hiddenRowsCss([{ id: 'x"] { color: red } [y' }], "working")).toBe("");
+  it("excludes archived waits and uses the row's unread rules", () => {
+    expect(botMatches({ id: "a", unread: true }, "unread")).toBe(true);
+    const bot = { id: "a", tasks: [{ archivedAt: 1, activity: "waiting-on-you", unread: true }, { unread: true, routineRunId: "run" }] };
+    expect(botMatches(bot, "needs-you")).toBe(false);
+    expect(botMatches(bot, "unread")).toBe(false);
+    expect(botMatches({ id: "a", tasks: [{ unread: true }] }, "unread")).toBe(true);
   });
 });

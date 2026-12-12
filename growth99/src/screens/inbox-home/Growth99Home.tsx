@@ -21,6 +21,7 @@ import { useStoreDispatch, useStoreSelector } from "@/state/store-select";
 import { useTeamPeople } from "@/state/team-people";
 import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
 import { openGrowth99Usage } from "../team-apps-usage/usage-page-state";
+import { safePreview } from "../../sidebar/safe-preview";
 import { previewLine, shortAgo } from "../../sidebar/Growth99SidebarRows";
 import { useProviderLimits } from "../../shell/NavLimits";
 import { providerStatus } from "../../shell/provider-limits";
@@ -214,7 +215,7 @@ export function Growth99Home() {
                       {faceOf(row.from.botId) ? <Face bot={faceOf(row.from.botId)!} size={34} /> : <NoFace />}
                       <span className="g99-home-latest-text">
                         <span className="g99-home-latest-name">{senderLabel(row)}</span>
-                        <span className="g99-home-latest-line">{plainPreviewText(row.text)}</span>
+                        <span className="g99-home-latest-line">{safePreview(plainPreviewText(row.text))}</span>
                       </span>
                       <span className="g99-home-time">{latestWhen(row.at, now)}</span>
                     </button>

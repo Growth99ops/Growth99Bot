@@ -17,26 +17,32 @@ const SEARCH = "M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4";
 const BELL = "M6 9a6 6 0 1112 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z M10 20a2 2 0 004 0";
 const PLUS = "M12 5v14 M5 12h14";
 
-const NEW_BUTTON = '[data-look="sidebar"] [data-sidebar-top-buttons] button[aria-label]:not([data-sidebar-search-toggle])';
+const NEW_BUTTON = '[data-look="sidebar"] [data-sidebar-top-buttons] > .contents > button:has(> svg.lucide-plus)';
 
 /** Opens upstream's + menu (New bot, New group chat, New department, templates, Import). It lives in the bot list, so
  * from a page that hides the list (a bot's profile or settings included) this goes to Bots first. */
 export function openNewMenu(dispatch: (action: Action) => void): void {
-  const button = document.querySelector<HTMLButtonElement>(NEW_BUTTON);
-  if (button?.offsetParent) return button.click();
+  const button = availableNewButton();
+  if (button) return button.click();
   closeHome();
   closeInbox();
   closeGrowth99Usage();
   dispatch({ type: "toggleSettings", open: false });
   dispatch({ type: "showChat" });
-  clickWhenShown(NEW_BUTTON, 20);
+  clickWhenShown(20);
 }
 
-function clickWhenShown(selector: string, framesLeft: number): void {
+function availableNewButton() {
+  const button = document.querySelector<HTMLButtonElement>(NEW_BUTTON);
+  const sidebar = button?.closest<HTMLElement>('[data-look="sidebar"]');
+  return sidebar?.offsetParent && getComputedStyle(sidebar).visibility === "visible" ? button : null;
+}
+
+function clickWhenShown(framesLeft: number): void {
   requestAnimationFrame(() => {
-    const button = document.querySelector<HTMLButtonElement>(selector);
-    if (button?.offsetParent) button.click();
-    else if (framesLeft > 0) clickWhenShown(selector, framesLeft - 1);
+    const button = availableNewButton();
+    if (button) button.click();
+    else if (framesLeft > 0) clickWhenShown(framesLeft - 1);
   });
 }
 
