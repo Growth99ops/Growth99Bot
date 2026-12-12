@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Routine, RoutineRun } from "@/lib/routines";
-import { greeting, homeSummary, perDay, runsToday, todayTimeline } from "./home-model";
-import { runStrip } from "./inbox-model";
+import { attentionSummary, greeting, homeSummary, perDay, runsToday, todayTimeline } from "./home-model";
+import { runStrip, visibleSelection } from "./inbox-model";
 
 const now = new Date(2026, 11, 4, 20, 0).getTime();
 const at = (hour: number, minute = 0) => new Date(2026, 11, 4, hour, minute).getTime();
@@ -48,4 +48,19 @@ describe("perDay", () => {
     const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 0).getTime();
     expect(perDay([at(7, 1), at(7, 14), at(6, 23), at(4, 9), at(1, 9), at(8, 9)], 4, now)).toEqual([1, 0, 1, 2]);
   });
+});
+
+it("accounts for the whole queue when bots and automations both need attention", () => {
+  expect(attentionSummary(18, 24)).toBe("18 automations and 6 other items");
+  expect(attentionSummary(1, 2)).toBe("1 automation and 1 other item");
+  expect(attentionSummary(1, 1)).toBe("1 automation");
+  expect(attentionSummary(0, 0)).toBe("All caught up");
+  expect(homeSummary(0, 18, 24)).toContain("18 automations and 6 other items");
+});
+
+it("only keeps an inbox selection while the row is visible", () => {
+  const key = (id: string) => id;
+  expect(visibleSelection(["first", "second"], "second", key)).toBe("second");
+  expect(visibleSelection(["first"], "second", key)).toBe("first");
+  expect(visibleSelection([], "second", key)).toBeNull();
 });

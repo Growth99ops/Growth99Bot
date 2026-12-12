@@ -23,11 +23,13 @@ import { useTeamPeople } from "@/state/team-people";
 import { useLeaveOnNavigation } from "./home-state";
 import { dayAndTime, NoFace, shortReason, useStuckAutomations, type StuckAutomation } from "./needs";
 import { Face } from "./QuickAsk";
-import { runStrip } from "./inbox-model";
+import { safePreview } from "../../sidebar/safe-preview";
+import { runStrip, visibleSelection } from "./inbox-model";
 
 const CHECK = "M5 12l5 5 9-10";
 
-type Tab = "all" | "needs-you" | "finished";
+const tabs = [["all", "All"], ["needs-you", "Needs you"], ["finished", "Finished"]] as const;
+type Tab = typeof tabs[number][0];
 type Pick = { kind: "ask"; row: InboxRow } | { kind: "news"; row: InboxRow } | ({ kind: "automation" } & StuckAutomation);
 
 const pickKey = (pick: Pick): string => (pick.kind === "automation" ? `auto:${pick.automation.kind}:${pick.automation.id}` : `${pick.kind}:${pick.row.id}`);
@@ -64,10 +66,10 @@ function ListRow({ pick, face, selected, now, onPick }: { pick: Pick; face: BotF
       <span className="g99-face-ring" data-tone={needs ? "needs-you" : "none"}>{face ? <Face bot={face} size={32} /> : <NoFace />}</span>
       <span className="g99-inbox-item-text">
         <span className="g99-inbox-item-top">
-          <span className="g99-inbox-item-title">{title}</span>
+          <span className="g99-inbox-item-title">{safePreview(title)}</span>
           {at > 0 && <span className="g99-inbox-item-time g99-num">{dayAndTime(at, now).replace(/^Today /, "")}</span>}
         </span>
-        <span className="g99-inbox-item-line" data-tone={needs ? "warning" : undefined}>{line}</span>
+        <span className="g99-inbox-item-line" data-tone={needs ? "warning" : undefined}>{safePreview(line)}</span>
         {who && <span className="g99-inbox-item-who">{who}</span>}
       </span>
     </button>
@@ -206,9 +208,24 @@ function InboxPage({ readingId }: { readingId: string | null }) {
   const done: Pick[] = rows.filter((row) => !stays(row) && row.tab === "done").map((row): Pick => ({ kind: "news", row }));
   const fixes = inboxFixes(team?.needsYou, view);
   const shown = [...(tab !== "finished" ? needs : []), ...(tab !== "needs-you" ? finished : [])];
-  const picks = [...needs, ...finished, ...done];
-  const current = picks.find((pick) => readingId !== null && pickKey(pick) === `ask:${readingId}`)
-    ?? picks.find((pick) => pickKey(pick) === chosen) ?? shown[0] ?? null;
+  const visible = showDone && tab !== "needs-you" ? [...shown, ...done] : shown;
+  const current = visibleSelection(visible, readingId === null ? chosen : "ask:" + readingId, pickKey);
+  const changeTab = (next: Tab) => {
+    if (next === tab) return;
+    if (reading && next === "finished") readInboxLine(null);
+    setTab(next);
+  };
+  const navigateTabs = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = tabs.findIndex(([id]) => id === tab);
+    const step = getComputedStyle(event.currentTarget).direction === "rtl" ? -1 : 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+      : event.key === "ArrowRight" ? (index + step + tabs.length) % tabs.length
+      : event.key === "ArrowLeft" ? (index - step + tabs.length) % tabs.length : null;
+    if (next === null) return;
+    event.preventDefault();
+    changeTab(tabs[next]![0]);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+  };
   const choose = (pick: Pick) => {
     setChosen(pickKey(pick));
     readInboxLine(pick.kind === "ask" ? pick.row.id : null);
@@ -236,12 +253,12 @@ function InboxPage({ readingId }: { readingId: string | null }) {
     <section ref={page} tabIndex={-1} className="g99-inbox-page" aria-label="Inbox" onKeyDown={onKeyDown} data-reading={reading ? "" : undefined}>
       <div className="g99-inbox-body">
         <Head unread={rows.some((row) => row.unread)} />
-        <section className="g99-inbox-card">
+        <section className="g99-inbox-card" data-empty={(!current && !reading) || undefined}>
           <div className="g99-inbox-list">
             <div className="g99-inbox-tabs">
-              <div role="tablist" aria-label="Show">
-                {([["all", "All"], ["needs-you", "Needs you"], ["finished", "Finished"]] as const).map(([id, label]) => (
-                  <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              <div role="tablist" aria-label="Inbox filters" onKeyDown={navigateTabs}>
+                {tabs.map(([id, label]) => (
+                  <button key={id} type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} onClick={() => changeTab(id)}>
                     {label}<span className="g99-badge" data-tone={id === "needs-you" ? "warning" : "neutral"}>{counts[id]}</span>
                   </button>
                 ))}
@@ -259,10 +276,10 @@ function InboxPage({ readingId }: { readingId: string | null }) {
                 <ListRow key={pickKey(pick)} pick={pick} face={faceOf(pick.kind === "automation" ? pick.automation.botId : pick.row.from.botId)}
                   selected={current !== null && pickKey(current) === pickKey(pick)} now={now} onPick={() => choose(pick)} />
               ))}
-              {shown.length === 0 && fixes.length === 0 && (
-                <div className="g99-inbox-empty">
-                  <p>You&apos;re all caught up</p>
-                  <p>What your bots finish, and anything they need from you, shows up here.</p>
+              {visible.length === 0 && counts[tab] === 0 && (
+                <div className="g99-inbox-empty" role="status">
+                  <p>{tab === "finished" ? "No finished results" : "You’re all caught up"}</p>
+                  <p>{tab === "needs-you" ? "New requests will appear here." : "New results from your bots will appear here."}</p>
                 </div>
               )}
               {done.length > 0 && tab !== "needs-you" && (
@@ -287,7 +304,6 @@ function InboxPage({ readingId }: { readingId: string | null }) {
                 <button type="button" className="g99-btn" data-kind="primary" onClick={() => readInboxLine(current.row.id)}>Answer</button>
               </div>
             )}
-            {!reading && !current && <p className="g99-inbox-detail-empty">Choose a line to see it here.</p>}
           </div>
         </section>
       </div>

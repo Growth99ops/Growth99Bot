@@ -11,6 +11,9 @@
     padding-top: var(--g99-topbar-height, 68px);
     box-sizing: border-box;
   }
+  body:has(> .g99-inbox-page) .g99-rail ~ [data-look="sidebar"],
+  body:has(> .g99-inbox-page) .g99-rail ~ :is(.contents, [data-window-card]) :is(main, #bot-panel):not(:has([data-inbox-panel])),
+  body:has(> .g99-inbox-page) > .g99-bp-layer,
   body:has(> .g99-home-layer, > .g99-bp-layer) .g99-rail ~ :is([data-look="sidebar"], .contents, [data-window-card]),
   .g99-rail:has(.g99-usage-host) ~ :is([data-look="sidebar"], .contents, [data-window-card]),
   body:has(> .g99-home-layer) > .g99-bp-layer,
@@ -616,6 +619,18 @@
 .g99-topbar-keys {
   display: inline-flex;
   gap: 4px;
+}
+@media (min-width: 768px) and (max-width: 1119px) {
+  .g99-topbar {
+    gap: 6px;
+    padding-inline: 14px;
+  }
+  .g99-topbar-keys {
+    display: none;
+  }
+  .g99-topbar .g99-topbar-chip {
+    padding-inline: 8px;
+  }
 }
 .g99-topbar-spacer {
   flex: 1;
@@ -1459,5 +1474,36 @@
   .g99-rail-tip {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 935px) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]):not([data-g99-nav="collapsed"]) {
+    --g99-nav-width: 194px;
+    .g99-rail {
+      padding-inline: 8px;
+    }
+    .g99-nav-brand {
+      gap: 6px;
+      padding-inline: 4px;
+    }
+    .g99-nav-brand > svg:last-child,
+    .g99-nav-brand-host {
+      display: none;
+    }
+    .g99-rail-item {
+      gap: 6px;
+      padding-inline: 6px;
+    }
+    [data-look="sidebar"][style*="--sidebar-width"] {
+      width: clamp(212px, 100vw - 560px, 288px);
+    }
+    .g99-sidebar-header {
+      padding-inline: 8px;
+    }
+    .g99-chips > button {
+      flex: 1 0 40%;
+      justify-content: center;
+    }
   }
 }

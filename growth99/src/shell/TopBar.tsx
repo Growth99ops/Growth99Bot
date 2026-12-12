@@ -69,12 +69,12 @@ export function TopBar({ leave }: { leave(): void }) {
       </button>
       <span className="g99-topbar-spacer" />
       {needs.total > 0 && (
-        <button type="button" className="g99-topbar-chip" data-tone="warning" onClick={() => { leave(); closeHome(); openInbox(); }}>
-          <span className="g99-topbar-chip-dot" aria-hidden="true" />{`${needs.total} need you`}
+        <button type="button" className="g99-topbar-chip" data-tone="warning" onClick={() => { leave(); closeGrowth99Usage(); closeHome(); openInbox(); }}>
+          <span className="g99-topbar-chip-dot" aria-hidden="true" />{`${needs.total} ${needs.total === 1 ? "needs" : "need"} you`}
         </button>
       )}
       {working > 0 && (
-        <button type="button" className="g99-topbar-chip" onClick={() => { leave(); closeGrowth99Usage(); openHome(); }}>
+        <button type="button" className="g99-topbar-chip" onClick={() => { leave(); closeInbox(); closeGrowth99Usage(); openHome(); }}>
           <span className="g99-topbar-chip-dot g99-bob" aria-hidden="true" />{`${working} working`}
         </button>
       )}
