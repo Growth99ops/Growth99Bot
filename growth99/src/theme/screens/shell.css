@@ -11,6 +11,14 @@
     padding-top: var(--g99-topbar-height, 68px);
     box-sizing: border-box;
   }
+  body:has(> .g99-home-layer, > .g99-bp-layer) .g99-rail ~ :is([data-look="sidebar"], .contents, [data-window-card]),
+  .g99-rail:has(.g99-usage-host) ~ :is([data-look="sidebar"], .contents, [data-window-card]),
+  body:has(> .g99-home-layer) > .g99-bp-layer,
+  body:has(.g99-usage-host) > .g99-bp-layer,
+  #bot-panel:has(> .g99-bp) > :not(.g99-bp) {
+    visibility: hidden;
+    interactivity: inert;
+  }
   .g99-rail {
     display: flex;
     flex: 0 0 var(--g99-nav-width, 240px);
@@ -887,19 +895,30 @@
 .g99-filters {
   padding: 0 2px 2px 4px;
 }
+.g99-bot-search {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--color-hairline);
+  border-radius: 10px;
+  background: var(--color-app);
+  color: var(--color-ink);
+  font: 400 13px/1.4 var(--font-sans);
+}
 .g99-chips {
   display: flex;
   max-width: 100%;
   gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
 .g99-chips > button {
   display: inline-flex;
   height: 28px;
   flex-shrink: 0;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 6px;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -917,9 +936,19 @@
   color: var(--color-ink);
   font-weight: 600;
 }
+.g99-filter-empty button {
+  flex-shrink: 0;
+  color: var(--color-accent);
+  cursor: pointer;
+  padding-block: 6px;
+}
 .g99-filter-empty {
-  margin: 10px 14px 0;
-  color: var(--color-ink-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 4px 4px 0;
+  color: var(--color-ink-secondary);
   font-size: 13px;
 }
 .g99-sidebar-header :focus-visible {
@@ -960,7 +989,9 @@
       opacity: 0;
       pointer-events: none;
     }
-    div:has(> [data-sidebar-inbox]),
+    div:not([data-sidebar-top-buttons]):has(> [data-sidebar-inbox]),
+    [data-sidebar-top-buttons] > .contents > button:has(> svg.lucide-plus),
+    [data-sidebar-top-buttons] > [data-sidebar-inbox],
     div:has(> input[aria-label]):has(> svg),
     [data-sidebar-footer="simple"],
     [data-sidebar-nav],
@@ -996,6 +1027,9 @@
     }
     [data-scroll-fade-frame] > div > div > div:first-child {
       padding-top: 0;
+    }
+    &:has([data-growth99-sidebar-header][data-filtering]) [data-sidebar-section-id]:not(:has([data-sidebar-bot-row])) {
+      display: none;
     }
     [data-sidebar-section-id] {
       gap: 0;
@@ -1176,7 +1210,7 @@
     /* Advanced mode: what the design has no place for stays reachable elsewhere (a bot's threads in the chat's tabs
        bar, Tools in the nav). Dragging a row or a department still reorders it. */
     [data-sidebar-recent],
-    [data-glass-bar="top"] > div:has(> div > input[aria-label]),
+    [data-glass-bar="top"] > div:not(.g99-sidebar-header):has(> div > input[aria-label]),
     [data-sidebar-section-id="builtin:bots"] > [data-section],
     div:has(> [data-look="sidebar-bot"]) > button[aria-expanded][aria-label$=" threads"],
     div:has(> [data-look="sidebar-bot"]) + [role="group"][aria-label$=" threads"],

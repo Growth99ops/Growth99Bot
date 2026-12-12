@@ -250,7 +250,7 @@ Known differences from the design (kept because closing them would drop an upstr
 - **Components** (`growth99/src/rail`, `growth99/src/sidebar`, `growth99/src/screens/<area>/`):
   - the left rail (Home, Bots, Inbox, Automate, Team, Apps, Usage, Connect (apps and MCP servers); theme, Settings, account; no Help link to upstream), each opening
     upstream's own page or panel; Home and Usage are Growth99 pages built on upstream's data;
-  - the bot list header (Bots, Find a bot, All / Needs you / Working filters);
+  - the bot list header (Bots, search by name, role or department, All / Needs you / Unread / Working filters);
   - the chat screens (Version 6, see "Chat and bot screens" below), the Published apps header, the Version 1
     automation rows, the Inbox page header with quick ask, Settings as a page beside the rail.
 - Settings: People keeps upstream's invite-link and refresh buttons and has no per-person device count; You and your
