@@ -653,7 +653,7 @@ import { withScopeHint } from "./connector-scope-hint.ts"; import { accountsByAp
 import { connectorFileDeps, connectorFileScope, prepareConnectorFiles, withMissingFileHint } from "./connector-files.ts";
 import { createConnectorCards } from "./host/connector-cards.ts";
 import { createLoginMailCodes } from "./host/login-mail-codes.ts"; import { startEngineSessionSweep } from "./host/engine-session-sweep.ts"; import { createLateToolResults } from "./host/late-tool-results.ts"; import { internalBodyRefusal } from "./host/internal-body-ids.ts";
-import { onThreadMade, onThreadSeen, personAsks as personAskAt, sawThread } from "./thread-presence.ts"; import { bearerForGrants, createEnginePrestart, prestartClosed } from "./engine-prestart.ts"; import { createPreparedThreads } from "./prepared-threads.ts"; import { prestartAllowed } from "./drivers/session-idle.ts"; import { createWarmSummaryHost, HARNESS_IDLE_FRACTION } from "./host/warm-summary-host.ts"; import { automationTurn, installGrowth99, trustPickedEngine, withAccountPool, withLiveDefaultModel, withMemberSecretCards, withMemberVault, withOwnProfile } from "../growth99/server/index.ts"; // growth99: the fork's customizations (growth99/README.md)
+import { onThreadMade, onThreadSeen, personAsks as personAskAt, sawThread } from "./thread-presence.ts"; import { bearerForGrants, createEnginePrestart, prestartClosed } from "./engine-prestart.ts"; import { createPreparedThreads } from "./prepared-threads.ts"; import { prestartAllowed } from "./drivers/session-idle.ts"; import { createWarmSummaryHost, HARNESS_IDLE_FRACTION } from "./host/warm-summary-host.ts"; import { automationTurn, installGrowth99, ownPersonName, trustPickedEngine, withAccountPool, withLiveDefaultModel, withMemberSecretCards, withMemberVault, withOwnProfile } from "../growth99/server/index.ts"; // growth99: the fork's customizations (growth99/README.md)
 
 const PORT = Number(process.env.OMB_PORT || process.env.OGB_PORT || 8799);
 const WEBHOOK_PORT = Number(process.env.OMB_WEBHOOK_PORT || PORT + 1);
@@ -818,7 +818,7 @@ const NOBODY_PROFILE: MemberProfile = { name: "", email: "", aboutMe: "" }; cons
 /** What a signed-in person is called on their lines, cards and reactions: first the name they chose, on a Team Cloud or here. */
 function sessionPersonName(session: SessionRecord): string {
   if (CLOUD_TEAM) return teamHost.memberProfile(session).name || (session.email ?? session.label ?? "").trim();
-  return personNames.of(session) ?? selfHostedPersonName(session, signInAllowList().admins, cfg.profile);
+  return personNames.of(session) ?? ownPersonName(session, cfg.profile, (own) => selfHostedPersonName(own, signInAllowList().admins, cfg.profile)); // growth99: an address other than the profile's gets its own name (growth99/README.md)
 }
 
 function messageSender(auth: RequestAuth): ResolvedSender | undefined {

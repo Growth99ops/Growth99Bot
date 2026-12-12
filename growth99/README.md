@@ -421,9 +421,11 @@ for it); the profile's numbers have no sparklines; "step N of about M" is not sh
   (`growth99/server/people/sign-in-mail.ts`).
 - Upstream keeps one profile on a self-hosted server, the owner's, and sent it to everyone, so every signed-in person
   saw the owner's name. Each person now gets their own name (Settings → Your name on this server, else one made from
-  their address) and address; the owner keeps the full profile. For them, the Name field in Settings → You and your
-  bots saves that own name and shows it at once. Code: `growth99/shared/product-name.ts`,
-  `growth99/server/people/own-profile.ts`.
+  their address) and address; the owner keeps the full profile. For them, the Name field in Settings → Your account (You
+  and your bots) saves that own name and shows it at once, and their chat messages carry it. The owner is the session
+  without an address (the server's own machine, or a device paired with the owner's token), or the address saved in the
+  profile; upstream also took the only admin for the owner, so an admin invited by email showed and sent messages under
+  the owner's name. Code: `growth99/shared/product-name.ts`, `growth99/server/people/own-profile.ts`.
 
 ### Upstream's branding: the super admin only
 
