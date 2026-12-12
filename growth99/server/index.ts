@@ -17,6 +17,7 @@ import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
 import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
+export { ownPersonName } from "./people/own-profile.ts";
 import { createMemberAccountsGate } from "./member-accounts.ts";
 import { createMemberAddAccountAnswers } from "./accounts/member-answers.ts";
 import { createMoveOffAccountGate, type AccountMoveDeps } from "./accounts/move-off-account.ts";
@@ -98,14 +99,14 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   const scope = createDepartmentScope({ dataDir: deps.dataDir, teamCloud: deps.teamCloud, bots: () => deps.store.bots, sections: () => deps.store.sections });
   setDepartmentScope(scope);
   const usageAccess = createUsageAccess(scope, () => deps.store.bots);
-  if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, admins: () => deps.people().admins, nameOf: deps.personName });
+  if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, nameOf: deps.personName });
   // First in the table, so a view-only person's writes stop before any upstream route runs.
   deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
     groupChats: () => departmentAccess?.state().hiddenGroupChats ?? { all: false, departments: [] },
     appInfo: (ctx) => ({
       accountPool: currentPool(),
       departmentAdmin: scope.departmentsOf(ctx.auth),
-      ownsProfile: deps.teamCloud || ctx.auth.kind !== "session" || isOwner(ctx.auth.session, deps.ownerProfile(), deps.people().admins),
+      ownsProfile: deps.teamCloud || ctx.auth.kind !== "session" || isOwner(ctx.auth.session, deps.ownerProfile()),
       superAdmin: isSuperAdmin(ctx.auth),
     }),
   }));
