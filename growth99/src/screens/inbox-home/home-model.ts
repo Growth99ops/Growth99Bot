@@ -19,9 +19,20 @@ export function greeting(now = new Date()): string {
 /** "3 bots are working right now, and 6 automations are waiting on you." */
 export function homeSummary(working: number, stuck: number, waiting: number): string {
   const busy = working ? `${working} ${working === 1 ? "bot is" : "bots are"} working right now` : "No bot is working right now";
+  if (waiting > stuck && stuck > 0) return busy + ". " + attentionSummary(stuck, waiting) + " need you.";
   const waits = stuck ? `${stuck} ${stuck === 1 ? "automation is" : "automations are"} waiting on you`
     : waiting ? `${waiting} ${waiting === 1 ? "thing is" : "things are"} waiting on you` : "nothing is waiting on you";
   return `${busy}, and ${waits}.`;
+}
+
+export function attentionSummary(stuck: number, total: number): string {
+  if (!total) return "All caught up";
+  if (!stuck) return "Waiting for your review";
+  const other = total - stuck;
+  return [
+    stuck && (stuck === 1 ? "1 automation" : stuck + " automations"),
+    other && (other === 1 ? "1 other item" : other + " other items"),
+  ].filter(Boolean).join(" and ");
 }
 
 export interface RunsToday { total: number; finished: number; failed: number }

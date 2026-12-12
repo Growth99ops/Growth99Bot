@@ -66,7 +66,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
         {(status.tone === "working" || status.tone === "needs-you") && <StatusDot tone={status.tone} />}
       </button>
       <div className="g99-chathead-text">
-        <h2 className="g99-chathead-name" dir="auto">{bot.name}</h2>
+        <h2 className="g99-chathead-name" title={bot.name} dir="auto">{bot.name}</h2>
         <p className="g99-chathead-status" data-tone={status.tone}>{chatHeadLine(bot, screenOpen)}</p>
       </div>
       <button type="button" className="g99-chathead-icon g99-tip" data-g99-screen="" data-tip={screenLabel} aria-pressed={screenOpen} aria-label={screenLabel} onClick={toggleScreen}>

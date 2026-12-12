@@ -28,3 +28,7 @@ export function runStrip(runs: readonly RoutineRun[]): RunStrip {
     : `${finished} of the last ${shown.length} runs finished; the last ${failing} did not`;
   return { runs: shown, stoppedAt, label };
 }
+
+export function visibleSelection<T>(items: readonly T[], selected: string | null, key: (item: T) => string): T | null {
+  return items.find((item) => key(item) === selected) ?? items[0] ?? null;
+}

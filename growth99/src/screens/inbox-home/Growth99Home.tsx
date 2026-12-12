@@ -12,6 +12,7 @@ import { forYouCount, inboxFixes, reasonOf, senderLabel } from "@/components/inb
 import { botFaces, type BotFace } from "@/components/SidebarBotActivity";
 import { profileLabel } from "@/components/SidebarProfileMenu";
 import { profileForSession, readSessionState, type SessionState } from "@/lib/session";
+import { useSharedClock } from "@/lib/shared-clock";
 import { useShowThreads } from "@/lib/thread-preferences";
 import { formatUsd } from "@/lib/usage";
 import { openInbox, useInboxView } from "@/state/inbox";
@@ -27,7 +28,7 @@ import { useProviderLimits } from "../../shell/NavLimits";
 import { providerStatus } from "../../shell/provider-limits";
 import { useSpend } from "../../shell/shell-data";
 import { closeHome, useLeaveOnNavigation } from "./home-state";
-import { greeting, homeSummary, perDay, runsToday, TODAY_WORD, todayTimeline } from "./home-model";
+import { attentionSummary, greeting, homeSummary, perDay, runsToday, TODAY_WORD, todayTimeline } from "./home-model";
 import { dayAndTime, NoFace, StuckAutomationRow, useStuckAutomations } from "./needs";
 import { Face, QuickAsk } from "./QuickAsk";
 
@@ -81,7 +82,7 @@ function StatSpark({ values }: { values: readonly number[] }) {
   );
 }
 
-function Stat({ dot, label, value, line, series, onClick }: { dot: string; label: string; value: string; line: string; series: readonly number[]; onClick(): void }) {
+function Stat({ dot, label, value, line, series, onClick }: { dot: string; label: string; value: string; line: string; series?: readonly number[]; onClick(): void }) {
   return (
     <button type="button" className="g99-home-stat" data-tone={dot} onClick={onClick}>
       <span className="g99-home-stat-text">
@@ -89,7 +90,7 @@ function Stat({ dot, label, value, line, series, onClick }: { dot: string; label
         <span className="g99-home-stat-value g99-num">{value}</span>
         <span className="g99-home-stat-line">{line}</span>
       </span>
-      <StatSpark values={series} />
+      {series && <StatSpark values={series} />}
     </button>
   );
 }
@@ -121,21 +122,20 @@ export function Growth99Home() {
   const faces = useMemo(() => botFaces(bots), [bots]);
   const stuck = useStuckAutomations();
   const [prompt, setPrompt] = useState<{ text: string; at: number } | null>(null);
-  const now = Date.now();
+  const now = useSharedClock(30_000);
 
   const asks = (view?.rows ?? []).filter((row) => row.tab === "needs-you").sort((a, b) => b.at - a.at);
   const latest = (view?.rows ?? []).filter((row) => row.tab !== "needs-you").sort((a, b) => b.at - a.at).slice(0, LATEST_SHOWN);
   const waiting = forYouCount(view) + inboxFixes(team?.needsYou, view).length + stuck.length;
-  const unread = (view?.rows ?? []).filter((row) => row.unread).length;
+  const unread = (view?.rows ?? []).filter((row) => row.tab === "info" && row.unread).length;
   const working = bots.filter((bot) => bot.busy || bot.activity === "working");
   const minute = Math.floor(now / 60_000) * 60_000;
   const today = useMemo(() => runsToday(runs, minute), [runs, minute]);
   const timeline = useMemo(() => todayTimeline(routines, runs, minute), [routines, runs, minute]);
   const trend = useMemo(() => {
     const ran = runs.filter((run) => run.status !== "queued").map((run) => run.startedAt ?? run.scheduledFor);
-    const failed = runs.filter((run) => run.status === "failed" || run.status === "missed").map((run) => run.startedAt ?? run.scheduledFor);
-    return { runs: perDay(ran, SPARK_DAYS, minute), failed: perDay(failed, SPARK_DAYS, minute), inbox: perDay((view?.rows ?? []).map((row) => row.at), SPARK_DAYS, minute) };
-  }, [runs, view, minute]);
+    return perDay(ran, SPARK_DAYS, minute);
+  }, [runs, minute]);
   const rerun = stuck.filter(({ status }) => status.state === "needs-you" && status.fix === "run");
   const faceOf = (id: string | undefined): BotFace | undefined => (id ? faces.find((face) => face.id === id) : undefined);
   const botName = (id: string) => bots.find((bot) => bot.id === id)?.name ?? "";
@@ -144,6 +144,10 @@ export function Growth99Home() {
   const toInbox = (reading?: string) => go(() => openInbox(reading ? { reading } : undefined));
   const toAutomations = () => go(() => dispatch({ type: "showRoutines" }));
   const toUsage = () => go(openGrowth99Usage);
+  const allBotsLink = <button type="button" className="g99-home-hero-link" onClick={() => go(() => {
+    dispatch({ type: "toggleSettings", open: false });
+    dispatch({ type: "showChat" });
+  })}>All bots</button>;
   const suggestions = [
     ...(rerun.length ? [{ key: "rerun", icon: <RotateCw size={14} aria-hidden="true" />, text: `Run the ${rerun.length} stopped ${rerun.length === 1 ? "automation" : "automations"} again`, run: () => { for (const item of rerun) void actions.runNow(item.automation); } }] : []),
     { key: "finished", icon: <Inbox size={14} aria-hidden="true" />, text: "What finished today?", run: () => setPrompt({ text: "What finished today?", at: Date.now() }) },
@@ -157,7 +161,7 @@ export function Growth99Home() {
           <section className="g99-home-hero">
             <div className="g99-home-hero-main">
               <div>
-                <p className="g99-home-date">{new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+                <div className="g99-home-date"><span>{new Date(now).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span>{!working.length && allBotsLink}</div>
                 <h1>{name ? `${greeting()}, ${name}` : greeting()}</h1>
                 <p className="g99-home-summary">{homeSummary(working.length, stuck.length, waiting)}</p>
               </div>
@@ -166,12 +170,11 @@ export function Growth99Home() {
                 {suggestions.map((item) => <button key={item.key} type="button" className="g99-glass-chip" onClick={item.run}>{item.icon}{item.text}</button>)}
               </div>
             </div>
-            <div className="g99-home-hero-side">
+            {working.length > 0 && <div className="g99-home-hero-side">
               <div className="g99-home-working-head">
                 <span><span className="g99-home-live g99-bob" aria-hidden="true" />Working now</span>
-                <button type="button" className="g99-home-hero-link" onClick={() => go(() => dispatch({ type: "showChat" }))}>All bots</button>
+                {allBotsLink}
               </div>
-              {working.length === 0 && <p className="g99-home-quiet">No bot is working right now.</p>}
               {working.slice(0, WORKING_SHOWN).map((bot) => (
                 <button key={bot.id} type="button" className="g99-home-working" onClick={() => go(() => openBot(dispatch, bot, showThreads))}>
                   <span className="g99-home-working-face">{faceOf(bot.id) ? <Face bot={faceOf(bot.id)!} size={30} /> : <NoFace />}</span>
@@ -182,25 +185,24 @@ export function Growth99Home() {
                   </span>
                 </button>
               ))}
-            </div>
+            </div>}
           </section>
 
           <section className="g99-home-stats" aria-label="Today at a glance">
             <Stat dot="warning" label="Needs you" value={String(waiting)}
-              line={stuck.length && stuck.length === waiting ? `${stuck.length === 1 ? "automation" : "automations"} stopped` : waiting ? "waiting on your answer" : "all caught up"}
-              series={trend.failed} onClick={() => toInbox()} />
-            <Stat dot="accent" label="Runs today" value={String(today.total)} line={`${today.finished} finished, ${today.failed} failed`} series={trend.runs} onClick={toAutomations} />
-            <Stat dot="blue" label="Inbox" value={String(unread)} line="new results from bots" series={trend.inbox} onClick={() => toInbox()} />
+              line={attentionSummary(stuck.length, waiting)} onClick={() => toInbox()} />
+            <Stat dot="accent" label="Runs today" value={String(today.total)} line={`${today.finished} finished, ${today.failed} failed`} series={trend} onClick={toAutomations} />
+            <Stat dot="blue" label="Unread results" value={String(unread)} line="Open inbox" onClick={() => toInbox()} />
             {spend && <Stat dot="purple" label="Spent today" value={formatUsd(spend.today) || "$0"} line={`${formatUsd(spend.total) || "$0"} in 30 days`}
               series={spend.daily.slice(-SPARK_DAYS)} onClick={toUsage} />}
           </section>
 
           <div className="g99-home-grid">
             <div className="g99-home-col" data-wide="">
-              <Card title="Needs you" sub={stuck.length ? "Automations that stopped running" : "Questions and fixes waiting on you"}
-                link={waiting ? `All ${waiting}` : undefined} onLink={asks.length ? () => toInbox() : toAutomations}>
+              <Card title="Needs you" sub={waiting ? attentionSummary(stuck.length, waiting) : undefined}
+                link={waiting ? `All ${waiting}` : undefined} onLink={() => toInbox()}>
                 <div className="g99-home-rows">
-                  {stuck.length === 0 && asks.length === 0 && <p className="g99-home-empty">Nothing is waiting on you.</p>}
+                  {stuck.length === 0 && asks.length === 0 && <p className="g99-home-empty">{waiting ? "Review the remaining items in your inbox." : "Nothing is waiting on you."}</p>}
                   {stuck.slice(0, NEEDS_SHOWN).map((item) => (
                     <StuckAutomationRow key={`${item.automation.kind}:${item.automation.id}`} item={item} face={faceOf(item.automation.botId)} actions={actions} showTime />
                   ))}
@@ -273,7 +275,7 @@ function AskRow({ row, face, onOpen }: { row: InboxRow; face: BotFace | undefine
       <span className="g99-face-ring" data-tone="needs-you">{face ? <Face bot={face} size={34} /> : <NoFace />}</span>
       <div className="g99-home-row-text">
         <span className="g99-home-row-title">{senderLabel(row)}</span>
-        <span className="g99-home-row-line">{reasonOf(row)}</span>
+        <span className="g99-home-row-line">{safePreview(reasonOf(row))}</span>
       </div>
       <span className="g99-home-time">{shortAgo(row.at, Date.now())}</span>
       <button type="button" className="g99-btn" onClick={onOpen}>Answer</button>

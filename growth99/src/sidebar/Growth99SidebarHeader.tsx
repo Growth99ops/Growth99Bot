@@ -72,7 +72,7 @@ export function Growth99SidebarHeader({ controls, count }: { controls: ReturnTyp
       <DepartmentNewBot />
       <div className="g99-filters">
         <input className="g99-bot-search" type="search" aria-label="Search bots by name, role or department"
-          placeholder="Search bots or departments" value={search} onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search bots" value={search} onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Escape") return;
             event.stopPropagation();

@@ -120,7 +120,6 @@
   line-height: 1.25;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-wrap: balance;
 }
 .g99-chathead-status {
   margin: 0;
@@ -182,6 +181,7 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
       [data-glass-bar="top"] {
         display: flex;
         flex-wrap: wrap;
+        container: conversation-head / inline-size;
         border-bottom: 1px solid var(--color-hairline);
         background: var(--color-app);
       }
@@ -2510,4 +2510,23 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
 }
 :root[data-skin="daylight"] .g99-nc {
   --g99-button-shadow: 0 1px 2px rgba(20, 35, 33, 0.06);
+}
+
+@container conversation-head (max-width: 550px) {
+  .g99-chathead {
+    gap: 4px;
+    padding-inline: 10px 4px;
+  }
+  .g99-chathead-text {
+    margin-inline-start: 4px;
+  }
+}
+@container conversation-head (max-width: 350px) {
+  .g99-chathead {
+    flex-wrap: wrap;
+    padding-block: 6px;
+  }
+  .g99-chathead-text {
+    flex-basis: calc(100% - 48px);
+  }
 }

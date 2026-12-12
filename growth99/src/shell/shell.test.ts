@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { InstanceInfo } from "@/state/store";
 import type { PlanProvider } from "../screens/team-apps-usage/limits-left";
 import { limitTipPlace, railTipPlace } from "./floating-tip";
-import { NAV_COLLAPSED_KEY, readNavCollapsed, writeNavCollapsed } from "./nav-collapse";
+import { NAV_COLLAPSED_KEY, navFolded, readNavCollapsed, writeNavCollapsed } from "./nav-collapse";
 import { filterByKind, needsYou, popoverPlace } from "./NotificationsPopover";
 import { pageWithoutBotList } from "./full-page";
 import { sparkPaths } from "./NavSpendCard";
@@ -163,4 +163,11 @@ describe("the folded nav", () => {
     expect(() => writeNavCollapsed(true, refusing)).not.toThrow();
     expect(readNavCollapsed(null)).toBe(false);
   });
+});
+
+it("keeps the compact menu choice separate from the saved desktop layout", () => {
+  expect(navFolded(true, false, true)).toBe(true);
+  expect(navFolded(false, false, true)).toBe(false);
+  expect(navFolded(true, true, false)).toBe(false);
+  expect(navFolded(false, true, false)).toBe(true);
 });

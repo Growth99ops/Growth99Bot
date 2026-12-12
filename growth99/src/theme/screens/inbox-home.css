@@ -251,6 +251,7 @@
   }
 }
 .g99-home {
+  container: home / inline-size;
   display: flex;
   min-width: 0;
   flex: 1;
@@ -287,6 +288,10 @@
   gap: 16px;
 }
 .g99-home-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0 0 6px;
   color: var(--g99-hero-ink-secondary);
   font-size: 14px;
@@ -343,12 +348,6 @@
 }
 .g99-home-hero-link:hover {
   text-decoration: underline;
-}
-.g99-home-quiet {
-  margin: 0;
-  padding: 10px 2px;
-  color: var(--g99-hero-ink-secondary);
-  font-size: 13px;
 }
 .g99-home-working {
   display: flex;
@@ -420,8 +419,9 @@
   100% { transform: translateX(260%); }
 }
 .g99-home-stats {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--g99-card-border);
   border-radius: 20px;
@@ -431,20 +431,19 @@
 .g99-home-stat {
   display: flex;
   min-width: 0;
-  flex: 1 1 200px;
   align-items: flex-end;
   gap: 12px;
   padding: 16px 20px;
   border: 0;
-  border-left: 1px solid var(--color-hairline);
+  border-inline-start: 1px solid var(--color-hairline);
   background: transparent;
   color: var(--color-ink);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
 .g99-home-stat:first-child {
-  border-left: 0;
+  border-inline-start: 0;
 }
 .g99-home-stat:hover {
   background: var(--g99-subtle);
@@ -486,11 +485,65 @@
   letter-spacing: -0.03em;
 }
 .g99-home-stat-line {
-  overflow: hidden;
   color: var(--color-ink-secondary);
   font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+.g99-home-stat:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+.g99-ask:focus-within {
+  outline: 2px solid var(--g99-hero-ink);
+  outline-offset: 3px;
+}
+@container home (max-width: 1020px) {
+  .g99-home-body {
+    padding-inline: 16px;
+    gap: 14px;
+  }
+  .g99-home-hero {
+    padding: 20px;
+    gap: 16px;
+  }
+  .g99-home-hero h1 {
+    font-size: 30px;
+  }
+  .g99-home-stat {
+    padding: 14px;
+    gap: 6px;
+  }
+  .g99-home-spark {
+    display: none;
+  }
+}
+@container home (max-width: 740px) {
+  .g99-home-stats:has(> :nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .g99-home-stat:nth-child(4), .g99-home-stat:nth-child(3):has(+ button) {
+    border-top: 1px solid var(--color-hairline);
+  }
+  .g99-home-stat:nth-child(3):has(+ button) {
+    border-inline-start: 0;
+  }
+  .g99-home-row-time {
+    display: none;
+  }
+}
+@container home (max-width: 620px) {
+  .g99-ask {
+    flex-wrap: wrap;
+  }
+  .g99-ask-input {
+    flex-basis: 100%;
+    order: -1;
+    padding-inline: 8px;
+  }
+  .g99-ask > button[type="submit"] {
+    margin-inline-start: auto;
+  }
 }
 .g99-home-grid {
   display: flex;
@@ -986,10 +1039,21 @@
   background: var(--color-app);
   box-shadow: var(--g99-shadow-card);
 }
+.g99-inbox-card[data-empty] .g99-inbox-list {
+  flex: 1;
+  border: 0;
+}
+.g99-inbox-card[data-empty] .g99-inbox-detail {
+  display: none;
+}
+.g99-inbox-card[data-empty] .g99-inbox-empty {
+  margin: auto;
+  text-align: center;
+}
 .g99-inbox-list {
   display: flex;
   min-height: 0;
-  flex: 0 0 400px;
+  flex: 0 0 clamp(300px, 42%, 400px);
   flex-direction: column;
   border-right: 1px solid var(--color-hairline);
 }
@@ -999,9 +1063,11 @@
 }
 .g99-inbox-tabs [role="tablist"] {
   display: flex;
-  gap: 22px;
+  gap: 14px;
+  overflow-x: auto;
 }
 .g99-inbox-tabs [role="tab"] {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1147,6 +1213,7 @@
 }
 .g99-inbox-detail-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: -24px -28px 0;
@@ -1177,11 +1244,6 @@
   font-size: 15px;
   line-height: 1.6;
   white-space: pre-wrap;
-}
-.g99-inbox-detail-empty {
-  margin: auto;
-  color: var(--color-ink-tertiary);
-  font-size: 14px;
 }
 .g99-inbox-strip-block {
   display: flex;
