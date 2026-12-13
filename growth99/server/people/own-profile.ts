@@ -23,7 +23,7 @@ export interface OwnProfileDeps<S extends ProfileSession> {
 
 const lower = (value: string | undefined) => value?.trim().toLowerCase() ?? "";
 
-export function isOwner(session: ProfileSession, owner: OwnerProfile | undefined): boolean {
+export function isOwner(session: Pick<ProfileSession, "email">, owner: OwnerProfile | undefined): boolean {
   const email = lower(session.email);
   return !email || email === lower(owner?.email);
 }
@@ -31,9 +31,15 @@ export function isOwner(session: ProfileSession, owner: OwnerProfile | undefined
 export function createOwnProfile<S extends ProfileSession>(deps: OwnProfileDeps<S>) {
   return function withOwnProfile<T extends { profile?: unknown }>(config: T, session: S | null | undefined): T {
     if (!session || isOwner(session, deps.owner())) return config;
+    if ("ownProfile" in config && config.ownProfile === true) return withName(config, deps.nameOf(session));
     const shown = config.profile && typeof config.profile === "object" && "aboutMe" in config.profile ? { aboutMe: "" } : {};
     return { ...config, profile: { name: deps.nameOf(session), email: session.email?.trim() ?? "", ...shown } };
   };
+}
+
+function withName<T extends { profile?: unknown }>(config: T, name: string): T {
+  const profile = config.profile && typeof config.profile === "object" ? config.profile as { name?: string } : {};
+  return profile.name?.trim() ? config : { ...config, profile: { ...profile, name } };
 }
 
 /** The name a self-hosted session goes by when its person saved none. Upstream takes the only admin for the owner and

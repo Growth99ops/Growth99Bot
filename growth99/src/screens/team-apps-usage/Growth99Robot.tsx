@@ -92,7 +92,7 @@ export function Growth99Robot({ bot, size, label }: { bot: RobotBot; size: numbe
 }
 
 function paintedSkin(): string {
-  return typeof document === "undefined" ? "" : document.documentElement.dataset.skin ?? "";
+  return globalThis.document?.documentElement?.dataset?.skin ?? "";
 }
 
 /** True while the page wears a Growth99 skin (Midnight or Daylight); false before a skin is painted, as in tests. */

@@ -36,15 +36,22 @@ describe("ownPersonName", () => {
 describe("isOwner", () => {
   it("gives every admin and member who signed in with an address their own name when the owner never saved one", () => {
     const noAddress = { name: "Lalit Suryan" };
-    expect(isOwner({ email: "santosh@growth99.com", scopes: ["admin"] }, noAddress)).toBe(false);
-    expect(isOwner({ email: "amy@growth99.com", scopes: ["client"] }, noAddress)).toBe(false);
-    expect(isOwner({ scopes: ["admin"] }, noAddress)).toBe(true);
+    expect(isOwner({ email: "santosh@growth99.com" }, noAddress)).toBe(false);
+    expect(isOwner({ email: "amy@growth99.com" }, noAddress)).toBe(false);
+    expect(isOwner({}, noAddress)).toBe(true);
     const shown = createOwnProfile({ owner: () => noAddress, nameOf: () => "Santosh" })(config, { email: "santosh@growth99.com", scopes: ["admin"] });
     expect(shown.profile).toEqual({ name: "Santosh", email: "santosh@growth99.com", aboutMe: "" });
   });
 
+  it("keeps the About me and photo upstream gives a member, and fills a name they never chose", () => {
+    const own = { ownProfile: true as const, profile: { name: "", email: "amy@growth99.com", aboutMe: "I run ads", avatarUrl: "data:image/png;base64,AA" } };
+    const shown = createOwnProfile({ owner: () => ({ name: "Lalit Suryan" }), nameOf: () => "Amy" })(own, { email: "amy@growth99.com", scopes: ["client"] });
+    expect(shown.profile).toEqual({ ...own.profile, name: "Amy" });
+    const named = { ...own, profile: { ...own.profile, name: "Amy Chen" } };
+    expect(createOwnProfile({ owner: () => ({ name: "Lalit Suryan" }), nameOf: () => "Amy" })(named, { email: "amy@growth99.com", scopes: ["client"] })).toBe(named);
+  });
+
   it("leaves a device paired without an address on the owner's profile, as upstream does", () => {
-    expect(isOwner({ scopes: ["admin"] }, owner)).toBe(true);
-    expect(isOwner({ scopes: ["client"] }, owner)).toBe(true);
+    expect(isOwner({}, owner)).toBe(true);
   });
 });
