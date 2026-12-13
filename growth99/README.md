@@ -426,6 +426,12 @@ for it); the profile's numbers have no sparklines; "step N of about M" is not sh
   without an address (the server's own machine, or a device paired with the owner's token), or the address saved in the
   profile; upstream also took the only admin for the owner, so an admin invited by email showed and sent messages under
   the owner's name. Code: `growth99/shared/product-name.ts`, `growth99/server/people/own-profile.ts`.
+- Upstream (v0.1.206) gives each member of a self-hosted server their own About me and photo (Settings → You and your
+  bots, saved with `PUT /api/me`; a bot reads them in that member's own conversations), but only when the server's
+  profile holds an address, and it still takes a lone admin for the owner. Here everyone who signed in with an address
+  other than the profile's gets their own, also when the profile has none and for admins invited by email: upstream's
+  `selfHosted.member` check is widened by `hasOwnProfile`. Their own profile shows the name they chose, else one made
+  from their address.
 
 ### Upstream's branding: the super admin only
 

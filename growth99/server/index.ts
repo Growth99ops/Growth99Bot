@@ -54,6 +54,11 @@ export function automationTurn(botId: string, threadId: string): void {
   automationModels?.turn(botId, threadId);
 }
 
+/** Whether a self-hosted session keeps an About me and photo of its own: every address but the profile's. */
+export function hasOwnProfile(session: { email?: string }, owner: OwnerProfile | undefined): boolean {
+  return !isOwner(session, owner);
+}
+
 /** The app's config as the signed-in person should see it: their own name and address, not the owner's. */
 export function withOwnProfile<T extends { profile?: unknown }>(config: T, session?: SessionRecord | null): T {
   return ownProfile(config, session);
