@@ -7,7 +7,7 @@ import { expect, it } from "vitest";
 import { launchVerificationServer, runControlOmb, verificationServerEnvironment, verificationServerArgs } from "../../scripts/control-omb.ts";
 import type { WireBot, WireMessage } from "../../shared/wire.ts";
 
-it.each(["direct", "copy", "retry"])("declines a detached skill card and accepts the next chat message (%s)", async mode => {
+it.each(["direct", "copy", "retry", "unrelated"])("declines only the matching detached skill card (%s)", async mode => {
   const fixture = await launchVerificationServer();
   let child: ChildProcess | undefined;
   const { url } = fixture.info;
@@ -42,7 +42,8 @@ it.each(["direct", "copy", "retry"])("declines a detached skill card and accepts
       insert.run(execution, original.id, JSON.stringify(mode === "retry"
         ? { ...original, card: { ...card, answered: "deny", dismissed: true, held: undefined } }
         : original));
-      if (mode !== "direct") for (const id of ["copy", "unrelated"]) insert.run(bot.threadId, id, JSON.stringify({
+      const copies = mode === "direct" ? [] : mode === "unrelated" ? ["copy", "unrelated"] : ["copy"];
+      for (const id of copies) insert.run(bot.threadId, id, JSON.stringify({
         ...original, id, automation: { runId: "old-run", executionThreadId: execution, copyOf: id === "copy" ? original.id : "other", needsYou: true },
       }));
     } finally { db.close(); }
@@ -60,9 +61,15 @@ it.each(["direct", "copy", "retry"])("declines a detached skill card and accepts
     const rows = await messages();
     const displayed = rows.find(m => m.id === (mode === "direct" ? "legacy" : "copy"));
     expect(displayed?.card).toMatchObject({ answered: "deny", dismissed: true });
-    if (mode !== "direct") expect(rows.find(m => m.id === "unrelated")?.automation?.needsYou).toBe(true);
     expect(displayed?.automation?.needsYou).toBeUndefined();
     expect(displayed?.card?.held).toBeUndefined();
+    if (mode === "unrelated") {
+      const other = rows.find(m => m.id === "unrelated");
+      expect(other?.automation?.needsYou).toBe(true);
+      expect(other?.card?.answered).toBeUndefined();
+      expect(other?.card?.dismissed).toBeFalsy();
+      return;
+    }
     const args = ["--bot", bot.id, "--task", bot.threadId, "--url", url];
     await runControlOmb(["send", ...args, "--text", "Continue without the skill."]);
     expect(await runControlOmb(["wait", ...args, "--timeout", "30"])).toMatchObject({ status: "settled" });
