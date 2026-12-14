@@ -6,6 +6,8 @@ merge conflicts, these are the only places to look. After the merge, check that 
 
 | File | Hook | Why |
 | --- | --- | --- |
+| `server/routes/bot-messages.ts` | `resolveReportedSkill` synchronizes a confirmed decline to the Results card. | A retry can finish without a new patch to the original. |
+| `server/automation-reports.ts` | `reconcileSkillCopy` checks reported skill decisions on startup. | Restore saved declines in Results after a restart. |
 | `server/index.ts` (skill declines) | `detachedSkillDecline` checks for a turn that owns a declined skill card. | A saved decline on a retired turn has no continuation to retry. |
 | `src/state/store.tsx` (skill declines) | `reflectSkillDecline` reconciles a confirmed rejection in the local reducer. | Release the composer even when the message patch was missed. |
 | `server/index.ts` | `import { installGrowth99 } …` appended to the end of the last import line (the `thread-presence.ts` one); `/* growth99: … */ installGrowth99({ … });` at the start of the `ROUTES.push(createDataRoutes({` line. Both share existing lines on purpose: upstream's `scripts/testing/file-size-ratchet.test.ts` forbids `server/index.ts` from growing by even one line. | Registers every Growth99 server feature: routes, store listeners. The call passes the store, the routes table, the data folder, `signInAllowList`, `broadcast`/`publicGroupState`/`audienceChanged` (tell open apps that who sees a bot changed) and `appendAdminAction` (Settings → Activity). If upstream renames one of these, rename it in the call. |
