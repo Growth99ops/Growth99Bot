@@ -13,6 +13,7 @@ const READS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /** Writes that change nothing but this person's own read marks, presence or session. */
 const OWN_MARKS: readonly RegExp[] = [
+  /^\/api\/growth99\/organizations\/select$/,
   /^\/api\/auth\/(?:logout|stream-ticket)$/,
   /^\/api\/notifications\/(?:read-all|clear|[\w-]+\/read)$/,
   /^\/api\/(?:bots|groups)\/[\w-]+\/read$/,

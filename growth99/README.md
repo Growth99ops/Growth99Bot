@@ -28,6 +28,25 @@ plugged in, and each such place is a short hook marked with a `growth99:` commen
 
 ## Features
 
+### Organizations
+
+On a self-hosted server, open the organization name at the top of the navigation and choose **New organization**.
+Server admins can create, rename and manage organizations. Enter existing members' sign-in emails, one per line.
+An @domain rule includes every signed-in member at that domain. An empty list gives access only to server admins.
+Organization membership does not grant sign-in access or override department and bot restrictions.
+
+Existing bots and usage belong to Growth99. Creating the first additional organization snapshots the server's
+current member allowlist for Growth99 unless its membership was already configured. Review domain rules before
+onboarding people who should have access only to a new organization. Select **Manage organization** to change the
+active list. Server admins have access to all organizations. Switching applies to the current session and refreshes
+its browser tabs.
+
+The active organization scopes bot lists and creation, conversations, usage charts and CSV exports. AI provider
+accounts, subscription limits, server budget, sign-in settings and department configuration remain server-wide.
+This is a shared server, not separate infrastructure. Keep the server data directory backed up as a unit, including
+`growth99/organizations.json`. It records organization membership, session choices and bot ownership, including
+deleted bot IDs for historical reports. Use a single server writer for this file.
+
 ### Department access (roles)
 
 Admins open **Settings → People → Who sees each department** (the department access card). There they:

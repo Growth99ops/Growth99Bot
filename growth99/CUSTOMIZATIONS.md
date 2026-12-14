@@ -6,6 +6,14 @@ merge conflicts, these are the only places to look. After the merge, check that 
 
 | File | Hook | Why |
 | --- | --- | --- |
+| `server/request-auth.ts` | Allow members to list and select their organizations. | Creation and membership updates stay admin-only. |
+| `server/index.ts` (organizations) | Bind route work to the session organization, check room membership and filter scoped admin streams. | Keep creation, room access and live updates in the selected organization. |
+| `server/host/visibility-host.ts` | Attach session context to viewers and partition visibility caches. | Sessions can select different organizations. |
+| `server/bot-visibility.ts` | Check organization before existing visibility rules. | Limit bot, room and conversation access even for otherwise public bots. |
+| `server/store.ts` | Assign ownership before publishing a new bot. | Keep bot IDs associated with their usage history. |
+| `server/default-groups.ts` | Scope default room selection and eligible bots. | Keep departments with the same name separate. |
+| `server/peer-roster.ts` | Match organization before comparing bot audiences. | Keep peer delegation inside the organization. |
+| `server/routes/usage.ts` | Filter ledger rows by organization. | Scope insights, grouped totals and CSV downloads. |
 | `server/routes/bot-messages.ts` | `resolveReportedSkill` synchronizes a confirmed decline to the Results card. | A retry can finish without a new patch to the original. |
 | `server/automation-reports.ts` | `reconcileSkillCopy` checks reported skill decisions on startup. | Restore saved declines in Results after a restart. |
 | `server/index.ts` (skill declines) | `detachedSkillDecline` checks for a turn that owns a declined skill card. | A saved decline on a retired turn has no continuation to retry. |

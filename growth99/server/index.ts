@@ -1,3 +1,4 @@
+import { installOrganizations } from "./organizations.ts";
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import { engineMemory } from "../../server/engine-memory.ts";
@@ -99,6 +100,7 @@ export interface Growth99 {
 }
 
 export function installGrowth99(deps: Growth99Deps): Growth99 {
+  if (!deps.teamCloud) deps.routes.unshift(installOrganizations(deps.dataDir, () => deps.audienceMoved(deps.store.bots.map(bot => bot.id)), () => deps.people().members));
   const departmentAccess = deps.teamCloud ? null : new DepartmentAccess({ dataDir: deps.dataDir, store: deps.store, audienceMoved: deps.audienceMoved, log: deps.log });
   departmentAccess?.start();
   const scope = createDepartmentScope({ dataDir: deps.dataDir, teamCloud: deps.teamCloud, bots: () => deps.store.bots, sections: () => deps.store.sections });

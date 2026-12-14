@@ -1,3 +1,4 @@
+import { organizationRows, usageOrganization } from "../organizations.ts";
 // Growth99 customization: whose usage a request may read. Admins read the whole server, as upstream's Settings →
 // Spending; a department admin reads only the turns of their departments' bots; nobody else reads any.
 import type { RequestAuth } from "../../../server/request-auth.ts";
@@ -26,15 +27,15 @@ export function departmentRows(rows: readonly UsageRow[], departments: readonly 
 export function createUsageAccess(scope: Pick<DepartmentScope, "departmentsOf">, bots: () => readonly ScopeBot[]): UsageAccess {
   return {
     filterFor(auth) {
-      if (isAdmin(auth)) return (rows) => [...rows];
+      if (isAdmin(auth)) return (rows) => organizationRows(auth, rows);
       const own = scope.departmentsOf(auth);
-      return own.length ? (rows) => departmentRows(rows, own, bots()) : null;
+      return own.length ? (rows) => departmentRows(organizationRows(auth, rows), own, bots()) : null;
     },
     scopeKey(auth) {
-      if (isAdmin(auth)) return "admin";
+      if (isAdmin(auth)) return "admin:" + usageOrganization(auth);
       const own = scope.departmentsOf(auth);
       const theirs = bots().filter((bot) => own.includes(departmentKey(bot.section))).map((bot) => bot.id).sort();
-      return JSON.stringify([own, theirs]);
+      return JSON.stringify([usageOrganization(auth), own, theirs]);
     },
   };
 }

@@ -1,3 +1,4 @@
+import { usageOrganization } from "../organizations.ts";
 // Growth99 customization: the Usage page, its Spending charts and the nav's spend card ask for the same summary of the
 // usage ledger at once, and each summary walks every row of the period (hundreds of milliseconds on a busy server,
 // with the event loop held). A summary is kept while the ledger's month files it read are unchanged, so the same
@@ -88,5 +89,5 @@ export const insightsMemo = new InsightsMemo();
  * risk: upstream reads the rows before this stamps the files, so a row written in between shows only after the next
  * write or `MAX_AGE_MS`. */
 export function memoUpstreamInsights<T>(dataDir: string, auth: RequestAuth, search: string, range: { from: Date; to: Date }, compute: () => T): T {
-  return insightsMemo.get(`upstream|${dataDir}|${readerKey(auth)}|${search}`, ledgerStamp(dataDir, range), compute);
+  return insightsMemo.get(`upstream|${dataDir}|${readerKey(auth)}|${usageOrganization(auth)}|${search}`, ledgerStamp(dataDir, range), compute);
 }

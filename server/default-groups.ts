@@ -1,3 +1,4 @@
+import { localBot, localRoom } from "../growth99/server/organizations.ts"; // growth99: organization rooms
 // Auto-managed default groups (per-department and all-team/cross-department) plus cross-department sync room helper.
 import { canCoordinateAcrossDepartments, departmentSectionKey } from "../shared/departments.ts";
 import { narrowestAudience, sameAudience } from "./bot-visibility.ts";
@@ -14,7 +15,7 @@ export interface DefaultGroupsDeps {
 }
 
 const eligibleTeamBots = (store: Store): BotRecord[] =>
-  store.bots.filter((bot) => !bot.hidden && !bot.defaultBot);
+  store.bots.filter((bot) => localBot(bot.id) && !bot.hidden && !bot.defaultBot);
 
 /** Selects the largest mutually compatible subset of `bots` for a single room (respecting cross-department coordination). */
 function compatibleMembers(
@@ -63,7 +64,7 @@ export function ensureDepartmentDefaultGroup(
   const section = departmentSectionKey(rawSection);
   if (!section) return { error: "Department name is required", status: 400 };
   const bots = eligibleTeamBots(deps.store).filter((b) => departmentSectionKey(b.section) === section);
-  const existing = deps.store.groups.find((g) => !g.dm && g.defaultKind === "department" && departmentSectionKey(g.section) === section);
+  const existing = deps.store.groups.find((g) => localRoom(g.memberIds) && !g.dm && g.defaultKind === "department" && departmentSectionKey(g.section) === section);
 
   if (bots.length === 0) {
     if (existing) return { group: existing, created: false };
@@ -134,7 +135,7 @@ export function ensureTeamDefaultGroup(
 ): { group: GroupRecord; created: boolean } | { error: string; status: number } {
   const seated = teamWideBots(deps.store);
   const memberIds = seated.map((bot) => bot.id);
-  let existing = deps.store.groups.find((g) => !g.dm && g.defaultKind === "team");
+  let existing = deps.store.groups.find((g) => localRoom(g.memberIds) && !g.dm && g.defaultKind === "team");
 
   if (existing && narrowedEarlier(deps.store, existing)) {
     const retired = deps.store.patchGroup(existing.id, { defaultKind: undefined, name: uniqueRoomName(deps.store, `${existing.name} (earlier)`) });
@@ -184,10 +185,10 @@ export function ensureTeamDefaultGroup(
 export function syncExistingDefaultGroups(deps: DefaultGroupsDeps, section?: string): void {
   const targetSection = departmentSectionKey(section);
   if (targetSection) {
-    const existingDept = deps.store.groups.find((g) => !g.dm && g.defaultKind === "department" && departmentSectionKey(g.section) === targetSection);
+    const existingDept = deps.store.groups.find((g) => localRoom(g.memberIds) && !g.dm && g.defaultKind === "department" && departmentSectionKey(g.section) === targetSection);
     if (existingDept) ensureDepartmentDefaultGroup(deps, targetSection);
   }
-  const existingTeam = deps.store.groups.find((g) => !g.dm && g.defaultKind === "team");
+  const existingTeam = deps.store.groups.find((g) => localRoom(g.memberIds) && !g.dm && g.defaultKind === "team");
   if (existingTeam) ensureTeamDefaultGroup(deps);
 }
 

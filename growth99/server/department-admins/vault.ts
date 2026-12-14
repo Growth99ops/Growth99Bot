@@ -1,3 +1,4 @@
+import { localBot } from "../organizations.ts";
 // Growth99 customization: the Vault as a department admin sees and keeps it: the saved secrets and logins kept to their
 // departments' bots. Security invariants: no value, password, username or 2FA key ever leaves here; nothing from a linked
 // password manager (1Password, Bitwarden) is listed or changed; an entry given to every bot is left out, since it is an
@@ -100,7 +101,7 @@ export function createDepartmentVaultRoutes(deps: DepartmentVaultDeps): RouteHan
     res.setHeader("cache-control", "no-store");
     const departments = deps.scope.departmentsOf(auth);
     if (isAdmin(auth) || !departments.length) return json(res, 403, { error: DEPARTMENT_VAULT_ERRORS.notAdmin });
-    const own = deps.scope.botIds(departments);
+    const own = new Set([...deps.scope.botIds(departments)].filter(localBot));
     const listing = () => ({ departments, bots: [...own], ...departmentVault(deps.vault.listSecrets(TEAM_READER), deps.vault.list(), own) });
     if (path === DEPARTMENT_VAULT_PATH) return method === "GET" ? json(res, 200, listing()) : json(res, 405, { error: "use GET" });
     // JSON only, so a form posted from another page cannot add or change one.

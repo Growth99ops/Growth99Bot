@@ -1,3 +1,4 @@
+import { organizationPeer } from "../growth99/server/organizations.ts"; // growth99: separate bot rosters
 import { botOwner } from "../shared/bot-owner.ts";
 import { coordinates } from "../shared/department-reach.ts";
 import { audienceWithin, sameAudience } from "./bot-visibility.ts"; import { audienceOf, type DepartmentBot } from "./department-access.ts"; import type { DefaultBotFields } from "../shared/default-bot.ts";
@@ -136,7 +137,7 @@ export function peerStatusWords(status: PeerStatus): string {
 export const peerAllowed = (
   from: DepartmentBot,
   target: string | (DepartmentBot & { id: string }),
-): boolean => typeof target === "string" || sameAudience(audienceOf(from), audienceOf(target));
+): boolean => organizationPeer(from, target) && (typeof target === "string" || sameAudience(audienceOf(from), audienceOf(target)));
 
 /** The team's department rule (server/department-wall.ts), once the server has its bots and settings. */
 export interface DepartmentWallRule {
