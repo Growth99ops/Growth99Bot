@@ -394,6 +394,7 @@ import { newBotApproval, newBotDefaultsSchema } from "./new-bot-defaults.ts";
 import { expandLearnTurnText, learnSource } from "./skill-learn.ts";
 import { connectedAppsForSetup, expandSetupTurnText, setupModeActive, setupSystemPrompt, type SetupConnectedApps } from "./setup-mode.ts"; import { forgetSetupPresser, setupPresser, setupTurnText, takeSetupRequest } from "./setup-request.ts"; import { setupSuggestionsFor } from "./setup-suggestions.ts"; import { createSetupRequestRoutes } from "./routes/setup-request.ts";
 import { isSkillSwitchAction, type SkillRequestCardData } from "../shared/skill-request.ts"; import { createSkillSwitchHost } from "./host/skill-switch-host.ts"; import { createTeammateSkillsHost } from "./host/teammate-skills-host.ts"; import { liveTeammateSkillsMode } from "./config-switches-live.ts";
+import { detachedSkillDecline } from "../growth99/server/skill-decline.ts"; // growth99: detached skill declines
 import { createSkillBatchHost } from "./host/skill-batch-host.ts";
 import { checkSoulDrift } from "./bot-folder.ts";
 import {
@@ -11289,7 +11290,8 @@ function sendSkillResolution(
     json(res, result.status, { error: result.error });
     return true;
   }
-  const resumed = result.outcome ? skillBatchHost.resumeSettledBatch(threadId, requestId) : {}; if (resumed.pending) for (const node of coordinator.active()) if (node.threadId === threadId && node.status === "waiting") parkedNodesToReconcile.add(node.id);
+  const detached = result.outcome === "rejected" && detachedSkillDecline(store, threadId, requestId, coordinator.active()); // growth99: detached skill declines
+  const resumed = result.outcome && !detached ? skillBatchHost.resumeSettledBatch(threadId, requestId) : {}; if (resumed.pending) for (const node of coordinator.active()) if (node.threadId === threadId && node.status === "waiting") parkedNodesToReconcile.add(node.id);
   const settlementPending = result.settlementPending === true || resumed.pending === true, message = result.message ?? resumed.message;
   json(res, 200, { ok: true, outcome: result.outcome, alreadySettled: result.alreadySettled, ...(settlementPending ? { settlementPending: true, ...(message ? { message } : {}) } : {}) });
   return true;

@@ -1,3 +1,4 @@
+import { reflectSkillDecline } from "../../growth99/src/skill-decline"; // growth99: skill decline acknowledgement
 import { cloudAsleep, onCloudPower } from "../lib/cloud-power";
 import { api, ApiError, retryRequest, snapshotArrays } from "./api"; import { serverFetch } from "@/lib/relay-server";
 import { cancelGroupQueued, steerGroupQueued } from "./group-queue-actions"; import { claudeSignInWay, type ClaudeSignInWay } from "@/lib/claude-sign-in";
@@ -2410,6 +2411,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 });
               }
               const response = await respond();
+              reflectSkillDecline(stateRef.current, action, response, rawDispatch); // growth99: skill decline acknowledgement
               if (response?.settlementPending && typeof response.message === "string") {
                 showError(new Error(response.message));
               }
