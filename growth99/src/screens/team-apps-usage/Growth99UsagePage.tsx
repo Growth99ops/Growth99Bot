@@ -195,7 +195,7 @@ export function Growth99UsagePage() {
   const go = (where: "spend" | "limits") => { setJump(where); jumpTo(where === "spend" ? "g99-usage-spend" : "g99-usage-limits"); };
   const subtitle = reader === "department"
     ? `What the bots in ${departments.map(departmentLabel).join(", ")} have used.`
-    : "What your bots have used, and how much of each AI is left.";
+    : "Usage is for this organization. AI account limits and the server budget are shared.";
 
   return (
     <main className="g99-u-page" aria-labelledby="g99-usage-title">

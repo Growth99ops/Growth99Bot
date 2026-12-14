@@ -1,3 +1,4 @@
+import { organizationRows } from "../../growth99/server/organizations.ts"; // growth99: organization totals and export
 import { redactSecretsInText } from "../../shared/redact.ts";
 import type { PriceList } from "../prices.ts";
 import type { RequestAuth } from "../request-auth.ts";
@@ -96,7 +97,7 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       const timeZone = validTimeZone(url.searchParams.get("tz") ?? "UTC");
       if (!timeZone) return json(res, 400, { error: "tz must be an IANA time zone" });
       await flushUsageLedger(deps.dataDir);
-      const rows = readUsage(deps.dataDir, insightReadRange(from, to)).map(deps.rowFor(auth));
+      const rows = organizationRows(auth, readUsage(deps.dataDir, insightReadRange(from, to))).map(deps.rowFor(auth));
       res.setHeader("cache-control", "no-store");
       return json(res, 200, memoUpstreamInsights(deps.dataDir, auth, url.search, insightReadRange(from, to), () => summarizeInsights(rows, { from, to }, timeZone, deps.onPlan))); // growth99: one summary per ledger state
     }
@@ -104,7 +105,7 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
     const range = parseUsageRange(url.searchParams.get("from"), url.searchParams.get("to"));
     if (!range) return json(res, 400, { error: "from and to must be YYYY-MM-DD, from no later than to, at most a year apart" });
     await flushUsageLedger(deps.dataDir);
-    const rows = readUsage(deps.dataDir, range).map(deps.rowFor(auth));
+    const rows = organizationRows(auth, readUsage(deps.dataDir, range)).map(deps.rowFor(auth));
     const prices = deps.prices();
     if (path === "/api/usage.csv") {
       const stamp = (date: Date) => date.toISOString().slice(0, 10);

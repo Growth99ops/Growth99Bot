@@ -12,7 +12,7 @@ import { closeInbox, openInbox, useInboxPanel, useInboxSupport } from "@/state/i
 import { shortcutLabel } from "@/components/ShortcutHint";
 import { profileInitials, profileLabel, SidebarProfileMenu } from "@/components/SidebarProfileMenu";
 import { InitialsAvatar } from "@/components/Avatar";
-import { Growth99Logo } from "./Growth99Logo";
+import { OrganizationPicker } from "./OrganizationPicker";
 import { closeHome, openHome, useHomeOpen } from "../screens/inbox-home/home-state";
 import { Growth99Home } from "../screens/inbox-home/Growth99Home";
 import { AnnouncementsHead } from "../screens/inbox-home/AnnouncementsHead";
@@ -131,18 +131,10 @@ function NavAccount() {
 
 function Brand({ onClick, collapsed, onCollapse }: { onClick(): void; collapsed: boolean; onCollapse(collapsed: boolean): void }) {
   const title = useSyncExternalStore(subscribeCustomTitle, customTitle, () => null) ?? "Growth99";
-  const host = typeof location === "undefined" ? "" : location.host;
   const label = collapsed ? "Expand menu" : "Collapse menu";
   return (
     <div className="g99-nav-brand-row">
-      <button type="button" className="g99-rail-logo g99-nav-brand" data-nav-tip={title} aria-label={`${title} home`} onClick={onClick}>
-        <Growth99Logo size={34} />
-        <span className="g99-nav-brand-text">
-          <span className="g99-nav-brand-name">{title}</span>
-          {host && <span className="g99-nav-brand-host">{host}</span>}
-        </span>
-        <Icon d={PATHS.chevron} size={14} />
-      </button>
+      <OrganizationPicker title={title} home={onClick} />
       <button type="button" className="g99-rail-button g99-nav-fold" data-nav-tip={label} data-nav-tip-always=""
         aria-label={label} aria-expanded={!collapsed} aria-controls={NAV_ID} onClick={() => onCollapse(!collapsed)}>
         <Icon d={collapsed ? PATHS.unfold : PATHS.fold} size={17} />

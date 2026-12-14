@@ -1,3 +1,4 @@
+import { organizationBot, organizationGroup, viewerOrganization } from "../growth99/server/organizations.ts"; // growth99: organization access
 // Who may see a bot on a shared workspace: absent/"everyone", "admins", or { people: [...] } plus admins. Access control,
 // not an approval gate; the owner, a session-less local service and admin sessions see every bot (on a Team Cloud an
 // admin still sees only their own private chats, never another person's: audience.ts). A member sees a room
@@ -207,7 +208,7 @@ export class VisibleSet {
   readonly everything: boolean;
   private readonly bots = new Map<string, VisibilityBot>();
   private readonly groups = new Map<string, VisibilityGroup>();
-  private readonly viewer: Viewer;
+  private readonly viewer: Viewer; private readonly organization: string | undefined;
   private readonly ownerOf: (threadId: string) => ThreadOwner | undefined;
   private readonly audiences: ThreadAudiences | null;
   private readonly department: DepartmentRule | null;
@@ -222,11 +223,11 @@ export class VisibleSet {
     audiences?: ThreadAudiences,
     department?: DepartmentRule,
   ) {
-    this.viewer = viewer;
+    this.viewer = viewer; this.organization = viewerOrganization(viewer);
     this.audiences = audiences ?? null;
     this.department = department ?? null;
     // On a Team Cloud nobody's view is everything, an admin's included: each conversation has its own audience.
-    this.everything = this.audiences === null && (viewer.kind === "all" ||
+    this.everything = this.organization === undefined && this.audiences === null && (viewer.kind === "all" ||
       (!bots.some((bot) => isRestricted(bot.visibility)) && !groups.some((group) => isRestricted(group.audienceFloor))));
     this.ownerOf = ownerOf ?? ((threadId) => this.indexedOwner(threadId));
     if (this.everything) return;
@@ -263,6 +264,7 @@ export class VisibleSet {
 
   bot(id: string): boolean {
     if (this.everything) return true;
+    if (!organizationBot(this.organization, id)) return false;
     let seen = this.botMemo.get(id);
     if (seen === undefined) {
       const bot = this.bots.get(id);
@@ -281,6 +283,7 @@ export class VisibleSet {
 
   group(id: string): boolean {
     if (this.everything) return true;
+    if (!organizationGroup(this.organization, this.groups.get(id)?.memberIds ?? [])) return false;
     if (this.viewer.kind === "all") return !this.groups.get(id)?.memberIds.some((member) => !this.bot(member));
     const group = this.groups.get(id);
     if (!group) return false;
