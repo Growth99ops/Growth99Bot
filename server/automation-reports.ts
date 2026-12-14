@@ -6,6 +6,7 @@
 // was queued behind a turn, ahead of that queue. A routine that delivers to the brief posts no line: its answer goes to
 // the brief, which reads it as a small JSON result. A run that already posted into a room or another thread said its
 // piece there: its closing words post no second copy here.
+import { reconcileSkillCopy } from "../growth99/server/skill-decline.ts"; // growth99: restore declined skill copies
 import { liveCardKind } from "../shared/live-approval.ts";
 import type { AutomationLine } from "../shared/routine-run.ts";
 import { ROUTINE_HANDOFF_WAIT } from "../shared/routines.ts";
@@ -229,6 +230,7 @@ export function createAutomationReports(deps: AutomationReportDeps) {
     }
     for (const threadId of resultsThreads) {
       for (const copy of store.messagesFor(threadId)) {
+        reconcileSkillCopy(store, threadId, copy);
         const line = copy.automation;
         if (!line?.needsYou || !line.copyOf || copy.kind !== "options" || copy.card?.requestType !== "question") continue;
         const run = runsById.get(line.runId);

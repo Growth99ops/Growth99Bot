@@ -1,3 +1,4 @@
+import { resolveReportedSkill } from "../../growth99/server/skill-decline.ts"; // growth99: settle automation copies
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { z } from "zod";
@@ -744,7 +745,7 @@ export function createBotMessageRoutes(deps: BotMessageRouteDeps): RouteHandler 
           requestId: String(body.requestId),
           behavior,
         })) return;
-        if (sendSkillResolution(res, resolveSkillRequest({
+        if (sendSkillResolution(res, resolveReportedSkill(store, selected.threadId, resolveSkillRequest, {
           botId: bot.id,
           botName: bot.name,
           threadId: bot.threadId,
@@ -782,7 +783,8 @@ export function createBotMessageRoutes(deps: BotMessageRouteDeps): RouteHandler 
       const reviewedSha256 = typeof body.reviewedSha256 === "string" ? body.reviewedSha256 : undefined;
       if (!behavior) return json(res, 400, { error: "behavior must be allow, deny, or answer" });
       const requestId = String(body.requestId);
-      const threadId = answeredIn(m[1], requestId);
+      const selectedThread = m[1]; // growth99: Results conversation
+      const threadId = answeredIn(selectedThread, requestId);
       const refusal = cardAnswerRefusal(auth, m[1], requestId, behavior) ?? (threadId === m[1] ? null : cardAnswerRefusal(auth, threadId, requestId, behavior));
       if (refusal) return json(res, 403, refusalText(refusal));
       if (body.rememberCommand === true) {
@@ -800,7 +802,7 @@ export function createBotMessageRoutes(deps: BotMessageRouteDeps): RouteHandler 
           const skillBotId = skillCard.from?.botId ?? store.botByThread(threadId)?.id;
           if (!skillBotId) return json(res, 400, { error: "this skill request has no valid owner" });
           const skillOwner = store.bot(skillBotId);
-          if (sendSkillResolution(res, resolveSkillRequest({
+          if (sendSkillResolution(res, resolveReportedSkill(store, selectedThread, resolveSkillRequest, {
             botId: skillBotId,
             botName: skillOwner?.name,
             threadId,
