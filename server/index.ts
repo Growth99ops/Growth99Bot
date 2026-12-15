@@ -574,7 +574,7 @@ import { PhoneSecretBridge, PhoneSecretSubmissionRegistry } from "./phone-secret
 // Keep these two last, so loading the route table leaves module start-up order as is.
 import { gzipTunnelReplies, json, onJsonBody, parsedBodyOf, readBody } from "./harness/http.ts";
 import { holdBodyDeadline } from "./body-deadline.ts";
-import { isLinkedId } from "./bot-link/protocol.ts"; import { createNoAiNotice } from "./host/no-ai-notice.ts"; import { withOrganization, sameOrganization } from "../growth99/server/organizations.ts"; /* growth99: organization scope */ import { PASS, ROUTES, dispatchRoutes } from "./routes/table.ts"; import { createBotLinkHost } from "./host/bot-link-host.ts"; import { createLinkLimits, linkAppWriteRefused, linkHandOnRefusal, linkRouteRefused } from "./bot-link/far-side.ts"; import { createOwnerLineage } from "./bot-link/owner-lineage.ts"; import { followRoomMentions } from "./host/bot-link-rooms.ts"; import { standInWriteRefusal } from "./host/stand-in-guard.ts"; import { isBotLinkHeldPath, linkSessionRefusal } from "./routes/bot-link.ts"; import { createSecretCards } from "./host/secret-cards.ts"; import { createInternalCredentialRequestRoutes, createSecretCardRoutes } from "./routes/secret-cards.ts"; import { applyIncludedPagesMessage, pagesAccess, pagesNotOffered } from "./pages/access.ts"; import { createPublishedPages } from "./pages/service.ts"; import { createInternalToolRoutes } from "./routes/internal-tools.ts"; import { createHelperSuggestionRoutes } from "./routes/helper-suggestion.ts"; import { createXConnectorRoutes } from "./routes/x-connector.ts"; import { createMoveFreeze, switchAutomationsOff } from "./move-freeze.ts"; import { createMoveFreezeRoutes } from "./routes/move-freeze.ts"; import { createMoveWaits } from "./move-waits.ts"; import { createRestartHold } from "./restart-hold.ts"; import { assertBotHere, botMoveRefusal, createBotMoves } from "./bot-moves.ts"; import { arrivalsFile, desktopMainMover, mcpServersHere, staysOnCloud, thisComputerOwner } from "./move-back.ts"; import { createBotMoveRoutes } from "./routes/bot-moves.ts"; import { createTeamMoveIn, moveInRefusal } from "./team-move-in.ts"; import { createConfigReloadRoutes } from "./routes/config-reload.ts"; import { installConfigReloadSignal } from "./config-reload.ts";
+import { isLinkedId } from "./bot-link/protocol.ts"; import { createNoAiNotice } from "./host/no-ai-notice.ts"; import { withOrganization, sameOrganization, loadOrganizations, markDepartmentFrame, departmentFrameVisible } from "../growth99/server/organizations.ts"; /* growth99: organization scope */ import { PASS, ROUTES, dispatchRoutes } from "./routes/table.ts"; import { createBotLinkHost } from "./host/bot-link-host.ts"; import { createLinkLimits, linkAppWriteRefused, linkHandOnRefusal, linkRouteRefused } from "./bot-link/far-side.ts"; import { createOwnerLineage } from "./bot-link/owner-lineage.ts"; import { followRoomMentions } from "./host/bot-link-rooms.ts"; import { standInWriteRefusal } from "./host/stand-in-guard.ts"; import { isBotLinkHeldPath, linkSessionRefusal } from "./routes/bot-link.ts"; import { createSecretCards } from "./host/secret-cards.ts"; import { createInternalCredentialRequestRoutes, createSecretCardRoutes } from "./routes/secret-cards.ts"; import { applyIncludedPagesMessage, pagesAccess, pagesNotOffered } from "./pages/access.ts"; import { createPublishedPages } from "./pages/service.ts"; import { createInternalToolRoutes } from "./routes/internal-tools.ts"; import { createHelperSuggestionRoutes } from "./routes/helper-suggestion.ts"; import { createXConnectorRoutes } from "./routes/x-connector.ts"; import { createMoveFreeze, switchAutomationsOff } from "./move-freeze.ts"; import { createMoveFreezeRoutes } from "./routes/move-freeze.ts"; import { createMoveWaits } from "./move-waits.ts"; import { createRestartHold } from "./restart-hold.ts"; import { assertBotHere, botMoveRefusal, createBotMoves } from "./bot-moves.ts"; import { arrivalsFile, desktopMainMover, mcpServersHere, staysOnCloud, thisComputerOwner } from "./move-back.ts"; import { createBotMoveRoutes } from "./routes/bot-moves.ts"; import { createTeamMoveIn, moveInRefusal } from "./team-move-in.ts"; import { createConfigReloadRoutes } from "./routes/config-reload.ts"; import { installConfigReloadSignal } from "./config-reload.ts";
 import { createHostedSlackRoutes } from "./routes/hosted-slack.ts";
 import { createBotPresetRoutes } from "./routes/bot-presets.ts"; import { createWorkspaceBannerRoutes, workspaceBannerStore, workspaceBannerSummary } from "./routes/workspace-banner.ts";
 import { createBotMemoryRoutes } from "./routes/bot-memory.ts"; import { createBotLibraryRoutes } from "./routes/bot-library.ts";
@@ -2758,7 +2758,7 @@ const testedAi = createTestedAi({ engine: (instanceId) => registry.get(instanceI
 /** The start-up read of every engine: routines and room handoffs wait for it; a turn waits only for its own engine's probe. */
 let enginesRead: Promise<void> | null = null;
 const presetStore = createPresetStore();
-const store = openStoreOrStop(DATA_DIR, () => new Store(
+if (!CLOUD_TEAM) loadOrganizations(DATA_DIR); const store = openStoreOrStop(DATA_DIR, () => new Store(
   () => bootSelection,
   (selection) => withNewBotEffort(selection, cfg.newBots?.effort, offeredEffortLevels(registry.get(selection.instanceId), selection.model)),
   (instanceId) => registry.cliTarget(instanceId)?.driverKind,
@@ -4686,7 +4686,7 @@ const numberedJson = (payload: Record<string, unknown>, seq: number) => JSON.str
 function broadcast(payload: Record<string, unknown>, options: { adminOnly?: boolean; person?: string; frames?: BotFrameForm } = {}) {
   // Close stale email streams before any further workspace data is delivered.
   sessions.recheckMembership();
-  const seq = ++lastSeq;
+  markDepartmentFrame(payload); const seq = ++lastSeq;
   const kind = String(payload.kind ?? "");
   const json = numberedJson(payload, seq);
   // Members get config as configured-or-not and every bot without its server alias.
@@ -4728,7 +4728,7 @@ function pushReaches(key: string, payload: Record<string, unknown>, options: { a
   const view = auth && streamView(auth); return view !== null && (view.admin || !options.adminOnly) && teamOwners.reaches(view.ask, payload) && streamFor(view, options.person) && memberPayload(view, payload) !== null; }
 
 function memberPayload(client: StreamView, payload: Record<string, unknown>, ownGroups?: OwnGroupFrames): Record<string, unknown> | null {
-  if (client.person && payload.kind === "group") payload = personRooms.ownGroupPayload(ownGroups ?? new Map(), personKey(client.person), payload) ?? payload;
+  if (!departmentFrameVisible(client.viewer, payload)) return null; if (client.person && payload.kind === "group") payload = personRooms.ownGroupPayload(ownGroups ?? new Map(), personKey(client.person), payload) ?? payload;
   payload = botOrders?.streamFrame(client, payload) ?? payload;
   const visible = visibleTo(client.viewer);
   if (client.viewer.kind === "all" && visible.everything) return payload;

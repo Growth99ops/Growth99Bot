@@ -1,3 +1,4 @@
+import { OrganizationMembers } from "../../../../growth99/src/OrganizationPeople"; // growth99: organization membership
 import { t } from "@/lib/i18n";
 import { ActivitySection } from "../../ActivitySection";
 import { AttachmentStorageSettings } from "../../AttachmentStorageSettings";
@@ -31,7 +32,7 @@ export function DataPage() {
 export function PeoplePage() {
   const { ctx } = useSettingsShell();
   return <>
-    {!ctx.desktop && !ctx.cloud && <SettingsGroup label={t("settings.people.members")} block="members"><PeopleSection /></SettingsGroup>}
+    {!ctx.desktop && !ctx.cloud && <SettingsGroup label={t("settings.people.members")} block="members">{ctx.team ? <PeopleSection /> : <OrganizationMembers><PeopleSection /></OrganizationMembers>}</SettingsGroup>}
     {/* growth99: department access roles */}
     {!ctx.desktop && !ctx.cloud && !ctx.team && <SettingsGroup label="Department access" block="department-access"><DepartmentAccessCard /></SettingsGroup>}
     {ctx.team && <SettingsGroup label={t("settings.section.botAccess")} block="bot-access"

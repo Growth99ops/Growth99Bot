@@ -613,6 +613,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{
   // growth99: everyone reads the custom title and whether they are view-only; department admins manage their own departments (growth99/README.md).
   { methods: ["GET"], path: /^\/api\/growth99\/(?:branding|me|department-access)$/ },
   { methods: ["PUT"], path: /^\/api\/growth99\/department-access\/departments$/ },
+  { methods: ["GET", "PUT"], path: /^\/api\/growth99\/organization-people$/ }, // growth99: scoped membership handler
   { methods: ["GET"], path: /^\/api\/growth99\/organizations$/ }, // growth99: organization list
   { methods: ["POST"], path: /^\/api\/growth99\/organizations\/select$/ }, // growth99: organization selection
   // growth99: members add AI accounts and sign in the ones added (never the built-in ones); removing, signing out and changing one stay admins' (growth99/README.md).

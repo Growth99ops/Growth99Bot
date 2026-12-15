@@ -1,3 +1,4 @@
+import { OrganizationPeople } from "../OrganizationPeople";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus, Settings2, X } from "lucide-react";
@@ -5,7 +6,7 @@ import { api } from "@/state/api";
 import { Growth99Logo } from "./Growth99Logo";
 
 interface Organization { id: string; name: string; members?: string[] | null }
-interface Directory { selected: string; admin: boolean; organizations: Organization[] }
+interface Directory { manager: boolean; enabled: boolean; selected: string; admin: boolean; organizations: Organization[] }
 const endpoint = "/api/growth99/organizations";
 const channel = "growth99-organization";
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not update organizations.";
@@ -52,6 +53,7 @@ function Editor({ initial, busy, error, close, save }: {
 }
 
 export function OrganizationPicker({ title, home }: { title: string; home(): void }) {
+  const [people, setPeople] = useState(false);
   const [data, setData] = useState<Directory>();
   const [editing, setEditing] = useState<Organization>();
   const [error, setError] = useState("");
@@ -105,6 +107,8 @@ export function OrganizationPicker({ title, home }: { title: string; home(): voi
           onClick={() => o.id === data.selected ? panel.current?.hidePopover() : void submit(o, true)}>
           <span>{label(o)}</span>{o.id === data.selected && <Check size={16} />}
         </button>)}
+      {data?.enabled && (data.manager || data.admin) && <button type="button" disabled={busy}
+        onClick={() => { panel.current?.hidePopover(); setPeople(true); }}><Settings2 size={16} /> Manage people</button>}
       {data?.admin && <>
         <hr />
         {active && <button type="button" disabled={busy} onClick={() => edit(active)}><Settings2 size={16} /> Manage organization</button>}
@@ -115,6 +119,7 @@ export function OrganizationPicker({ title, home }: { title: string; home(): voi
       {error && !editing && <p role="alert">{error}</p>}
       {!data && error && <button type="button" onClick={home}>Home</button>}
     </div>
+    {people && <OrganizationPeople close={() => setPeople(false)} />}
     {editing && <Editor initial={editing} busy={busy} error={error} close={() => { setEditing(undefined); trigger.current?.focus(); }} save={org => void submit(org)} />}
   </>;
 }

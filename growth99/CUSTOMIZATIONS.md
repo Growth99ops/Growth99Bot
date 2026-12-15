@@ -6,6 +6,11 @@ merge conflicts, these are the only places to look. After the merge, check that 
 
 | File | Hook | Why |
 | --- | --- | --- |
+| `server/index.ts` (organization departments) | Load ownership before the store starts and scope live department frames. | Keep saved bot departments and updates with their organization. |
+| `server/store.ts` (organization departments) | Register local departments and limit membership, rename and delete operations to the current organization. | Departments may share the same display name. |
+| `server/section-context.ts` | Select the department settings file for the active organization. | Keep names, people, instructions, colors and defaults separate. |
+| `server/request-auth.ts` (organization people) | Allow GET and PUT through to the organization people handler. | The handler checks organization management rights. |
+| `src/components/settings/pages/DataPages.tsx` | Use OrganizationMembers on self-hosted servers. | Show the current roster separately from server invitations. |
 | `server/request-auth.ts` | Allow members to list and select their organizations. | Creation and membership updates stay admin-only. |
 | `server/index.ts` (organizations) | Bind route work to the session organization, check room membership and filter scoped admin streams. | Keep creation, room access and live updates in the selected organization. |
 | `server/host/visibility-host.ts` | Attach session context to viewers and partition visibility caches. | Sessions can select different organizations. |

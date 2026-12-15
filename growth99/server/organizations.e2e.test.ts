@@ -41,9 +41,22 @@ it("separates membership, bot reads and spend on the same provider across switch
     const path = "/api/growth99/organizations";
     const create = async (name: string) => (await api<{ bot: Bot }>("/api/bots", { name, visibility: "everyone" }, false, 201)).bot;
     const first = await create("Original");
+    const departments = "/api/growth99/department-access";
+    type Policy = { roles: { name: string }[]; people: { members: string[] }; departments: { name: string }[] };
+    const names = async () => (await api<Policy>(departments)).departments.map(d => d.name);
+    await api("/api/sidebar-sections", { name: "Engineering", botIds: [first.id] });
+    await api(departments + "/roles", { name: "DevOps", members: [email] }, false, 201);
     const { selected } = await api<{ selected: string }>(path, { name: "Studio", members: [] });
     await api("/api/bots/" + first.id, undefined, true);
+    expect(await names()).toEqual([""]);
+    const initial = await api<Policy>(departments);
+    expect(initial.roles).toEqual([]);
+    expect(initial.people.members).toEqual([]);
     const second = await create("Studio assistant");
+    await api("/api/sidebar-sections", { name: "Engineering", botIds: [second.id] });
+    await api("/api/sidebar-sections?section=Engineering", { name: "Creative" }, false, 200, "PATCH");
+    expect(await names()).toEqual(["", "Creative"]);
+    await api("/api/sidebar-sections", { name: "Intruder", botIds: [first.id] }, false, 404);
     expect(second.modelSelection.instanceId).toBe(first.modelSelection.instanceId);
     expect((await api<{ bots: Bot[] }>("/api/bots")).bots.map((b: { id: string }) => b.id)).toEqual([second.id]);
     await api("/api/bots/" + first.id, undefined, false, 404);
@@ -52,10 +65,33 @@ it("separates membership, bot reads and spend on the same provider across switch
     await api(path, { name: "Unauthorized", members: [] }, true, 403);
     await api(path, { name: " studio ", members: [] }, false, 409);
     const update = (members: string[]) => api(path, { id: selected, name: "Studio", members }, false, 200, "PUT");
-    await update([email]);
+    const people = "/api/growth99/organization-people";
+    type Members = { people: { email: string; level: string; roles: string[]; departments: string[] }[] };
+    const setPerson = (level: string, status = 200, member = false, extra = {}) =>
+      api<Members>(people, { id: selected, email, level, ...extra }, member, status, "PUT");
+    expect((await api<Members>(people)).people).toEqual([]);
+    await setPerson("admin", 403, true);
+    await setPerson("member", 409, false, { id: "growth99" });
+    await setPerson("department-admin", 400, false, { departments: ["Engineering"] });
+    await setPerson("member", 400, false, { roles: ["devops"] });
+    await api(departments + "/roles", { name: "Design", members: [] }, false, 201);
+    const assigned = await setPerson("department-admin", 200, false, { departments: ["Creative"], roles: ["design"] });
+    expect(assigned.people).toMatchObject([{ email, level: "department-admin", departments: ["Creative"], roles: ["design"] }]);
     await api(path + "/select", { id: selected }, true);
     await api("/api/bots/" + second.id, undefined, true);
     await api("/api/threads/" + first.threadId + "/messages", undefined, true, 404);
+    await api(departments, undefined, true);
+    await setPerson("global");
+    await api("/api/bots/" + second.id + "/tasks", { title: "Not allowed" }, true, 403);
+    await setPerson("admin");
+    await api(people, undefined, true);
+    await setPerson("admin", 403, true);
+    await api("/api/config", { signIn: {} }, true, 403, "PUT");
+    await setPerson("remove");
+    await api(people, undefined, true, 403);
+    expect((await api<Members>(people)).people).toEqual([]);
+    await update([email]);
+    expect((await api<Members>(people)).people).toMatchObject([{ email, level: "member", departments: [], roles: [] }]);
     await update([]);
     await api("/api/bots/" + second.id, undefined, true, 404);
     for (const [bot, costUsd] of [[first, 4], [second, 7]] as const) {
@@ -74,6 +110,8 @@ it("separates membership, bot reads and spend on the same provider across switch
     expect(await insights()).not.toContain(first.id);
     expect(await spend()).toBe(7);
     await api(path + "/select", { id: "growth99" });
+    expect(await names()).toEqual(["", "Engineering"]);
+    expect((await api<Policy>(departments)).roles.map(r => r.name)).toEqual(["DevOps"]);
     expect(await spend()).toBe(4);
     expect(await csv()).toContain(first.name);
     expect(await csv()).not.toContain(second.name);
@@ -83,6 +121,7 @@ it("separates membership, bot reads and spend on the same provider across switch
     await waitForExit(child!, { signal: "SIGTERM" });
     await start();
     expect((await api<{ selected: string }>(path)).selected).toBe(selected);
+    expect(await names()).toEqual(["", "Creative"]);
     expect(await spend()).toBe(7);
     await api("/api/bots/" + second.id);
   } finally {

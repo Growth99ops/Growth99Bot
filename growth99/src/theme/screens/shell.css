@@ -1561,3 +1561,17 @@
 .g99-org-actions { justify-content: flex-end; }
 .g99-org-actions button[type=submit] { color: var(--color-app); background: var(--color-ink); }
 .g99-org-editor button:disabled { opacity: .55; cursor: default; }
+
+.g99-org-people { display: grid; gap: 12px; color: var(--color-ink); font-size: 14px; min-width: 0; }
+.g99-org-people h3 { font-weight: 600; overflow-wrap: anywhere; }
+.g99-org-people p, .g99-org-people h3 span { color: var(--color-ink-secondary); font-size: 13px; }
+.g99-org-people p[role=alert] { color: var(--color-danger); }
+.g99-org-member { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--color-hairline); }
+.g99-org-member > div { min-width: 0; overflow-wrap: anywhere; }
+.g99-org-people form, .g99-org-people label { display: grid; gap: 8px; }
+.g99-org-people form { gap: 14px; }
+.g99-org-people input[type=email] { width: 100%; border: 1px solid var(--color-hairline); border-radius: 9px; background: var(--color-raised); padding: 10px; }
+.g99-org-people .g99-org-all { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+.g99-org-people .g99-org-actions, .g99-org-people .g99-org-heading { flex-wrap: wrap; }
+.g99-org-people button { cursor: pointer; }
+.g99-org-people button:disabled { opacity: .6; }

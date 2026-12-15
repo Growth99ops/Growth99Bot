@@ -55,7 +55,7 @@ export function membersSummary(people: readonly Person[]): string {
 
 interface Loaded { lists: SignInLists; people: Person[]; base: string; emailOffered: boolean | null }
 
-function usePeople(enabled: boolean) {
+function usePeople(enabled: boolean, team: boolean) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +64,10 @@ function usePeople(enabled: boolean) {
     setLoading(true);
     setError(null);
     try {
+      if (!team && (await api<{ enabled: boolean }>("/api/growth99/organizations")).enabled) {
+        setLoaded(null);
+        return;
+      }
       const [config, sessions, usage, domain, environment] = await Promise.all([
         api("/api/config"),
         api("/api/auth/sessions").catch(() => ({ sessions: [] })),
@@ -89,7 +93,7 @@ function usePeople(enabled: boolean) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [team]);
   useEffect(() => { if (enabled) void load(); }, [enabled, load]);
   return { loaded, loading, error, setError, portal, load };
 }
@@ -104,7 +108,7 @@ export function PeopleCards() {
     return () => { alive = false; };
   }, [page, ctx.desktop, ctx.cloud]);
   const on = page === "people" && allowed && !ctx.desktop && !ctx.cloud;
-  const people = usePeople(on);
+  const people = usePeople(on, ctx.team);
   const host = usePageHost("people", on && people.loaded !== null && !people.portal, "start", "people");
   return host && people.loaded ? createPortal(<Cards data={people.loaded} loading={people.loading} error={people.error} setError={people.setError} reload={people.load} />, host) : null;
 }

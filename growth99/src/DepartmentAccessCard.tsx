@@ -49,7 +49,12 @@ export function DepartmentAccessCard() {
     }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const refresh = () => { void load(); };
+    refresh();
+    window.addEventListener("g99-people-changed", refresh);
+    return () => window.removeEventListener("g99-people-changed", refresh);
+  }, [load]);
 
   const send = async (path: string, method: string, body?: unknown): Promise<boolean> => {
     setBusy(true);
@@ -57,6 +62,7 @@ export function DepartmentAccessCard() {
     try {
       const next = await api<AccessState>(`${BASE}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
       setState((current) => ({ ...current, ...next, people: current?.people ?? next.people }));
+      window.dispatchEvent(new Event("g99-departments-changed"));
       if (next.hiddenGroupChats) setHiddenGroupChats(next.hiddenGroupChats);
       return true;
     } catch (cause) {

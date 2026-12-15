@@ -1,3 +1,4 @@
+import { inOrganization, organizationDirectory, usageOrganization } from "../organizations.ts";
 // Growth99 customization: what a department admin may reach. A department admin is a member (session scopes
 // ["client"]) listed in a department's `admins`; nothing here widens their session. Every Growth99 route that lets one
 // in checks, in its own handler, the admin scope or this scope for the department it touches.
@@ -39,7 +40,7 @@ export function createDepartmentScope(deps: DepartmentScopeDeps): DepartmentScop
   const policy = (): DepartmentAccessPolicy | null => {
     if (deps.teamCloud) return null;
     try {
-      return readPolicy(deps.dataDir);
+      return readPolicy(organizationDirectory(deps.dataDir));
     } catch {
       return null;
     }
@@ -47,7 +48,7 @@ export function createDepartmentScope(deps: DepartmentScopeDeps): DepartmentScop
   const exists = (name: string) => name === "" || deps.sections().some((section) => departmentKey(section) === name);
   const departmentsOf = (auth: RequestAuth): string[] => {
     if (auth.kind !== "session" || isAdmin(auth)) return [];
-    return adminDepartments(policy(), auth.session.email ?? undefined).filter(exists);
+    return inOrganization(usageOrganization(auth), () => adminDepartments(policy(), auth.session.email ?? undefined).filter(exists));
   };
   return {
     departmentsOf,
