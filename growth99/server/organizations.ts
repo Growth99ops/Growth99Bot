@@ -13,6 +13,7 @@ const ROOT = "growth99";
 const entry = z.string().trim().toLowerCase().max(254).regex(/^[^\s@]*@[^\s@]+$/);
 const organization = z.object({
   id: z.string().min(1), name: z.string().trim().min(1).max(60), members: z.array(entry).max(2000).nullable(),
+  managers: z.array(z.email()).optional(),
 });
 const schema = z.object({
   organizations: z.array(organization).min(1),
@@ -45,6 +46,8 @@ export class Organizations {
     this.revision++;
   }
 
+  list() { return this.data.organizations; }
+
   get enabled() { return this.data.organizations.length > 1 || this.data.organizations[0]?.members !== null; }
 
   available(auth: RequestAuth) {
@@ -64,6 +67,10 @@ export class Organizations {
     return { ...Object.fromEntries(choices), [key(auth)]: id };
   }
 
+  setMembers(id: string, members: string[], managers: string[]) {
+    this.save({ ...this.data, organizations: this.data.organizations.map(o => o.id === id ? { ...o, members, managers } : o) });
+  }
+
   owner(id: string) { return Object.hasOwn(this.data.bots, id) ? this.data.bots[id] : ROOT; }
 
   assign(id: string, org: string) {
@@ -73,12 +80,12 @@ export class Organizations {
     this.save({ ...this.data, bots: { ...this.data.bots, [id]: org } });
   }
 
-  routes(changed: () => void, members: () => readonly string[]): RouteHandler {
+  routes(changed: () => void, members: () => readonly string[], removed: (email: string) => void): RouteHandler {
     return async ({ path, method, auth, req, res, json, readBody }) => {
       if (path !== "/api/growth99/organizations" && path !== "/api/growth99/organizations/select") return PASS;
       res.setHeader("cache-control", "no-store");
       const reply = () => json(res, 200, {
-        selected: this.selected(auth), admin: admin(auth),
+        selected: this.selected(auth), admin: admin(auth), enabled: this.enabled, manager: organizationManager(auth),
         organizations: this.available(auth).map(o => admin(auth) ? o : { id: o.id, name: o.name }),
       });
       if (method !== "GET" && req.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
@@ -109,6 +116,13 @@ export class Organizations {
       if (list.some(o => o.id !== id && o.name.toLowerCase() === org.name.toLowerCase())) {
         return json(res, 409, { error: "That organization name is already taken." });
       }
+      if (method === "PUT" && org.members) {
+        const previous = list.find(o => o.id === id)?.members ?? members();
+        for (const email of previous) {
+          if (!email.startsWith("@") && !org.members.includes(email)) inOrganization(id, () => removed(email));
+        }
+      }
+      org.managers = list.find(o => o.id === id)?.managers?.filter(email => org.members?.includes(email));
       this.save({ ...this.data, choices: method === "POST" ? this.choose(auth, id) : this.data.choices, organizations: method === "POST" ? [...list, org] : list.map(o => o.id === id ? org : o) });
       changed();
       return reply();
@@ -116,9 +130,9 @@ export class Organizations {
   }
 }
 
-export function installOrganizations(dir: string, changed: () => void, members: () => readonly string[]) {
+export function installOrganizations(dir: string, changed: () => void, members: () => readonly string[], removed: (email: string) => void) {
   current = new Organizations(dir);
-  return current.routes(changed, members);
+  return current.routes(changed, members, removed);
 }
 
 export function organizationViewer(auth: RequestAuth, viewer: Viewer): Viewer {
@@ -176,4 +190,66 @@ export function localBot(id: string) {
 
 export function localRoom(ids: readonly string[]) {
   return organizationGroup(creating.getStore(), ids);
+}
+
+export function loadOrganizations(dir: string) {
+  current = new Organizations(dir);
+}
+
+export function organizationId() {
+  return creating.getStore() ?? ROOT;
+}
+
+export function organizationIds() {
+  return current?.list().map(org => org.id) ?? [ROOT];
+}
+
+export function inOrganization<T>(id: string, run: () => T) {
+  return creating.run(id, run);
+}
+
+export function organizationDirectory(dir: string, id = organizationId()) {
+  if (id === ROOT) return dir;
+  if (!id) return join(dir, "growth99", "no-membership");
+  if (!z.uuid().safeParse(id).success) throw new Error("Invalid organization ID");
+  return join(dir, "growth99", "organizations", id);
+}
+
+export function organizationPeople(people: { members: readonly string[]; admins: readonly string[] }) {
+  if (!current?.enabled) return people;
+  const org = current.list().find(item => item.id === organizationId());
+  return { members: org ? org.members ?? people.members : [], admins: [] };
+}
+
+export function departmentRecord(record: { id: string; memberIds?: readonly string[] }) {
+  return record.memberIds ? organizationGroup(organizationId(), record.memberIds) : organizationBot(organizationId(), record.id);
+}
+
+const departments = new WeakMap<object, string>();
+export function markDepartmentFrame(frame: Record<string, unknown>) {
+  if (frame.kind === "sections" || frame.kind === "departmentMeta") departments.set(frame, organizationId());
+}
+export function departmentFrameVisible(viewer: Viewer, frame: Record<string, unknown>) {
+  const id = viewerOrganization(viewer);
+  return id === undefined || (frame.kind !== "sections" && frame.kind !== "departmentMeta") ||
+    (departments.get(frame) ?? organizationId()) === id;
+}
+
+export function activeOrganization() {
+  return current?.enabled ? current.list().find(o => o.id === organizationId()) : undefined;
+}
+
+export function organizationManager(auth: RequestAuth) {
+  const email = auth.kind === "session" ? auth.session.email?.trim().toLowerCase() : undefined;
+  const org = current?.list().find(item => item.id === usageOrganization(auth));
+  return Boolean(email && org?.members?.includes(email) && org.managers?.includes(email));
+}
+
+export function saveOrganizationPeople(id: string, members: string[], managers: string[]) {
+  if (!current || id !== organizationId()) throw new Error("Switch to the organization first.");
+  current.setMembers(id, members, managers);
+}
+
+export function registerDepartments(records: { id: string; memberIds?: readonly string[]; section?: string }[], register: (names: (string | undefined)[]) => void) {
+  for (const id of organizationIds()) inOrganization(id, () => register(records.filter(departmentRecord).map(record => record.section)));
 }

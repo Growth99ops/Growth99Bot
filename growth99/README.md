@@ -42,10 +42,23 @@ active list. Server admins have access to all organizations. Switching applies t
 its browser tabs.
 
 The active organization scopes bot lists and creation, conversations, usage charts and CSV exports. AI provider
-accounts, subscription limits, server budget, sign-in settings and department configuration remain server-wide.
+accounts, subscription limits, server budget, sign-in settings and provider configuration remain server-wide.
 This is a shared server, not separate infrastructure. Keep the server data directory backed up as a unit, including
 `growth99/organizations.json`. It records organization membership, session choices and bot ownership, including
 deleted bot IDs for historical reports. Use a single server writer for this file.
+
+### Organization members and departments
+
+With multiple organizations enabled, Settings → People shows the selected organization's members.
+Server admins can expand **Server sign-in and invitations** to invite an address before adding it to an organization.
+Membership is independent in each organization. An organization admin uses **Manage people** in the organization
+menu to assign existing roles to members. Only server admins can grant or remove organization admin access.
+This role manages organization membership only. It grants no server settings access.
+
+Growth99 retains the original department list and access policy. Each other organization has its own department
+files under `growth99/organizations/<id>/`. Department names already attached to its bots are registered on startup.
+Empty departments and existing access policies stay in Growth99. Department admins and viewers are scoped to the
+selected organization. A domain rule still covers every matching sign-in until a server admin changes the rule.
 
 ### Department access (roles)
 

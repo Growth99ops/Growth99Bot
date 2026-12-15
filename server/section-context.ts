@@ -1,3 +1,4 @@
+import { organizationDirectory } from "../growth99/server/organizations.ts"; // growth99: department storage
 import { userErrorThrown } from "./user-errors.ts";
 // Never writable by agents: a compromised or mistaken bot must not persist instructions into every teammate's turns.
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
@@ -106,9 +107,10 @@ export function sectionContextLabel(section?: string | null): string {
 }
 
 function loadFile(forWrite = false): SectionContextFile {
-  if (!existsSync(SECTION_CONTEXTS_FILE)) return emptyFile();
+  const filePath = join(organizationDirectory(DATA_DIR), "section-contexts.json");
+  if (!existsSync(filePath)) return emptyFile();
   try {
-    const input: unknown = JSON.parse(readFileSync(SECTION_CONTEXTS_FILE, "utf8"));
+    const input: unknown = JSON.parse(readFileSync(filePath, "utf8"));
     const candidate = sectionContextFileSchema.safeParse(input);
     if (!candidate.success) throw new Error("Invalid team instructions file");
     const contexts: Record<string, SectionContextRecord> = Object.create(null);
@@ -166,8 +168,9 @@ function loadFile(forWrite = false): SectionContextFile {
 }
 
 function saveFile(data: SectionContextFile): void {
-  mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
-  writeFileAtomic(SECTION_CONTEXTS_FILE, JSON.stringify(data, null, 2), { mode: 0o600 });
+  const dir = organizationDirectory(DATA_DIR);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileAtomic(join(dir, "section-contexts.json"), JSON.stringify(data, null, 2), { mode: 0o600 });
 }
 
 export function readSections(): string[] {
@@ -311,8 +314,9 @@ let peopleNow: { stamp: string; people: Record<string, DepartmentPerson[]> } | n
 export function departmentPeopleNow(): Record<string, DepartmentPerson[]> {
   let stamp = "";
   try {
-    const stat = statSync(SECTION_CONTEXTS_FILE);
-    stamp = `${stat.ino}:${stat.mtimeMs}:${stat.size}`;
+    const file = join(organizationDirectory(DATA_DIR), "section-contexts.json");
+    const stat = statSync(file);
+    stamp = `${file}:${stat.ino}:${stat.mtimeMs}:${stat.size}`;
   } catch {
     stamp = "";
   }

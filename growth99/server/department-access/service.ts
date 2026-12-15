@@ -188,6 +188,33 @@ export class DepartmentAccess {
     });
   }
 
+  setPerson(email: string, level: "member" | ViewerScope | "department-admin" | "admin" | "remove", roles: string[], departments: string[]) {
+    return this.change<string>(policy => {
+      const known = new Set(["", ...this.deps.store.sections]);
+      if (departments.some(name => !known.has(name)) || (level === "department-admin" && !departments.length)) {
+        return { ok: false, error: "Choose a department in this organization." };
+      }
+      if (roles.some(id => !policy.roles.some(role => role.id === id))) return { ok: false, error: "Choose an existing role." };
+      const without = (list: string[]) => list.filter(person => person !== email);
+      const assigned = policy.roles.map(role => ({
+        ...role, members: roles.includes(role.id) ? [...without(role.members), email] : without(role.members),
+      }));
+      const admins: Record<string, string[]> = Object.create(null);
+      const people: Record<string, string[]> = Object.create(null);
+      for (const [name, entries] of Object.entries(policy.admins ?? {})) admins[name] = without(entries);
+      for (const [name, entries] of Object.entries(policy.people ?? {})) people[name] = level === "remove" ? without(entries) : entries;
+      if (level === "department-admin") for (const name of departments) admins[name] = [...(admins[name] ?? []), email];
+      if (assigned.some(role => !parseMembers(role.members).ok) || Object.values(admins).some(list => !parseMembers(list).ok)) {
+        return { ok: false, error: "A role or department has reached its member limit." };
+      }
+      const viewers = { ...policy.viewers };
+      delete viewers[email];
+      if (level === "global" || level === "departments") viewers[email] = level;
+      return { ok: true, value: email, policy: { ...policy, roles: assigned, admins, people, viewers },
+        audit: { action: "organization.person", target: { kind: "person", name: email }, after: { level, roles, departments } } };
+    });
+  }
+
   createRole(body: { name?: unknown; members?: unknown }): Mutation<Role> {
     return this.change((policy) => {
       if (policy.roles.length >= MAX_ROLES) return { ok: false, error: `at most ${MAX_ROLES} roles` };

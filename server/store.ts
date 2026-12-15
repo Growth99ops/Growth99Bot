@@ -1,4 +1,4 @@
-import { assignOrganization } from "../growth99/server/organizations.ts"; /* growth99: bot ownership */ import { existsSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
+import { assignOrganization, departmentRecord, registerDepartments } from "../growth99/server/organizations.ts"; /* growth99: bot ownership */ import { existsSync, mkdirSync, rmSync, unlinkSync } from "node:fs";
 import { join } from "node:path"; import { isDeepStrictEqual } from "node:util";
 
 import { writeFileAtomic } from "./atomic.ts"; import { BOTS_FILE, persistedPin, type RegistryDurability, type RegistryStore } from "./registry-store.ts"; import { createRegistry } from "./registry-dual.ts"; import { discardNativeLog } from "./drivers/native.ts";
@@ -292,7 +292,7 @@ export class Store {
     const botsLoaded = roster.loaded;
     this.bots = roster.list;
     this.groups = rosterOrEmpty(() => this.registry.loadGroups()).list;
-    this.rememberSections([...this.bots, ...this.groups].map((record) => record.section));
+    registerDepartments([...this.bots, ...this.groups], names => this.rememberSections(names));
     // Before the grant recovery below sets a thread to Ask: that Ask is not the legacy default's.
     const legacyWork = repairLegacyWorkThreads(DATA_DIR, this.bots, botsLoaded || !existsSync(BOTS_FILE)); let botsMigrated = Boolean(legacyWork?.changed);
     const browserProfileAliases = loadBrowserProfileIdAliases();
@@ -630,12 +630,12 @@ export class Store {
 
   private saveBotThread(botId: string, threadId: string | undefined, durability: RegistryDurability) { this.registry.upsertThread({ kind: "bot", id: botId }, threadId, durability, () => this.saveBots()); } /** A thread of `botId` changed in place outside the Store, with no save of its own: it goes with the bot's next save. */ threadChangedInPlace(botId: string, threadId: string): void { this.registry.changedInPlace({ kind: "bot", id: botId }, threadId); }
   private saveBots(bots: BotRecord[] = this.bots, registerSections = true) {
-    if (registerSections) this.rememberSections([...this.bots, ...bots].map((bot) => bot.section));
+    if (registerSections) this.rememberSections([...this.bots, ...bots].filter(departmentRecord).map((bot) => bot.section));
     this.registry.writeBots(bots, bots === this.bots);
   }
 
   private saveGroups(groups: GroupRecord[] = this.groups, registerSections = true) {
-    if (registerSections) this.rememberSections(groups.map((group) => group.section));
+    if (registerSections) this.rememberSections(groups.filter(departmentRecord).map((group) => group.section));
     this.registry.writeGroups(groups);
   }
 
@@ -657,9 +657,9 @@ export class Store {
     if (!nextName || nextName.length > 60 || [...nextName].some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)) return "Department name must be 1 to 60 characters without control characters";
     if (name === nextName) return undefined;
     if (this.sections.includes(nextName) || computers?.forSection(nextName)) return "A department with that name already exists";
-    const members = this.bots.filter(bot => sectionKey(bot.section) === name);
-    const rooms = this.groups.filter(group => sectionKey(group.section) === name);
-    const affected = this.bots.filter(bot => members.includes(bot) || bot.managedSections?.some(section => sectionKey(section) === name));
+    const members = this.bots.filter(bot => departmentRecord(bot) && sectionKey(bot.section) === name);
+    const rooms = this.groups.filter(group => departmentRecord(group) && sectionKey(group.section) === name);
+    const affected = this.bots.filter(bot => members.includes(bot) || departmentRecord(bot) && bot.managedSections?.some(section => sectionKey(section) === name));
     if (affected.some(bot => bot.busy || bot.tasks?.some(task => task.busy)) || rooms.some(group => group.busyBotId)) {
       return "Stop this department's active work before renaming it";
     }
@@ -667,7 +667,7 @@ export class Store {
     if (!members.length && !rooms.length && !computers?.forSection(name)) return this.changeEmptySection(name, nextName);
     const nextBots = this.bots.map(bot => ({ ...bot,
       ...(members.includes(bot) ? { section: nextName } : {}),
-      ...(bot.managedSections ? { managedSections: [...new Set(bot.managedSections.map(section => sectionKey(section) === name ? nextName : section))] } : {}),
+      ...(departmentRecord(bot) && bot.managedSections ? { managedSections: [...new Set(bot.managedSections.map(section => sectionKey(section) === name ? nextName : section))] } : {}),
     }));
     const nextGroups = this.groups.map(group => rooms.includes(group) ? { ...group, section: nextName, ...(group.defaultKind === "department" && group.name === name ? { name: nextName } : {}) } : group);
     let computerChanged = false;
@@ -694,14 +694,14 @@ export class Store {
 
   changeEmptySection(name: string, nextName: string | null): string | undefined {
     if (!this.sections.includes(name)) return "No such department";
-    if ([...this.bots, ...this.groups].some((record) => sectionKey(record.section) === name)) {
+    if ([...this.bots, ...this.groups].some((record) => departmentRecord(record) && sectionKey(record.section) === name)) {
       return "Move all bots (including archived bots) and group chats out of this department first";
     }
     if (nextName !== null && nextName !== name && this.sections.includes(nextName)) {
       return "A department with that name already exists";
     }
     if (nextName === name) return undefined;
-    const revoked = this.bots.filter((bot) => bot.managedSections?.some((section) => sectionKey(section) === name));
+    const revoked = this.bots.filter((bot) => departmentRecord(bot) && bot.managedSections?.some((section) => sectionKey(section) === name));
     if (revoked.length) {
       const grants = new Map(revoked.map((bot) => [bot.id, bot.managedSections!.filter((section) => sectionKey(section) !== name)]));
       // Revoke durably before freeing the name, so recreating it can never revive its old grants.
@@ -716,19 +716,19 @@ export class Store {
 
   deleteSection(name: string): string | undefined {
     if (!name || !this.sections.includes(name)) return "No such department";
-    const members = this.bots.filter(bot => sectionKey(bot.section) === name);
-    const rooms = this.groups.filter(group => sectionKey(group.section) === name);
+    const members = this.bots.filter(bot => departmentRecord(bot) && sectionKey(bot.section) === name);
+    const rooms = this.groups.filter(group => departmentRecord(group) && sectionKey(group.section) === name);
     if (members.some(bot => bot.busy || bot.tasks?.some(task => task.busy)) || rooms.some(group => group.busyBotId)) {
       return "Stop this department's active work before deleting it";
     }
     const nextBots = this.bots.map(bot => ({ ...bot,
-      ...(sectionKey(bot.section) === name ? reshowWhenMoved(bot, { section: undefined }) : {}),
-      ...(bot.managedSections ? { managedSections: bot.managedSections.filter(section => sectionKey(section) !== name) } : {}),
+      ...(members.includes(bot) ? reshowWhenMoved(bot, { section: undefined }) : {}),
+      ...(departmentRecord(bot) && bot.managedSections ? { managedSections: bot.managedSections.filter(section => sectionKey(section) !== name) } : {}),
     }));
     if (chiefConflict(nextBots)) {
       return "General already has a Chief of Staff. Move or change this department's Chief before deleting it";
     }
-    const nextGroups = this.groups.map(group => sectionKey(group.section) === name ? { ...group, section: undefined } : group);
+    const nextGroups = this.groups.map(group => rooms.includes(group) ? { ...group, section: undefined } : group);
     try {
       this.saveBots(nextBots);
       this.saveGroups(nextGroups);
@@ -1516,7 +1516,7 @@ export class Store {
   ): { ok: true; bots: BotRecord[] } | { ok: false; reason: "unavailable" | "chief-conflict" } {
     const ids = [...new Set(botIds)];
     const targets = ids.map((id) => this.own(id));
-    if (targets.some((bot) => !bot || bot.hidden)) return { ok: false, reason: "unavailable" };
+    if (targets.some((bot) => !bot || bot.hidden || !departmentRecord(bot))) return { ok: false, reason: "unavailable" };
 
     const targetSection = sectionKey(section);
     const selected = targets as BotRecord[];
@@ -1554,7 +1554,7 @@ export class Store {
     const ids = new Set([...adds, ...removes]);
     for (const id of ids) {
       const bot = this.own(id);
-      if (!bot || bot.hidden) return { ok: false, reason: "unavailable" };
+      if (!bot || bot.hidden || !departmentRecord(bot)) return { ok: false, reason: "unavailable" };
       if (adds.has(id) && removes.has(id)) return { ok: false, reason: "membership-changed" };
       if (removes.has(id) && sectionKey(bot.section) !== key) return { ok: false, reason: "membership-changed" };
     }

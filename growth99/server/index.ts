@@ -1,4 +1,6 @@
-import { installOrganizations } from "./organizations.ts";
+import { organizationPeopleRoutes } from "./organization-people.ts";
+import { organizationDepartments } from "./department-access/organizations.ts";
+import { installOrganizations, organizationPeople, departmentRecord } from "./organizations.ts";
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import { engineMemory } from "../../server/engine-memory.ts";
@@ -15,7 +17,7 @@ import { createAccountPoolRoutes, currentPool, startAccountPool } from "./accoun
 import { createBitwardenDiagnosisRoutes } from "./bitwarden/diagnosis.ts";
 import { createBrandingRoutes } from "./branding/branding.ts";
 import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
-import { DepartmentAccess, type AuditRow, type DepartmentAccessStore } from "./department-access/service.ts";
+import type { DepartmentAccess, AuditRow, DepartmentAccessStore } from "./department-access/service.ts";
 import { createViewerGate } from "./department-access/viewer-gate.ts";
 import { createOwnProfile, isOwner, type OwnerProfile } from "./people/own-profile.ts";
 export { ownPersonName } from "./people/own-profile.ts";
@@ -100,16 +102,23 @@ export interface Growth99 {
 }
 
 export function installGrowth99(deps: Growth99Deps): Growth99 {
-  if (!deps.teamCloud) deps.routes.unshift(installOrganizations(deps.dataDir, () => deps.audienceMoved(deps.store.bots.map(bot => bot.id)), () => deps.people().members));
-  const departmentAccess = deps.teamCloud ? null : new DepartmentAccess({ dataDir: deps.dataDir, store: deps.store, audienceMoved: deps.audienceMoved, log: deps.log });
-  departmentAccess?.start();
+  if (!deps.teamCloud) deps.routes.unshift(installOrganizations(deps.dataDir, () => deps.audienceMoved(deps.store.bots.map(bot => bot.id)), () => deps.people().members, email => {
+    const result = policies?.active().setPerson(email, "remove", [], []);
+    if (result && !result.ok) throw new Error(result.error);
+  }));
+  const policies = deps.teamCloud ? null : organizationDepartments({ dataDir: deps.dataDir, store: deps.store, audienceMoved: deps.audienceMoved, log: deps.log });
+  const departmentAccess = policies?.active() ?? null;
+  if (policies) deps.routes.push(organizationPeopleRoutes({
+    access: policies.active, people: deps.people, record: deps.record,
+    changed: () => deps.audienceMoved(deps.store.bots.filter(departmentRecord).map(bot => bot.id)),
+  }));
   const scope = createDepartmentScope({ dataDir: deps.dataDir, teamCloud: deps.teamCloud, bots: () => deps.store.bots, sections: () => deps.store.sections });
   setDepartmentScope(scope);
   const usageAccess = createUsageAccess(scope, () => deps.store.bots);
   if (!deps.teamCloud) ownProfile = createOwnProfile<SessionRecord>({ owner: deps.ownerProfile, nameOf: deps.personName });
   // First in the table, so a view-only person's writes stop before any upstream route runs.
-  deps.routes.unshift(createViewerGate((email) => departmentAccess?.viewer(email) ?? false, {
-    groupChats: () => departmentAccess?.state().hiddenGroupChats ?? { all: false, departments: [] },
+  deps.routes.unshift(createViewerGate((email) => policies?.active().viewer(email) ?? false, {
+    groupChats: () => policies?.active().state().hiddenGroupChats ?? { all: false, departments: [] },
     appInfo: (ctx) => ({
       accountPool: currentPool(),
       departmentAdmin: scope.departmentsOf(ctx.auth),
@@ -118,9 +127,9 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
     }),
   }));
   deps.routes.push(createDepartmentAccessRoutes({
-    access: departmentAccess,
+    get access() { return policies?.active() ?? null; },
     offReason: deps.teamCloud ? "A Team Cloud shares bots per person (Share); department roles are for self-hosted servers." : null,
-    people: deps.people,
+    people: () => organizationPeople(deps.people()),
     record: deps.record,
   }));
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
@@ -153,5 +162,5 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   const automations = createAutomationModels({ ...deps.automations, store: deps.store, log: deps.log });
   automationModels = automations;
   automations.start();
-  return { departmentAccess, close: () => { departmentAccess?.close(); automations.close(); } };
+  return { departmentAccess, close: () => { policies?.close(); automations.close(); } };
 }
