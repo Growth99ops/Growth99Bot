@@ -15,7 +15,7 @@ const empty: Person = { email: "", level: "member", roles: [], departments: [] }
 const describe = (e: unknown) => e instanceof Error ? e.message : "Could not load members.";
 const toggle = (items: string[], item: string) => items.includes(item) ? items.filter(value => value !== item) : [...items, item];
 
-export function OrganizationMembers({ children }: { children: ReactNode }) {
+export function OrganizationMembers({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
   const [serverAccess, setServerAccess] = useState(false);
   const [enabled, setEnabled] = useState<boolean>();
   const [error, setError] = useState("");
@@ -23,15 +23,15 @@ export function OrganizationMembers({ children }: { children: ReactNode }) {
     void api<{ enabled: boolean }>("/api/growth99/organizations").then(d => setEnabled(d.enabled), e => setError(describe(e)));
   }, []);
   if (error) return <p role="alert">{error}</p>;
-  if (enabled === undefined) return <p>Loading members…</p>;
-  return enabled ? <>
+  if (enabled === undefined) return <p role="status">Loading members…</p>;
+  return enabled ? <section data-g99-people="organization">
     <OrganizationPeople />
     <details className="mt-4" onToggle={event => setServerAccess(event.currentTarget.open)}>
       <summary className="cursor-pointer text-sm">Server sign-in and invitations</summary>
       <p className="my-2 text-sm">These settings affect the whole server. Invite new people as users here, then add them to this organization above.</p>
       {serverAccess && children}
     </details>
-  </> : children;
+  </section> : fallback ?? children;
 }
 
 export function OrganizationPeople({ close }: { close?: () => void }) {
@@ -81,7 +81,7 @@ export function OrganizationPeople({ close }: { close?: () => void }) {
       {close && <button type="button" onClick={close} aria-label="Close" disabled={busy}><X size={16} /></button>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {!data && !error && <p>Loading members…</p>}
+    {!data && !error && <p role="status">Loading members…</p>}
     {data && draft && <form onSubmit={e => { e.preventDefault(); void submit(); }}>
       {remove ? <p>Remove {draft.email} from {data.name}? Their other organizations will stay unchanged.</p> : <>
         <label>Email address<input type="email" required autoFocus={!editing} readOnly={editing} placeholder="name@company.com"

@@ -19,13 +19,12 @@ import { NavCounts } from "./NavCounts";
 import { OverviewCards } from "./OverviewCards";
 import { PageCrumb } from "./PageCrumb";
 import { PageIntro } from "./PageIntro";
-import { PeopleCards } from "./PeopleCards";
 import { RowMarks } from "./RowMarks";
 import { RowStatus } from "./RowStatus";
 import { SettingsChips } from "./SettingsChips";
 import { SettingsWording } from "./SettingsWording";
 import { ThemeCards } from "./ThemeCards";
-import { VaultColumns, VaultMore, VaultNote, VaultSearch } from "./VaultColumns";
+import { VaultMore, VaultNote } from "./VaultColumns";
 
 const RAIL_PLACES = "[data-growth99-rail] :is(.g99-rail-item, .g99-rail-logo)";
 
@@ -41,10 +40,8 @@ export function SettingsBesideRail() {
   return <>
     <SettingsChips />
     <SettingsWording />
-    <VaultColumns />
     <VaultMore />
     <VaultNote />
-    <VaultSearch />
     <ThemeCards />
     <AttachmentsBar />
     <EventLogFields />
@@ -59,7 +56,6 @@ export function SettingsBesideRail() {
     <DataExport />
     <RowMarks />
     <GeneralPrivacy />
-    <PeopleCards />
     <AiProviders />
     <OverviewCards />
   </>;

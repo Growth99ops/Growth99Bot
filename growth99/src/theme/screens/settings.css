@@ -1411,11 +1411,20 @@
   }
 }
 
+@media (max-width: 767px) {
+  [data-look="settings"] :is([data-g99-vault-head], [data-g99-vault-search], [data-g99-vault-stats], [data-g99-vault-cols], [data-g99-vault-line], [data-g99-vault-more]) {
+    display: none;
+  }
+}
+
 /* Vault: Add in the page's title row, the All / Logins / Keys & secrets tabs and the search above the card, then each
    item as a row: a 38 tile, the name (and 2FA) over its line, who may use it, when it was used, Change and Delete. The
    who and when columns are growth99/src/screens/settings/VaultColumns.tsx. */
 @media (min-width: 768px) {
   :root:is([data-skin="midnight"], [data-skin="daylight"]) [data-look="settings"][data-settings-page-open="vault"] {
+    [data-settings-page-body="vault"] {
+      container-type: inline-size;
+    }
     [data-settings-block="saved-list"] {
       position: relative;
       gap: 2px;
@@ -1748,6 +1757,43 @@
     }
     li[data-g99-vault-row] > div:first-child > div.shrink-0 > button:last-child:not(:only-child) {
       color: var(--color-danger);
+    }
+    @container (max-width: 760px) {
+      [data-vault] [data-g99-vault-head],
+      [data-vault] [data-g99-vault-search] {
+        display: none;
+      }
+      [data-vault] [data-settings-block="saved-list"]:has([data-g99-vault-search]) input[data-vault-search] {
+        display: block;
+        max-width: 100%;
+        margin: 0;
+      }
+      [data-vault] [data-settings-block="saved-list"] > div:has(> [data-vault-search]) {
+        display: flex;
+        margin-block: 8px;
+      }
+      [data-vault] [data-settings-block="saved-list"] > div > div[role="group"]:has(> [data-vault-filter]),
+      [data-vault] [data-settings-block="saved-list"] > div:first-child [data-settings-actions] {
+        position: static;
+        flex-wrap: wrap;
+      }
+      [data-vault] li[data-g99-vault-row] > div:first-child {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      li[data-g99-vault-row] > div:first-child > div.min-w-0 {
+        flex: 1 0 calc(100% - 48px);
+        overflow-wrap: anywhere;
+      }
+      [data-vault] :is([data-g99-vault-type], [data-g99-vault-used], [data-g99-vault-who]) {
+        width: auto;
+        max-width: 100%;
+        font-size: 13px;
+      }
+      [data-vault] [data-g99-vault-stats] > div {
+        padding: 10px;
+        overflow-wrap: anywhere;
+      }
     }
     li[data-g99-vault-row] > div:first-child > div.shrink-0 > button > svg {
       display: none;
@@ -3235,8 +3281,30 @@
   }
 
   /* People: Invite someone. */
-  [data-settings-page-body="people"]:has([data-g99-people]) > section[data-settings-block="members"] {
-    display: none;
+  [data-g99-people="loading"], [data-settings-page-body="people"] > p[role="status"] {
+    min-height: 220px;
+    color: var(--color-ink-secondary);
+  }
+  [data-g99-people]:has([data-g99-members]) {
+    container-type: inline-size;
+  }
+  @container (max-width: 680px) {
+    [data-g99-members] [data-g99-members-head] {
+      display: none;
+    }
+    [data-g99-members] [data-g99-member] {
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+    }
+    [data-g99-member] [data-g99-person] {
+      grid-column: 1 / -1;
+    }
+    [data-g99-member] > :last-child {
+      grid-area: 2 / 3;
+    }
+    [data-g99-member] > [data-g99-spend] {
+      grid-column: 2 / -1;
+    }
   }
   [data-g99-invite] {
     display: flex;
@@ -3343,24 +3411,25 @@
   }
   [data-g99-person-name] {
     display: flex;
+    flex-wrap: wrap;
     min-width: 0;
     align-items: center;
     gap: 8px;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     color: var(--color-ink);
     font-size: 14px;
     font-weight: 600;
     line-height: 21px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    user-select: text;
   }
   [data-g99-person-line] {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     color: var(--color-ink-secondary);
     font-size: 13px;
     line-height: 19.5px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    user-select: text;
   }
   [data-g99-you] {
     display: inline-flex;
