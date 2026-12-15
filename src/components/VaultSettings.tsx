@@ -1,3 +1,4 @@
+import { VaultColumns } from "../../growth99/src/screens/settings/VaultColumns"; // growth99: saved item metadata
 import { useEffect, useState } from "react";
 import { ChevronDown, KeyRound, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -240,6 +241,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
 
   return (
     <div className="flex flex-col gap-6" aria-busy={logins === null || busy} data-vault>
+      {!botId && <VaultColumns logins={logins} secrets={secrets} rows={rows} query={query} onQuery={setQuery} failed={!!error} />}
       <SettingsGroup label={t("settings.vault.saved")} block="saved-list"
         description={member ? t("settings.vault.memberSubtitle") : state.config?.cloudHome === true ? <span data-logins-cloud-own>{t("settings.logins.cloudOwn")}</span> : undefined}
         actions={member ? undefined : <div className="relative">

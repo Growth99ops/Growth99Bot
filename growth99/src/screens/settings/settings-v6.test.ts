@@ -6,7 +6,7 @@ import type { PlanProvider } from "../team-apps-usage/limits-left";
 import { providerSummary } from "./AiProviders";
 import { navCounts } from "./NavCounts";
 import { bytesLabel, upFor } from "./OverviewCards";
-import { devicesLabel, identityOf, maskedAddress, membersSummary, shortLastSeen } from "./PeopleCards";
+import { devicesLabel, identityOf, personLabel, membersSummary, shortLastSeen } from "./PeopleCards";
 import { lastSeenWords } from "./DevicesSeen";
 import { vaultStats } from "./VaultColumns";
 
@@ -20,9 +20,11 @@ describe("settings nav counts", () => {
 });
 
 describe("people table", () => {
-  it("masks an address but keeps its domain", () => {
-    expect(maskedAddress("lalit@growth99.com")).toBe("l•••@growth99.com");
-    expect(maskedAddress("@growth99.com")).toBe("@growth99.com");
+  it("keeps complete member addresses distinct and describes domain grants", () => {
+    for (const entry of ["sam@example.test", "sarah.long-address@example.test"]) {
+      expect(personLabel({ entry, isDomain: false })).toBe(entry);
+    }
+    expect(personLabel({ entry: "@example.test", isDomain: true })).toBe("Everyone at example.test");
   });
 
   it("gives everyone the same colour each time", () => {

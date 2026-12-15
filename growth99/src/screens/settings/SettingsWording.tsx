@@ -2,7 +2,8 @@
 // Settings → Data → Activity. Upstream's text stays in the page (it names the row for screen readers); the design's
 // text is drawn in its place by growth99/src/theme/screens/settings.css from `data-g99-text`. English only: other
 // languages keep upstream's own words.
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
+import { useSettingsShell } from "@/components/settings/settings-shell";
 
 import { productName } from "@/lib/brand";
 import { activeLocale, t } from "@/lib/i18n";
@@ -117,7 +118,8 @@ function apply(root: HTMLElement): void {
 }
 
 export function SettingsWording() {
-  useEffect(() => {
+  const { page } = useSettingsShell();
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
     let frame = 0;
@@ -126,6 +128,6 @@ export function SettingsWording() {
     const OPTIONS: MutationObserverInit = { childList: true, subtree: true, characterData: true };
     run();
     return () => { observer.disconnect(); if (frame) window.cancelAnimationFrame(frame); };
-  }, []);
+  }, [page]);
   return null;
 }

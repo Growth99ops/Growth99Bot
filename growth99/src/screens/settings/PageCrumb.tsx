@@ -1,7 +1,7 @@
 // Growth99 customization: the Version 6 page header's "Settings › Page" line above the page's title. It is drawn in
 // upstream's header and reads the title upstream shows, so it follows the page and the language. The nav and the page
 // scroll as one (growth99/src/theme/screens/settings.css), so a newly opened page starts at its top.
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight } from "lucide-react";
 
@@ -12,10 +12,10 @@ export function PageCrumb() {
   const { page, anchor } = useSettingsShell();
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [title, setTitle] = useState("");
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!anchor) document.querySelector('[data-look="settings"] > div:has(> nav)')?.scrollTo({ top: 0 });
   }, [page, anchor]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
     const read = () => {

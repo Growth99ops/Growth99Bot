@@ -1,6 +1,6 @@
 // Growth99 customization: the Version 6 one-line intros under a settings page's title, and under a few of its card titles,
 // where upstream has none. English only, as SettingsWording.tsx: other languages keep upstream's header.
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useSettingsShell } from "@/components/settings/settings-shell";
@@ -38,7 +38,7 @@ export function PageIntro() {
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const [spots, setSpots] = useState<Spot[]>([]);
   const english = activeLocale().toLowerCase().startsWith("en");
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root || !english) return;
     const made = new Set<HTMLElement>();

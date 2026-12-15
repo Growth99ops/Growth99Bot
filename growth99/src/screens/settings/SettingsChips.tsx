@@ -1,6 +1,7 @@
 // Growth99 customization: the settings the design draws as a row of chips under their title get chips over upstream's
 // own select (growth99/src/ui/SelectChips.tsx). A select is known by its options, which do not change with the language.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
+import { useSettingsShell } from "@/components/settings/settings-shell";
 import { createPortal } from "react-dom";
 
 import { SelectChips } from "../../ui/SelectChips";
@@ -28,8 +29,9 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 }
 
 export function SettingsChips() {
+  const { page } = useSettingsShell();
   const [selects, setSelects] = useState<HTMLSelectElement[]>([]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
     const scan = () => {
@@ -40,7 +42,7 @@ export function SettingsChips() {
     const observer = new MutationObserver(scan);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, []);
+  }, [page]);
   return <>{selects.map((select, index) => <ChipsUnder key={`${index}:${select.getAttribute("aria-label")}`} select={select} />)}</>;
 }
 

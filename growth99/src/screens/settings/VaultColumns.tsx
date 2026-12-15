@@ -1,7 +1,7 @@
 // Growth99 customization: Settings → Vault as the design lays out each saved item: who may use it and when it was last
 // used in columns of their own, between the name and the actions. Upstream's rows, forms and actions stay as they are;
 // these columns are drawn into each row from the same list the page loads.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { LoginBots, LoginSummary } from "../../../../shared/logins";
@@ -9,7 +9,6 @@ import type { LinkedSecret, VaultSecret } from "../../../../shared/vault";
 import { BotAvatar } from "@/components/Avatar";
 import { activeLocale, t } from "@/lib/i18n";
 import { relativeTime } from "@/lib/memory";
-import { listVault } from "@/lib/vault";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
 
 type Item = { kind: "login"; login: LoginSummary } | { kind: "secret"; secret: VaultSecret | LinkedSecret };
@@ -17,23 +16,10 @@ type Row = { element: HTMLElement; item: Item };
 
 const ROWS = "[data-vault] li[data-login-row], [data-vault] li[data-secret-row]";
 
-function rowsFor(list: HTMLElement[], logins: LoginSummary[], secrets: Array<VaultSecret | LinkedSecret>): Row[] {
-  const used = new Set<object>();
-  return list.flatMap((element): Row[] => {
-    const site = element.getAttribute("data-login-row");
-    const name = element.getAttribute("data-secret-row");
-    const login = site !== null ? logins.find((one) => one.site === site && !used.has(one)) : undefined;
-    const secret = name !== null ? secrets.find((one) => one.name === name && !used.has(one)) : undefined;
-    if (login) { used.add(login); return [{ element, item: { kind: "login", login } }]; }
-    if (secret) { used.add(secret); return [{ element, item: { kind: "secret", secret } }]; }
-    return [];
-  });
-}
-
 export function VaultMore() {
   const [section, setSection] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
     const scan = () => setSection(root.querySelector<HTMLElement>('[data-vault] > [data-settings-block="vault-more"]'));
@@ -51,7 +37,7 @@ export function VaultMore() {
     setHost(element);
     return () => { element.remove(); section.removeAttribute("data-g99-open"); setHost(null); };
   }, [section]);
-  useEffect(() => { section?.toggleAttribute("data-g99-open", open); }, [section, open]);
+  useLayoutEffect(() => { section?.toggleAttribute("data-g99-open", open); }, [section, open]);
   if (!host || !section) return null;
   const title = section.querySelector("h3")?.textContent ?? "";
   return createPortal(
@@ -61,33 +47,30 @@ export function VaultMore() {
     </button>, host);
 }
 
-export function VaultColumns() {
+interface VaultProps {
+  logins: LoginSummary[] | null;
+  secrets: Array<VaultSecret | LinkedSecret>;
+  rows: Item[];
+  query: string;
+  onQuery(value: string): void;
+  failed: boolean;
+}
+
+export function VaultColumns({ logins, secrets, rows, query, onQuery, failed }: VaultProps) {
   const [elements, setElements] = useState<HTMLElement[]>([]);
-  const [items, setItems] = useState<{ logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
-    let shown = "";
-    const scan = () => {
-      const found = [...root.querySelectorAll<HTMLElement>(ROWS)];
-      const key = found.map((element) => element.getAttribute("data-login-row") ?? `#${element.getAttribute("data-secret-row")}`).join("\n");
-      setElements((now) => (now.length === found.length && now.every((element, index) => element === found[index]) ? now : found));
-      if (key === shown) return;
-      shown = key;
-      if (!found.length) return;
-      void listVault().then((answer) => setItems({ logins: answer.logins ?? [], secrets: answer.secrets ?? [] })).catch(() => {});
-    };
-    scan();
-    const observer = new MutationObserver(scan);
-    observer.observe(root, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, []);
-  if (!items) return null;
+    const found = [...root.querySelectorAll<HTMLElement>(ROWS)];
+    setElements(now => now.length === found.length && now.every((element, i) => element === found[i]) ? now : found);
+  }, [rows]);
   return <>
-    {rowsFor(elements, items.logins, items.secrets).map((row) => <Columns key={row.item.kind === "login" ? row.item.login.id : row.item.secret.id} row={row} />)}
-    <VaultStats logins={items.logins} secrets={items.secrets} />
-    <VaultTableHead />
-    <VaultFilterCounts logins={items.logins.length} secrets={items.secrets.length} />
+    <VaultSearch value={query} onQuery={onQuery} />
+    {logins && elements.length === rows.length && rows.map((item, i) =>
+      <Columns key={item.kind === "login" ? "login-" + item.login.id : "secret-" + item.secret.id} row={{ element: elements[i]!, item }} />)}
+    {(!failed || logins) && <VaultStats logins={logins} secrets={secrets} />}
+    {rows.length > 0 && <VaultTableHead />}
+    {logins && <VaultFilterCounts logins={logins.length} secrets={secrets.length} />}
   </>;
 }
 
@@ -134,10 +117,10 @@ function usePlaced(name: string, tag: string, selector: string, where: Where): H
 
 const SAVED = '[data-vault] > [data-settings-block="saved-list"]';
 
-function VaultStats({ logins, secrets }: { logins: LoginSummary[]; secrets: Array<VaultSecret | LinkedSecret> }) {
+function VaultStats({ logins, secrets }: Pick<VaultProps, "logins" | "secrets">) {
   const host = usePlaced("data-g99-vault-stats", "div", SAVED, "before");
-  if (!host || !english() || (!logins.length && !secrets.length)) return null;
-  return createPortal(vaultStats(logins, secrets).map(({ value, label }) => <div key={label}><strong>{value}</strong><span>{label}</span></div>), host);
+  if (!host || !english()) return null;
+  return createPortal(vaultStats(logins ?? [], secrets).map(({ value, label }) => <div key={label} aria-busy={!logins}><strong>{logins ? value : "\u2014"}</strong><span>{label}</span></div>), host);
 }
 
 function VaultTableHead() {
@@ -156,7 +139,7 @@ export function VaultNote() {
 }
 
 function VaultFilterCounts({ logins, secrets }: { logins: number; secrets: number }) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const counts: Record<string, number> = { all: logins + secrets, logins, secrets };
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
     if (!root) return;
@@ -180,21 +163,12 @@ function VaultFilterCounts({ logins, secrets }: { logins: number; secrets: numbe
   return null;
 }
 
-/** Upstream's search box drawn beside Add to Vault: typing here types into upstream's own box, which filters the list. */
-export function VaultSearch() {
+function VaultSearch({ value, onQuery }: { value: string; onQuery(value: string): void }) {
   const host = usePlaced("data-g99-vault-search", "span", `${SAVED}:has([data-vault-search]) > div:first-child [data-settings-actions]`, "prepend");
-  const [value, setValue] = useState("");
   if (!host) return null;
-  const type = (next: string) => {
-    setValue(next);
-    const input = document.querySelector<HTMLInputElement>(`${SAVED} input[data-vault-search]`);
-    if (!input) return;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  };
   const upstream = document.querySelector<HTMLInputElement>(`${SAVED} input[data-vault-search]`);
   return createPortal(
-    <input type="search" value={value} onChange={(event) => type(event.target.value)} placeholder={upstream?.placeholder ?? ""} aria-label={upstream?.getAttribute("aria-label") ?? upstream?.placeholder ?? ""} />,
+    <input type="search" value={value} onChange={(event) => onQuery(event.target.value)} placeholder={upstream?.placeholder ?? ""} aria-label={upstream?.getAttribute("aria-label") ?? upstream?.placeholder ?? ""} />,
     host);
 }
 

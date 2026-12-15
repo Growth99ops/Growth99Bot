@@ -3,8 +3,8 @@
 // upstream's People section does (the sign-in lists in the config, signed-in sessions, this month's spend per person),
 // with upstream's own helpers. Where upstream's section shows something else (people managed by a portal), upstream's
 // section stays and this one is not drawn.
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { ArrowUp, Check, ChevronDown, Loader2, MoreHorizontal, RefreshCw, Upload } from "lucide-react";
 
 import { CopyLink, inviteLink, lastSeenLabel, mergePeople, type Person, type Role } from "@/components/PeopleSection";
@@ -22,15 +22,13 @@ import { readSharedSessionState } from "@/lib/shared-session";
 import { formatUsd, hasFiniteCost } from "@/lib/usage";
 import { api } from "@/state/store";
 import { RowMenu } from "../../ui/RowMenu";
-import { usePageHost } from "./PageHost";
+import { OrganizationMembers } from "../../OrganizationPeople";
+import { SettingsGroup } from "@/components/SettingsPrimitives";
 
 const IDENTITY = ["blue", "purple", "cyan", "pink", "coral", "yellow", "teal"] as const;
 
-/** "l•••@example.com": enough to tell people apart at a glance without showing the whole address. */
-export function maskedAddress(entry: string): string {
-  const at = entry.indexOf("@");
-  if (at <= 0) return entry;
-  return `${entry[0]}•••${entry.slice(at)}`;
+export function personLabel(person: Pick<Person, "entry" | "isDomain">): string {
+  return person.isDomain ? `Everyone at ${person.entry.slice(1)}` : person.entry;
 }
 
 export function identityOf(entry: string): (typeof IDENTITY)[number] {
@@ -55,7 +53,7 @@ export function membersSummary(people: readonly Person[]): string {
 
 interface Loaded { lists: SignInLists; people: Person[]; base: string; emailOffered: boolean | null }
 
-function usePeople(enabled: boolean, team: boolean) {
+function usePeople(enabled: boolean) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,10 +62,6 @@ function usePeople(enabled: boolean, team: boolean) {
     setLoading(true);
     setError(null);
     try {
-      if (!team && (await api<{ enabled: boolean }>("/api/growth99/organizations")).enabled) {
-        setLoaded(null);
-        return;
-      }
       const [config, sessions, usage, domain, environment] = await Promise.all([
         api("/api/config"),
         api("/api/auth/sessions").catch(() => ({ sessions: [] })),
@@ -93,24 +87,31 @@ function usePeople(enabled: boolean, team: boolean) {
     } finally {
       setLoading(false);
     }
-  }, [team]);
+  }, []);
   useEffect(() => { if (enabled) void load(); }, [enabled, load]);
   return { loaded, loading, error, setError, portal, load };
 }
 
-export function PeopleCards() {
-  const { page, ctx } = useSettingsShell();
-  const [allowed, setAllowed] = useState(false);
+export function PeopleSettings({ children }: { children: ReactNode }) {
+  const { ctx } = useSettingsShell();
+  const fallback = <SettingsGroup label={t("settings.people.members")} block="members">{children}</SettingsGroup>;
+  const cards = <PeopleCards>{fallback}</PeopleCards>;
+  return ctx.team ? cards : <OrganizationMembers fallback={cards}>{children}</OrganizationMembers>;
+}
+
+function PeopleCards({ children }: { children: ReactNode }) {
+  const [allowed, setAllowed] = useState<boolean>();
   useEffect(() => {
-    if (page !== "people" || ctx.desktop || ctx.cloud) return;
     let alive = true;
-    void readSharedSessionState().then((state) => { if (alive) setAllowed(canPairDevices(state)); });
+    void readSharedSessionState().then(state => {
+      if (alive) setAllowed(canPairDevices(state));
+    }).catch(() => { if (alive) setAllowed(false); });
     return () => { alive = false; };
-  }, [page, ctx.desktop, ctx.cloud]);
-  const on = page === "people" && allowed && !ctx.desktop && !ctx.cloud;
-  const people = usePeople(on, ctx.team);
-  const host = usePageHost("people", on && people.loaded !== null && !people.portal, "start", "people");
-  return host && people.loaded ? createPortal(<Cards data={people.loaded} loading={people.loading} error={people.error} setError={people.setError} reload={people.load} />, host) : null;
+  }, []);
+  const people = usePeople(allowed === true);
+  if (allowed === false || people.portal || (!people.loaded && people.error)) return children;
+  if (!people.loaded) return <section data-g99-people="loading" role="status">Loading members…</section>;
+  return <Cards data={people.loaded} loading={people.loading} error={people.error} setError={people.setError} reload={people.load} />;
 }
 
 function Cards({ data, loading, error, setError, reload }: {
@@ -130,7 +131,7 @@ function Cards({ data, loading, error, setError, reload }: {
   const [copied, setCopied] = useState(false);
 
   const general = inviteLink(data.base, "@");
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!setHeaderAction) return;
     setHeaderAction(
       <button type="button" className="ui-button" data-g99-copy-invite="" onClick={() => {
@@ -227,7 +228,7 @@ function MemberRow({ person, you, yourName, busy, onRole, onRemove, onLink }: {
   onRemove(): void;
   onLink(): void;
 }) {
-  const shown = person.isDomain ? `Everyone at ${person.entry.slice(1)}` : maskedAddress(person.entry);
+  const shown = personLabel(person);
   const name = you && yourName ? yourName : shown;
   const spend = hasFiniteCost(person.costUsd) ? `${person.estimated ? "~" : ""}${formatUsd(person.costUsd)}` : "—";
   return (
