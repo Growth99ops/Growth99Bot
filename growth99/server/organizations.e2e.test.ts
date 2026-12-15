@@ -39,6 +39,8 @@ it("separates membership, bot reads and spend on the same provider across switch
       return result as T;
     };
     const path = "/api/growth99/organizations";
+    expect(await api(path + "?directory=1")).toMatchObject({ directory: [email] });
+    expect(await api(path + "?directory=1", undefined, true)).not.toHaveProperty("directory");
     const create = async (name: string) => (await api<{ bot: Bot }>("/api/bots", { name, visibility: "everyone" }, false, 201)).bot;
     const first = await create("Original");
     const departments = "/api/growth99/department-access";

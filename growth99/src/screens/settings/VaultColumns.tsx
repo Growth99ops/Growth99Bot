@@ -1,7 +1,8 @@
+import { usePublishVaultCount } from "./vault-count";
 // Growth99 customization: Settings → Vault as the design lays out each saved item: who may use it and when it was last
 // used in columns of their own, between the name and the actions. Upstream's rows, forms and actions stay as they are;
 // these columns are drawn into each row from the same list the page loads.
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { LoginBots, LoginSummary } from "../../../../shared/logins";
@@ -57,6 +58,9 @@ interface VaultProps {
 }
 
 export function VaultColumns({ logins, secrets, rows, query, onQuery, failed }: VaultProps) {
+  usePublishVaultCount(logins ? logins.length + secrets.length : null);
+  const bots = useBotsApartFromTurns();
+  const byId = useMemo(() => new Map(bots.map(bot => [bot.id, bot])), [bots]);
   const [elements, setElements] = useState<HTMLElement[]>([]);
   useLayoutEffect(() => {
     const root = document.querySelector<HTMLElement>('[data-look="settings"]');
@@ -67,7 +71,7 @@ export function VaultColumns({ logins, secrets, rows, query, onQuery, failed }: 
   return <>
     <VaultSearch value={query} onQuery={onQuery} />
     {logins && elements.length === rows.length && rows.map((item, i) =>
-      <Columns key={item.kind === "login" ? "login-" + item.login.id : "secret-" + item.secret.id} row={{ element: elements[i]!, item }} />)}
+      <Columns byId={byId} key={item.kind === "login" ? "login-" + item.login.id : "secret-" + item.secret.id} row={{ element: elements[i]!, item }} />)}
     {(!failed || logins) && <VaultStats logins={logins} secrets={secrets} />}
     {rows.length > 0 && <VaultTableHead />}
     {logins && <VaultFilterCounts logins={logins.length} secrets={secrets.length} />}
@@ -176,7 +180,9 @@ function english(): boolean {
   return activeLocale().toLowerCase().startsWith("en");
 }
 
-function Columns({ row }: { row: Row }) {
+type BotIndex = ReadonlyMap<string, ReturnType<typeof useBotsApartFromTurns>[number]>;
+
+function Columns({ row, byId }: { row: Row; byId: BotIndex }) {
   const [hosts, setHosts] = useState<{ cols: HTMLElement; line: HTMLElement } | null>(null);
   useLayoutEffect(() => {
     const text = row.element.firstElementChild?.querySelector<HTMLElement>(":scope > div.min-w-0");
@@ -199,7 +205,7 @@ function Columns({ row }: { row: Row }) {
     {createPortal(english() ? "Value hidden" : item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
     {createPortal(<>
       <span data-g99-vault-type="">{item.kind === "login" ? "Login" : "Key"}</span>
-      <Who bots={bots} />
+      <Who byId={byId} bots={bots} />
       <span data-g99-vault-used="">{at ? t("settings.logins.used", { when: relativeTime(at) }) : t("settings.logins.neverUsed")}</span>
     </>, hosts.cols)}
   </>;
@@ -225,10 +231,9 @@ function sourceKey(secret: VaultSecret | LinkedSecret) {
   return "settings.logins.source.1password";
 }
 
-function Who({ bots }: { bots: LoginBots }) {
-  const all = useBotsApartFromTurns();
+function Who({ bots, byId }: { bots: LoginBots; byId: BotIndex }) {
   if (bots === "all") return <span data-g99-vault-who="">Any bot</span>;
-  const chosen = bots.flatMap((id) => all.find((bot) => bot.id === id) ?? []);
+  const chosen = bots.flatMap((id) => byId.get(id) ?? []);
   const first = chosen[0];
   if (!first) return <span data-g99-vault-who="">{t("settings.logins.noBots")}</span>;
   return (

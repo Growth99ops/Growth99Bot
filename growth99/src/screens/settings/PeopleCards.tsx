@@ -3,7 +3,7 @@
 // upstream's People section does (the sign-in lists in the config, signed-in sessions, this month's spend per person),
 // with upstream's own helpers. Where upstream's section shows something else (people managed by a portal), upstream's
 // section stays and this one is not drawn.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowUp, Check, ChevronDown, Loader2, MoreHorizontal, RefreshCw, Upload } from "lucide-react";
 
@@ -58,34 +58,44 @@ function usePeople(enabled: boolean) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [portal, setPortal] = useState(false);
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      const [config, sessions, usage, domain, environment] = await Promise.all([
-        api("/api/config"),
+      const activity = Promise.all([
         api("/api/auth/sessions").catch(() => ({ sessions: [] })),
         api("/api/usage?groupBy=user").catch(() => ({ groups: [] })),
+      ]);
+      const [config, domain, environment] = await Promise.all([
+        api("/api/config"),
         api("/api/settings/custom-domain").catch(() => null),
         serverFetch("/.well-known/openmausbot/environment").then((res) => (res.ok ? res.json() : null)).catch(() => null),
       ]);
+      if (request !== latest.current) return;
       const lists: SignInLists = {
         admins: Array.isArray(config?.signIn?.admins) ? config.signIn.admins : [],
         members: Array.isArray(config?.signIn?.members) ? config.signIn.members : [],
       };
-      setPortal(readMembership(config).authority === "portal");
-      const signedIn = Array.isArray(sessions?.sessions) ? sessions.sessions : [];
-      const spent = Array.isArray(usage?.groups) ? usage.groups : [];
-      setLoaded({
+      const managed = readMembership(config).authority === "portal";
+      setPortal(managed);
+      if (managed) return;
+      const roster = {
         lists,
-        people: mergePeople(lists, signedIn, spent),
         base: typeof domain?.publicUrl === "string" && domain.publicUrl ? domain.publicUrl : window.location.origin,
         emailOffered: environment?.capabilities?.emailSignIn === true ? true : environment ? false : null,
-      });
+      };
+      setLoaded(previous => previous ?? { ...roster, people: mergePeople(lists, [], []) });
+      const [sessions, usage] = await activity;
+      if (request !== latest.current) return;
+      const signedIn = Array.isArray(sessions?.sessions) ? sessions.sessions : [];
+      const spent = Array.isArray(usage?.groups) ? usage.groups : [];
+      setLoaded({ ...roster, people: mergePeople(lists, signedIn, spent) });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, []);
   useEffect(() => { if (enabled) void load(); }, [enabled, load]);
@@ -158,6 +168,7 @@ function Cards({ data, loading, error, setError, reload }: {
   };
 
   const invite = async () => {
+    if (busy) return;
     const entry = normalizeAccessEntry(draft);
     if (!entry) { setError("Type an email address, or @company.com for everyone there."); return; }
     if (!(await save(withEntry(data.lists, entry, role)))) return;
@@ -208,7 +219,7 @@ function Cards({ data, loading, error, setError, reload }: {
             <span role="columnheader"><span className="sr-only">Actions</span></span>
           </div>
           {people.map((person) => (
-            <MemberRow key={person.entry} person={person} you={person.entry === me} yourName={profile?.name?.trim() ?? ""} busy={busy}
+            <MemberRow key={person.entry} person={person} you={person.entry === me} yourName={profile?.name?.trim() ?? ""} busy={busy} pending={loading}
               onRole={(next) => void save(withEntry(data.lists, person.entry, next))}
               onRemove={() => void save(withoutEntry(data.lists, person.entry))}
               onLink={() => setLink(inviteLink(data.base, person.entry))} />
@@ -219,11 +230,12 @@ function Cards({ data, loading, error, setError, reload }: {
   </>;
 }
 
-function MemberRow({ person, you, yourName, busy, onRole, onRemove, onLink }: {
+function MemberRow({ person, you, yourName, busy, pending, onRole, onRemove, onLink }: {
   person: Person;
   you: boolean;
   yourName: string;
   busy: boolean;
+  pending: boolean;
   onRole(role: Role): void;
   onRemove(): void;
   onLink(): void;
@@ -248,9 +260,9 @@ function MemberRow({ person, you, yourName, busy, onRole, onRemove, onLink }: {
             { label: "User", checked: person.role === "member", onSelect: () => { if (person.role !== "member") onRole("member"); } },
           ]} />
       </span>
-      <span role="cell" data-g99-quiet="">{person.isDomain ? "—" : devicesLabel(person.devices)}</span>
-      <span role="cell" data-g99-quiet="" data-g99-num="">{person.isDomain ? "—" : shortLastSeen(person.lastSeenAt)}</span>
-      <span role="cell" data-g99-spend="" data-g99-num="" title={`${person.turns} turns this month`}>{spend}</span>
+      <span role="cell" data-g99-quiet="">{pending || person.isDomain ? "—" : devicesLabel(person.devices)}</span>
+      <span role="cell" data-g99-quiet="" data-g99-num="">{pending || person.isDomain ? "—" : shortLastSeen(person.lastSeenAt)}</span>
+      <span role="cell" data-g99-spend="" data-g99-num="" title={`${person.turns} turns this month`}>{pending ? "-" : spend}</span>
       <span role="cell">
         <RowMenu label={`Actions for ${person.isDomain ? shown : person.entry}`} disabled={busy} className="settings-quiet"
           trigger={<MoreHorizontal size={19} aria-hidden="true" />}

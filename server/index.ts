@@ -1787,7 +1787,7 @@ function internalCapabilityIsActive(capability: InternalCapability): boolean {
   );
 }
 const MAX_COMMS_DEPTH = 1;
-const MAX_WORKSPACE_BOTS = 100;
+import { workspaceBotLimit } from "../growth99/server/workspace-limit.ts"; const MAX_WORKSPACE_BOTS = workspaceBotLimit(Boolean(CLOUD_HOME), process.env.G99_MAX_WORKSPACE_BOTS); // growth99: self-hosted workspace capacity
 const phoneProxyPath = SPAWNED_PROXIES.phone;
 
 const researchAvailability = createResearchAvailability({ credential: () => researchCredential(cfg.treg?.key) }); researchAvailability.available(); const localVmAvailability = createLocalVmAvailability(() => containerRuntimeStatus()); // at once, sharing Local VM recovery's read: a turn's tools never change once known

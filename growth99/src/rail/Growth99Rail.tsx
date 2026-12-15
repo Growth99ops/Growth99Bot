@@ -1,3 +1,6 @@
+import { PluginsPanel, SettingsModal } from "@/components/lazy-screens";
+import { loadAppCards } from "@/lib/app-catalog-cache";
+import { preloadConnectedApps } from "@/lib/connected-apps";
 // Growth99 customization: the design's workspace nav (Home, Bots, Inbox, Automations, Team; Apps, Usage, Connect,
 // Settings; the spend and AI limits cards; the account and theme) and, on desktop, the top bar over the main column.
 // Every item opens upstream's own page or panel, so nothing upstream does is lost. On desktop it folds to an icon
@@ -56,9 +59,19 @@ const NAV_ID = "g99-workspace-nav";
 
 type Place = "home" | "bots" | "inbox" | "automate" | "team" | "apps" | "usage" | "connect" | "settings";
 
-function NavItem({ label, icon, active, onClick, children }: { label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
+function prepareSettings() {
+  void SettingsModal.preload().catch(() => {});
+}
+
+function prepareConnect() {
+  void PluginsPanel.preload().catch(() => {});
+  void loadAppCards().catch(() => {});
+  void preloadConnectedApps(false, true).catch(() => {});
+}
+
+function NavItem({ label, icon, active, onClick, children, prepare }: { prepare?(): void; label: string; icon: string; active: boolean; onClick(): void; children?: ReactNode }) {
   return (
-    <button type="button" className="g99-rail-item" data-nav-tip={label} aria-current={active ? "page" : undefined} onClick={onClick}>
+    <button type="button" className="g99-rail-item" onPointerEnter={prepare} onFocus={prepare} data-nav-tip={label} aria-current={active ? "page" : undefined} onClick={onClick}>
       <Icon d={icon} />
       <span className="g99-rail-label">{label}</span>
       {children}
@@ -146,6 +159,7 @@ function Brand({ onClick, collapsed, onCollapse }: { onClick(): void; collapsed:
 export function Growth99Rail() {
   useNewBotKeys();
   const dispatch = useStoreDispatch();
+  const teamServer = useStoreSelector(state => Boolean(state.config?.team));
   const view = useStoreSelector((state) => state.activeView);
   useFullPageMark(view);
   const settingsOpen = useStoreSelector((state) => state.appSettingsOpen);
@@ -202,8 +216,8 @@ export function Growth99Rail() {
       <div role="separator" className="g99-nav-separator" />
       <NavItem label="Apps" icon={PATHS.apps} active={at === "apps"} onClick={() => go("apps")} />
       <NavItem label="Usage" icon={PATHS.usage} active={at === "usage"} onClick={() => go("usage")} />
-      <NavItem label="Connect" icon={PATHS.connect} active={at === "connect"} onClick={() => go("connect")} />
-      <NavItem label="Settings" icon={PATHS.settings} active={at === "settings"} onClick={() => go("settings")} />
+      <NavItem prepare={teamServer ? undefined : prepareConnect} label="Connect" icon={PATHS.connect} active={at === "connect"} onClick={() => go("connect")} />
+      <NavItem prepare={prepareSettings} label="Settings" icon={PATHS.settings} active={at === "settings"} onClick={() => go("settings")} />
       <div className="g99-rail-spacer" />
       {desktop && (reader === "admin" || reader === "department") && <NavSpendCard compact={collapsed} onOpen={() => go("usage")} />}
       {desktop && reader !== "unknown" && <NavLimits admin={reader === "admin"} onOpen={reader === "none" ? undefined : () => go("usage")} />}

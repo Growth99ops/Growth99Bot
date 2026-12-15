@@ -1,3 +1,4 @@
+import { useSettingsShell } from "@/components/settings/settings-shell";
 // Growth99 customization: Settings opens as a page beside the Growth99 workspace nav
 // (growth99/src/theme/screens/settings.css), so going to another place in the nav closes it, as leaving any page does.
 // It also mounts the parts the design adds to upstream's settings (the nav's counts, the header's "Settings › Page",
@@ -29,6 +30,7 @@ import { VaultMore, VaultNote } from "./VaultColumns";
 const RAIL_PLACES = "[data-growth99-rail] :is(.g99-rail-item, .g99-rail-logo)";
 
 export function SettingsBesideRail() {
+  const { page } = useSettingsShell();
   const dispatch = useStoreDispatch();
   useEffect(() => {
     const leave = (event: MouseEvent) => {
@@ -40,12 +42,9 @@ export function SettingsBesideRail() {
   return <>
     <SettingsChips />
     <SettingsWording />
-    <VaultMore />
-    <VaultNote />
+    {page === "vault" && <><VaultMore /><VaultNote /></>}
     <ThemeCards />
-    <AttachmentsBar />
-    <EventLogFields />
-    <ActivityFilters />
+    {page === "data" && <><AttachmentsBar /><EventLogFields /><ActivityFilters /></>}
     <RowStatus />
     <DevicesSeen />
     <LearnedAvatars />

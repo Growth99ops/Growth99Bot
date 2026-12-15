@@ -1575,3 +1575,9 @@
 .g99-org-people .g99-org-actions, .g99-org-people .g99-org-heading { flex-wrap: wrap; }
 .g99-org-people button { cursor: pointer; }
 .g99-org-people button:disabled { opacity: .6; }
+
+.g99-org-editor { max-height: 90dvh; overflow-y: auto; }
+.g99-member-picker [role=group] { max-height: 24dvh; overflow-y: auto; margin-block: 8px; }
+.g99-member-picker .g99-org-all { padding: 7px 0; cursor: pointer; overflow-wrap: anywhere; }
+.g99-member-picker .g99-org-all input { flex: none; }
+.g99-org-editor summary { cursor: pointer; font-size: 13px; }
