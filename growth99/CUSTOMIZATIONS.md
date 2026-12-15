@@ -6,6 +6,7 @@ merge conflicts, these are the only places to look. After the merge, check that 
 
 | File | Hook | Why |
 | --- | --- | --- |
+| `server/index.ts` (workspace size) | Resolve the self-hosted bot limit at startup. | Keep one ceiling across creation, imports and department operations. |
 | `server/index.ts` (organization departments) | Load ownership before the store starts and scope live department frames. | Keep saved bot departments and updates with their organization. |
 | `server/store.ts` (organization departments) | Register local departments and limit membership, rename and delete operations to the current organization. | Departments may share the same display name. |
 | `server/section-context.ts` | Select the department settings file for the active organization. | Keep names, people, instructions, colors and defaults separate. |

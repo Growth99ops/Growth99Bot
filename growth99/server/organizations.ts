@@ -56,10 +56,20 @@ export class Organizations {
       (email && o.members.some(rule => entryMatches(rule, email))));
   }
 
+  private selections = new WeakMap<RequestAuth, {
+    revision: number; admin: boolean; session: string | undefined; email: string | undefined; selected: string;
+  }>();
+
   selected(auth: RequestAuth) {
+    const session = auth.kind === "session" ? auth.session : undefined;
+    const prior = this.selections.get(auth);
+    if (prior && prior.revision === this.revision && prior.admin === admin(auth) &&
+      prior.session === session?.id && prior.email === session?.email) return prior.selected;
     const allowed = this.available(auth);
     const choice = this.data.choices[key(auth)];
-    return allowed.find(o => o.id === choice)?.id ?? allowed[0]?.id ?? "";
+    const selected = allowed.find(o => o.id === choice)?.id ?? allowed[0]?.id ?? "";
+    this.selections.set(auth, { revision: this.revision, admin: admin(auth), session: session?.id, email: session?.email, selected });
+    return selected;
   }
 
   private choose(auth: RequestAuth, id: string) {
@@ -85,6 +95,8 @@ export class Organizations {
       if (path !== "/api/growth99/organizations" && path !== "/api/growth99/organizations/select") return PASS;
       res.setHeader("cache-control", "no-store");
       const reply = () => json(res, 200, {
+        ...(method === "GET" && admin(auth) && new URL(req.url ?? "/", "http://localhost").searchParams.get("directory") === "1"
+          ? { directory: members() } : {}),
         selected: this.selected(auth), admin: admin(auth), enabled: this.enabled, manager: organizationManager(auth),
         organizations: this.available(auth).map(o => admin(auth) ? o : { id: o.id, name: o.name }),
       });

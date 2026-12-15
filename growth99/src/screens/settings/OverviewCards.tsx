@@ -1,3 +1,4 @@
+import { usePublishVaultCount } from "./vault-count";
 // Growth99 customization: Settings → Overview as Version 6 draws it: the server's hero (its address, Running, the version
 // and how long it has been up, Check for updates), four tiles (Devices, AI providers, People, Vault items), Health
 // (the bots' sandbox, automations, storage, backups) and Address and sign-in. Every number is one Settings already reads;
@@ -122,6 +123,7 @@ function Tiles({ go }: { go: (page: SettingsPageId, anchor?: string) => void }) 
   const people = new Set([...list(signIn?.admins), ...list(signIn?.members)]).size;
   const logins = Array.isArray(vault?.logins) ? vault.logins : [];
   const vaultCount = vault ? logins.length + (Array.isArray(vault.secrets) ? vault.secrets.length : 0) : null;
+  usePublishVaultCount(vaultCount);
   const twoStep = logins.filter((login) => login.hasTotp).length;
   return (
     <div data-g99-tiles="">

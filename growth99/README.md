@@ -1012,3 +1012,7 @@ checks what each one sees.
 ## Taking upstream changes
 
 See [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md).
+
+## Self-hosted workspace size
+
+Set `G99_MAX_WORKSPACE_BOTS` to an integer from 100 through 300 and restart the server to change the workspace limit. An unset or invalid value keeps the default of 100. Cloud homes always use 100. The limit includes archived bots and all organizations. Lowering the limit preserves existing bots and blocks new ones until the count falls below the limit. This setting controls inventory size only. Validate CPU, memory, worker concurrency, storage and provider quotas separately before scheduling sustained workloads.

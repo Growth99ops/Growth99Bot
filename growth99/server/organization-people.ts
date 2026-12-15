@@ -33,7 +33,9 @@ export function organizationPeopleRoutes(deps: {
     const access = deps.access();
     if (access.broken) return json(res, 503, { error: "Department access settings are unavailable." });
     const signIn = deps.people();
-    const enrolled = (email: string) => [...signIn.members, ...signIn.admins].some(rule => entryMatches(rule, email));
+    const invitations = new Set([...signIn.members, ...signIn.admins]);
+    const domains = [...invitations].filter(rule => rule.startsWith("@"));
+    const enrolled = (email: string) => invitations.has(email) || domains.some(rule => entryMatches(rule, email));
     const reply = () => {
       const active = activeOrganization()!;
       const state = access.state();

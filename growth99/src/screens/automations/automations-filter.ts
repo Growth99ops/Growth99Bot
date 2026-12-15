@@ -45,5 +45,7 @@ export function botPasses(bot: Pick<Bot, "id" | "section"> | undefined, { depart
 }
 
 export function filterAutomations<T extends Pick<Automation, "botId">>(automations: readonly T[], bots: readonly Pick<Bot, "id" | "section">[], current: Pick<AutomationsFilter, "department" | "botId">): T[] {
-  return automations.filter((automation) => botPasses(bots.find((bot) => bot.id === automation.botId), current));
+  if (current.department === ALL && current.botId === ALL) return [...automations];
+  const byId = new Map(bots.map(bot => [bot.id, bot]));
+  return automations.filter(automation => botPasses(byId.get(automation.botId), current));
 }

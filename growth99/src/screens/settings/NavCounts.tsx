@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useSettingsShell } from "@/components/settings/settings-shell";
 import { useDevices } from "@/lib/use-devices";
-import { listVault } from "@/lib/vault";
+import { useVaultCount } from "./vault-count";
 import { countDevices, setDevicesSeen, useDevicesSeen } from "./devices-seen";
 import { useStoreSelector } from "@/state/store-select";
 
@@ -20,16 +20,6 @@ export function navCounts(input: { devices: number | null; people: number | null
   return counts;
 }
 
-function useVaultCount(): number | null {
-  const [count, setCount] = useState<number | null>(null);
-  const { page } = useSettingsShell();
-  useEffect(() => {
-    let alive = true;
-    void listVault().then((list) => { if (alive) setCount((list.logins?.length ?? 0) + (list.secrets?.length ?? 0)); }).catch(() => {});
-    return () => { alive = false; };
-  }, [page]);
-  return count;
-}
 
 /** Reads the device list once Settings has been open a moment, unless the Devices page (which reads it) is open. */
 function DevicesReader() {

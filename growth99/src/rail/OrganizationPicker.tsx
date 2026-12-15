@@ -1,3 +1,4 @@
+import { MemberPicker } from "./MemberPicker";
 import { OrganizationPeople } from "../OrganizationPeople";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,6 +17,7 @@ function Editor({ initial, busy, error, close, save }: {
 }) {
   const [name, setName] = useState(initial.name);
   const [emails, setEmails] = useState(initial.members?.join("\n") ?? "");
+  const entries = [...new Set(emails.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
   const [everyone, setEveryone] = useState(initial.members === null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -28,7 +30,7 @@ function Editor({ initial, busy, error, close, save }: {
       onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
       <form onSubmit={event => {
         event.preventDefault();
-        if (!busy && name.trim()) save({ id: initial.id, name: name.trim(), members: everyone ? null : emails.split(/[\s,;]+/).filter(Boolean) });
+        if (!busy && name.trim()) save({ id: initial.id, name: name.trim(), members: everyone ? null : entries });
       }}>
         <div className="g99-org-heading">
           <h2 id="g99-org-heading">{initial.id ? "Manage organization" : "New organization"}</h2>
@@ -37,8 +39,11 @@ function Editor({ initial, busy, error, close, save }: {
         <label>Organization name<input required autoFocus maxLength={60} value={name} onChange={event => setName(event.target.value)} /></label>
         {initial.id === "growth99" && <label className="g99-org-all"><input type="checkbox" checked={everyone}
           onChange={event => setEveryone(event.target.checked)} /> All signed-in members</label>}
-        {!everyone && <label>Member emails or @domains<textarea rows={4} placeholder="One entry per line" value={emails}
-          onChange={event => setEmails(event.target.value)} aria-describedby="g99-org-access" /></label>}
+        {!everyone && <>
+          <MemberPicker selected={entries} change={next => setEmails(next.join("\n"))} />
+          <details><summary>Edit emails or domain rules manually</summary><label>Member emails or @domains<textarea rows={4} placeholder="One entry per line" value={emails}
+          onChange={event => setEmails(event.target.value)} aria-describedby="g99-org-access" /></label></details>
+        </>}
         <p id="g99-org-access">Server admins have access to every organization. Members must already have sign-in access. Department permissions still apply.</p>
         {!initial.id && <p>When you create the first additional organization, Growth99 keeps its current sign-in list, including any domain rules.</p>}
         <p>Bot lists and usage are separate. AI accounts and provider limits are shared.</p>
