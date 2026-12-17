@@ -7,6 +7,7 @@
 import { getDomain } from "tldts";
 import { browserMatesOf } from "./browser-mates.ts";
 
+import { withSpokenName } from "../growth99/shared/login-names.ts"; // growth99: a login's own name
 export { browserMatesOf };
 
 /** Where a login came from: the sign-in card's Save, Settings, or the person's
@@ -27,6 +28,8 @@ export interface LoginPlace {
   hosts: string[];
   /** Filled only on `hosts`, never elsewhere on its site. */
   exactHost: boolean;
+  /** growth99: the item's name in the password manager it comes from. */
+  name?: string;
 }
 
 /** One saved login as Settings shows it. There is no password field, and no
@@ -214,10 +217,11 @@ export function loginUsableBy(login: { bots: LoginBots }, botIds: string | reado
  * them, and the username. */
 export function loginLabel(login: LoginPlace & { username: string }): string {
   const where = login.exactHost ? login.hosts.join(" or ") : login.site;
-  return login.username ? `${where} (${login.username})` : where;
+  return withSpokenName(login.username ? `${where} (${login.username})` : where, login); // growth99: with its own name
 }
 
 /** The resume line after the person saved a login from a sign-in card. */
-export function savedLoginResumePrompt(site: string): string {
-  return `OpenMausBot sign-in update: the person saved a login for ${site}. Open its login page in your browser and call fill_login there: it fills the form and submits it. Then check you are signed in. You never see the password. Never ask for a password or a one-time code in chat.`;
+export function savedLoginResumePrompt(site: string, note?: string): string {
+  const added = note ? ` They added: ${JSON.stringify(note)}.` : "";
+  return `OpenMausBot sign-in update: the person saved a login for ${site}.${added} Open its login page in your browser and call fill_login there: it fills the form and submits it. Then check you are signed in. You never see the password. Never ask for a password or a one-time code in chat.`;
 }

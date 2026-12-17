@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { fetchMemoryDoc, MEMORY_INDEX } from "@/lib/memory";
 import { api } from "@/state/api";
 import type { Bot } from "@/state/store";
-import { archivableChief } from "@/components/bot-archive";
 
 export interface BotFootprint {
   notes: number | null;
@@ -38,15 +37,6 @@ export function memoryLine({ notes, skills }: BotFootprint): string {
   if (notes === null && skills === null) return "…";
   const parts = [notes !== null ? plural(notes, "note", "notes") : null, skills !== null ? plural(skills, "skill", "skills") : null];
   return parts.filter(Boolean).join(", ");
-}
-
-/** The bot can be archived instead: upstream's rules (never the last active bot, never the place's own bot). */
-export function archivableBot(bots: readonly Bot[], id: string): Bot | undefined {
-  const chief = archivableChief(bots, id);
-  if (chief) return chief;
-  const active = bots.filter((candidate) => !candidate.hidden);
-  if (active.length <= 1) return undefined;
-  return active.find((candidate) => candidate.id === id && !candidate.chiefOfStaff && !candidate.defaultBot);
 }
 
 export function useBotFootprint(bot: Pick<Bot, "id" | "memoryEnabled">): BotFootprint {

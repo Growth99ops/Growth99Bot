@@ -591,6 +591,32 @@ Admins upload the browser tab's icon in **Settings → Appearance → Look → T
 - The installed web app's icon comes from the fixed `manifest.webmanifest` and does not change.
 - Code: `growth99/server/branding/branding.ts`, `growth99/src/custom-title.ts`, `growth99/src/FaviconSettingRow.tsx`.
 
+### Bitwarden: item names and which bots may use each
+
+Settings → Vault shows each Bitwarden item by **its name in Bitwarden**, with the username and site under it, so ten
+logins of google.com can be told apart. Search finds names too.
+
+- **Which bots.** **Change** on a Bitwarden login or secret opens **Who can use it**: all bots, or only the ones picked.
+  A bot left out cannot fill the login, does not see it in its prompt, and cannot read it by name, by a `bw://` reference
+  or through an MCP server whose key it is. A bot that shares a browser profile with a bot left out cannot use the login
+  either (upstream's rule: both would be signed in). Items stay read-only here; Bitwarden itself is never changed.
+- **Items nobody chose bots for** are open to every bot, as upstream has it, so nothing stops working when this arrives.
+  **More: password managers and keys → Bitwarden → Items you have not chosen bots for** closes them all instead: then a
+  new item is used by no bot until an admin picks one.
+- **Picking the right login.** A bot's prompt lists each login with its name when the name adds something (a name that is
+  only the username or the site is left out). A person can name a login by username, by its Bitwarden name, or by the part
+  of an email before the @; only whole matches count, and when more than one fits, the bot is told which and asks.
+- **Just added in Bitwarden?** The list is read again every 10 minutes, and now also at once (at most once a minute) when
+  a bot asks for a login that is not in it. The bot is told to try `fill_login` even when the login is not in its list.
+- It is off on a Team Cloud, where Bitwarden items stay as upstream has them.
+- Bitwarden Secrets Manager and 1Password are unchanged (1Password has its own choice per vault and item).
+- Saved in `<data dir>/growth99/bitwarden-access.json` (mode 600): item ids and bot ids only. It fails closed: while the
+  file is damaged no bot can use a Bitwarden item, and changes are refused until it is fixed. Each change is a
+  `bitwarden-access.*` row in Settings → Activity.
+- `GET /api/growth99/bitwarden/access` → `{ unset: "all" | "none", error }`; `PUT` with `{ "id": "<Vault row id>", "bots":
+  "all" | [ids] }` or `{ "unset": "all" | "none" }` (admins).
+- Code: `growth99/server/bitwarden/access.ts`, `growth99/shared/login-names.ts`, `growth99/src/BitwardenAccess.tsx`.
+
 ### Bitwarden: why it shows fewer logins
 
 Upstream lists every item `bw list items` returns, personal and shared, with no folder or collection filter. A login
@@ -1015,4 +1041,4 @@ See [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md).
 
 ## Self-hosted workspace size
 
-Set `G99_MAX_WORKSPACE_BOTS` to an integer from 100 through 300 and restart the server to change the workspace limit. An unset or invalid value keeps the default of 100. Cloud homes always use 100. The limit includes archived bots and all organizations. Lowering the limit preserves existing bots and blocks new ones until the count falls below the limit. This setting controls inventory size only. Validate CPU, memory, worker concurrency, storage and provider quotas separately before scheduling sustained workloads.
+Set `G99_MAX_WORKSPACE_BOTS` to an integer from 100 through 300 and restart the server to change the workspace limit. Upstream's own `OMB_MAX_WORKSPACE_BOTS` does the same and wins when both are set. An unset or invalid value keeps the default of 100. Cloud homes always use 100. The limit includes archived bots and all organizations. Lowering the limit preserves existing bots and blocks new ones until the count falls below the limit. This setting controls inventory size only. Validate CPU, memory, worker concurrency, storage and provider quotas separately before scheduling sustained workloads.

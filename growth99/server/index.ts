@@ -14,6 +14,7 @@ import { isSuperAdmin } from "./people/super-admin.ts";
 import type { RouteContext, RouteHandler } from "../../server/routes/pass.ts";
 import type { SessionRecord } from "../../server/sessions.ts";
 import { createAccountPoolRoutes, currentPool, startAccountPool } from "./account-pool/pool.ts";
+import { createBitwardenAccessRoutes } from "./bitwarden/access.ts";
 import { createBitwardenDiagnosisRoutes } from "./bitwarden/diagnosis.ts";
 import { createBrandingRoutes } from "./branding/branding.ts";
 import { createDepartmentAccessRoutes } from "./department-access/routes.ts";
@@ -134,6 +135,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   }));
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
+  deps.routes.push(createBitwardenAccessRoutes({ botExists: (id) => deps.store.bots.some((bot) => bot.id === id), record: deps.record }));
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createAccountsUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));

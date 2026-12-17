@@ -10,7 +10,7 @@ import type { LoginRouteDeps } from "./routes/logins.ts";
 import { savedSecretsPrompt } from "./system-prompt.ts";
 import { findLinkedSecret, linkedCandidates, linkedSecretNames, linkedSecrets, linkedSites, readLinkedSecret, type LinkedSecretUse, type VaultProvider } from "./vault/providers.ts";
 import type { BitwardenLogins } from "./host/bitwarden-vault.ts";
-import type { BitwardenSecrets } from "./host/bitwarden-secrets.ts";
+import type { BitwardenSecrets } from "./host/bitwarden-secrets.ts"; import { loginsNamed } from "../growth99/shared/login-names.ts"; import { withBotsNow } from "../growth99/server/bitwarden/access.ts"; // growth99: a login asked for by name, the bots of a Bitwarden item
 
 const linkedItemId = (secretId: string, field: string | undefined) => `linked-${createHash("sha256").update(`${secretId}\0${field ?? ""}`).digest("hex").slice(0, 32)}`;
 
@@ -109,10 +109,10 @@ export class BotLogins {
   }
 
   /** Secrets are read only when one is filled. */
-  async candidates(botId: string, pageHost: string, pageUrl?: string): Promise<FillCandidate[]> {
+  async candidates(botId: string, pageHost: string, pageUrl?: string, wanted?: string /* growth99 */): Promise<FillCandidate[]> {
     await this.fresh();
     const bots = this.cardBots(botId);
-    return [
+    const collect = () => [
       ...this.store.usableFor(pageHost, bots).map((login): FillCandidate => ({
         id: login.id, site: login.site, hosts: login.hosts, exactHost: login.exactHost, username: login.username, source: login.source,
         bots: login.bots, botId,
@@ -120,6 +120,11 @@ export class BotLogins {
       })),
       ...this.providers.flatMap((provider) => linkedCandidates(provider, pageHost, bots, pageUrl).map((candidate) => ({ ...candidate, botId }))),
     ];
+    const found = collect();
+    if (wanted?.trim() ? loginsNamed(found, wanted).length : found.length) return found; // growth99: the login asked for may be new
+    // A login added to a manager since its last read is missing from the lists just walked: ask each for one more.
+    for (const provider of this.providers) await provider.refreshOnMiss?.();
+    return collect();
   }
 
   markUsed(id: string): void {
@@ -157,7 +162,7 @@ export class BotLogins {
 
   /** The linked secret `linkedSecret` gave this id: who may use it, and its value read from the manager when asked. */
   linkedById(id: string): { bots: LoginBots; read(): Promise<string> } | null {
-    const referenced = this.referenced.get(id);
+    const referenced = withBotsNow(this.referenced.get(id)); // growth99: the bots chosen since it was read
     if (referenced) return { bots: referenced.secret.bots, read: async () => { const value = await readLinkedSecret(referenced); this.hold(value, referenced.secret.bots); return value; } };
     for (const provider of this.providers) {
       for (const secret of linkedSecrets(provider)) {
@@ -215,7 +220,11 @@ export class BotLogins {
           return true;
         },
         // Kept whole, even for an item not loaded here yet: it then opens no wider than the computer that chose it.
-        setItemGrants: (grants, keep) => this.store.setOnePasswordItemGrants(keep ? { ...this.store.onePasswordItemGrants(), ...grants } : grants),
+        setItemGrants: (grants, keep) => {
+          const had = Object.keys(this.store.onePasswordItemGrants()).length + Object.keys(this.store.onePasswordGrants()).length;
+          this.store.setOnePasswordItemGrants(keep ? { ...this.store.onePasswordItemGrants(), ...grants } : grants);
+          return had;
+        },
       },
       bitwarden: this.bitwarden ? bitwardenRoutes(this.store, this.bitwarden) : undefined,
       bitwardenSecrets: this.bitwardenSecrets ? bitwardenSecretsRoutes(this.store, this.bitwardenSecrets) : undefined,

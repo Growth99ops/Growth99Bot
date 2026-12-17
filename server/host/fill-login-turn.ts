@@ -95,7 +95,7 @@ export function createFillLoginTurn(deps: FillLoginTurnDeps) {
         ...(email ? { email } : {}),
         submit: rawSubmit !== false,
         botId: bot.id,
-        candidates: (host, pageUrl) => deps.logins.candidates(bot.id, host, pageUrl),
+        candidates: (host, pageUrl) => deps.logins.candidates(bot.id, host, pageUrl, username /* growth99: reads the list again for a login it does not have yet */),
         available: async () => deps.logins.sitesFor(bot.id),
         trouble: deps.onePasswordTrouble,
       }, {

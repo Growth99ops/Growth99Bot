@@ -5,7 +5,7 @@ import { loginLabel, loginOriginCheck, loginPageCheck, loginPlace, loginSite, ty
 import { scrubHeldSecrets } from "../shared/redact.ts";
 import type { SecretHold } from "./browser-secret-hold.ts";
 import type { CodeMiss } from "./email-code.ts";
-import { totpCode, type TotpKey } from "./totp.ts";
+import { totpCode, type TotpKey } from "./totp.ts"; import { askFor, loginsNamed, spokenName } from "../growth99/shared/login-names.ts"; // growth99: a login asked for by name
 
 /** Its secrets are read only when it is about to be filled. */
 export interface FillCandidate extends LoginPlace {
@@ -376,11 +376,11 @@ function listed(logins: Array<LoginPlace & { username: string }>): string {
 }
 
 function hasUsername(login: FillCandidate): boolean {
-  return login.username.trim() !== "";
+  return askFor(login) !== ""; // growth99: a username or a name
 }
 
 function usernames(logins: FillCandidate[]): string {
-  const named = logins.filter(hasUsername).map((login) => login.username);
+  const named = logins.filter(hasUsername).map(askFor); // growth99: with its own name
   const blank = logins.length - named.length;
   if (!blank) return `${named.join(", ")}.`;
   return `${[...named, `${blank} with no username saved`].join(", ")}. A login with no username can't be chosen by name: ask the person to add its username where it is saved (Settings → Vault, or the password manager it comes from), or call request_sign_in so the person signs in.`;
@@ -465,14 +465,14 @@ export async function fillLogin(input: FillLoginInput, deps: FillLoginDeps): Pro
   let chosen = all;
   const wanted = input.username?.trim();
   if (wanted) {
-    chosen = all.filter((login) => login.username.toLowerCase() === wanted.toLowerCase());
+    chosen = loginsNamed(all, wanted); // growth99: by username or name
     if (!chosen.length) {
       const onlyBlank = all.length === 1 && !hasUsername(all[0]!) ? " Or call fill_login again without a username to use that one login." : "";
       return { ok: false, host: pageHost, text: `No saved login for ${pageHost} has the username ${JSON.stringify(wanted)}. The usernames saved there: ${usernames(all)}${onlyBlank}` };
     }
   }
   if (chosen.length > 1) {
-    const byName = chosen.some(hasUsername) ? " Call fill_login again with the username to use." : "";
+    const byName = chosen.some(hasUsername) ? ` Call fill_login again with the username${chosen.some(spokenName) ? " or the name" : ""} to use.` : ""; // growth99: or its name
     return { ok: false, host: pageHost, text: `There are ${chosen.length} saved logins for ${pageHost}: ${usernames(chosen)}${byName}` };
   }
   const login = chosen[0]!;

@@ -1,12 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { Bot } from "@/state/store";
-import { archivableBot, memoryLine, memoryNoteCount, namesMatch, routinesLine, threadsLine } from "./bot-footprint";
+import { memoryLine, memoryNoteCount, namesMatch, routinesLine, threadsLine } from "./bot-footprint";
 import { modelNote } from "./model-catalog";
 import { botPurpose, withMention } from "./new-chat";
 import { v6PanelTabs } from "./panel-tabs";
-
-const bot = (id: string, patch: Partial<Bot> = {}) => ({ id, name: id, hidden: false, ...patch }) as Bot;
 
 describe("deleting a bot", () => {
   it("counts a memory note per bullet of MEMORY.md", () => {
@@ -28,14 +25,6 @@ describe("deleting a bot", () => {
     expect(namesMatch(" ted bot 2 ", "Ted Bot 2")).toBe(true);
     expect(namesMatch("Ted Bot", "Ted Bot 2")).toBe(false);
     expect(namesMatch("", " ")).toBe(false);
-  });
-
-  it("offers archiving only where upstream allows it", () => {
-    const bots = [bot("a"), bot("b"), bot("place", { defaultBot: {} as NonNullable<Bot["defaultBot"]> }), bot("chief", { chiefOfStaff: true })];
-    expect(archivableBot(bots, "a")?.id).toBe("a");
-    expect(archivableBot(bots, "place")).toBeUndefined();
-    expect(archivableBot(bots, "chief")?.id).toBe("chief");
-    expect(archivableBot([bot("a"), bot("b", { hidden: true })], "a")).toBeUndefined();
   });
 });
 

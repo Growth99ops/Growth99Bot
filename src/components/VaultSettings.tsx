@@ -1,4 +1,4 @@
-import { VaultColumns } from "../../growth99/src/screens/settings/VaultColumns"; // growth99: saved item metadata
+import { VaultColumns } from "../../growth99/src/screens/settings/VaultColumns"; import { BitwardenItemBots } from "../../growth99/src/BitwardenAccess"; import { loginSubtitle, loginTitle } from "../../growth99/shared/login-names"; // growth99: saved item metadata, Bitwarden item names and bots
 import { useEffect, useState } from "react";
 import { ChevronDown, KeyRound, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -47,7 +47,7 @@ function rowsOf(logins: LoginSummary[], secrets: Array<VaultSecret | LinkedSecre
   const q = query.trim().toLowerCase();
   const usable = (item: { bots: LoginBots }) => botId === undefined || loginUsableBy(item, botId);
   const rows: Row[] = [
-    ...(filter === "secrets" ? [] : logins.filter(usable).map((login): Row => ({ kind: "login", key: [login.site, login.username, ...login.hosts].join(" "), login }))),
+    ...(filter === "secrets" ? [] : logins.filter(usable).map((login): Row => ({ kind: "login", key: [...(login.name ? [login.name] : []) /* growth99 */, login.site, login.username, ...login.hosts].join(" "), login }))),
     ...(filter === "logins" ? [] : secrets.filter(usable).map((secret): Row => ({ kind: "secret", key: secret.name, secret }))),
   ];
   return rows.filter((row) => !q || row.key.toLowerCase().includes(q)).sort((a, b) => a.key.localeCompare(b.key));
@@ -161,6 +161,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
     <OnePasswordItemAccess item={item} value={value} bots={bots} onCancel={() => setEditing(null)}
       onSaved={async () => { setEditing(null); await load(); }} />
   );
+  const bitwardenEditor = (id: string, name: string, value: LoginBots) => <BitwardenItemBots id={id} name={name} value={value} bots={bots} onCancel={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />; // growth99: which bots may use a Bitwarden item
   const rows = rowsOf(logins ?? [], secrets, filter, query, botId);
   const empty = logins !== null && rowsOf(logins, secrets, "all", "", botId).length === 0;
 
@@ -170,14 +171,14 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
         <LockKeyhole size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-ink-tertiary" />
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span dir="ltr" className="truncate text-[13px] font-medium text-ink" title={login.site}>{login.site}</span>
+            <span dir="ltr" className="truncate text-[13px] font-medium text-ink" title={loginTitle(login)}>{loginTitle(login) /* growth99: its own name, else its site */}</span>
             {login.hasTotp && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.07] px-1.5 text-[11px] text-ink-secondary">
                 <ShieldCheck size={11} aria-hidden="true" />{t("settings.logins.twoFactor")}
               </span>
             )}
           </div>
-          <div dir="auto" className="truncate text-[12px] text-ink-secondary">{login.username || t("settings.logins.noUsername")}</div>
+          <div dir="auto" className="truncate text-[12px] text-ink-secondary">{(login.name ? loginSubtitle(login) : login.username) /* growth99 */ || t("settings.logins.noUsername")}</div>
           {signInHostsLine(login) && <div dir="ltr" className="truncate text-[12px] text-ink-tertiary" data-login-hosts>{signInHostsLine(login)}</div>}
           <div className="mt-0.5 text-[12px] leading-snug text-ink-tertiary">
             {[t(SOURCE_KEYS[login.source]), whoLine(login.bots, login.onePassword), used(login.lastUsedAt)].join(" · ")}
@@ -189,10 +190,11 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
           )}
         </div>
         {login.source !== "1password" && login.source !== "bitwarden" && login.source !== "bitwarden-secrets" && rowButtons(login.id, "login", login.site, () => startEdit(login.id, login))}
-        {login.onePassword && itemButton(login.id, login.site)}
+        {login.onePassword && itemButton(login.id, login.site)}{/* growth99: bots of a Bitwarden item */}{login.source === "bitwarden" && !state.config?.team && <div className="flex shrink-0 gap-1">{itemButton(login.id, loginTitle(login))}</div>}
       </div>
       {editing === login.id && login.onePassword && itemEditor(login.onePassword, login.bots)}
-      {editing === login.id && !login.onePassword && (
+      {editing === login.id && login.source === "bitwarden" && bitwardenEditor(login.id, loginTitle(login), login.bots) /* growth99 */}
+      {editing === login.id && !login.onePassword && login.source !== "bitwarden" /* growth99 */ && (
         <div className="ms-6 rounded-lg bg-inset/60 p-3">
           <LoginForm site={{ value: editSite, onChange: setEditSite }} username={false} replacing submitLabel={t("settings.logins.saveChange")} autoFocus
             onCancel={() => setEditing(null)}
@@ -228,9 +230,10 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
           </div>
         </div>
         {secret.source !== "linked" && rowButtons(secret.id, "secret", secret.name, () => startEdit(secret.id))}
-        {secret.source === "linked" && secret.onePassword && itemButton(secret.id, secret.name)}
+        {secret.source === "linked" && secret.onePassword && itemButton(secret.id, secret.name)}{/* growth99: bots of a Bitwarden item */}{secret.source === "linked" && secret.provider === "bitwarden" && !state.config?.team && <div className="flex shrink-0 gap-1">{itemButton(secret.id, secret.name)}</div>}
       </div>
       {editing === secret.id && secret.source === "linked" && secret.onePassword && itemEditor(secret.onePassword, secret.bots)}
+      {editing === secret.id && secret.source === "linked" && secret.provider === "bitwarden" && bitwardenEditor(secret.id, secret.name, secret.bots) /* growth99 */}
       {editing === secret.id && secret.source !== "linked" && (
         <div className="ms-6 rounded-lg bg-inset/60 p-3">
           <SecretForm secret={secret} bots={bots} onCancel={() => setEditing(null)} onSaved={async () => { setEditing(null); await load(); }} />

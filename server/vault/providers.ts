@@ -31,6 +31,9 @@ export interface VaultProvider {
   candidatesForPage?(pageUrl: string, bots: string | readonly string[]): FillCandidate[];
   /** True when a login can be filled on some page, including a regex-only login with no Settings site row. */
   hasAutofillLogins?(): boolean;
+  /** One more read when a fill found no candidate on the page, so a login added to the manager since its last load is
+   * found on the next fill; each provider bounds how often this may read again. */
+  refreshOnMiss?(): Promise<void>;
 }
 
 function logins(provider: VaultProvider, bots: string | readonly string[]): LoginSummary[] {
@@ -38,7 +41,7 @@ function logins(provider: VaultProvider, bots: string | readonly string[]): Logi
 }
 
 export function linkedSites(provider: VaultProvider, bots: string | readonly string[]): Array<LoginPlace & { username: string }> {
-  return logins(provider, bots).map((login) => ({ site: login.site, hosts: [...login.hosts], exactHost: login.exactHost, username: login.username }));
+  return logins(provider, bots).map((login) => ({ site: login.site, hosts: [...login.hosts], exactHost: login.exactHost, username: login.username, ...(login.name ? { name: login.name } : {}) /* growth99: a login's own name */ }));
 }
 
 export function linkedCandidates(provider: VaultProvider, pageHost: string, bots: string | readonly string[], pageUrl?: string): FillCandidate[] {
