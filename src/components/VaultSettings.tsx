@@ -190,7 +190,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
           )}
         </div>
         {login.source !== "1password" && login.source !== "bitwarden" && login.source !== "bitwarden-secrets" && rowButtons(login.id, "login", login.site, () => startEdit(login.id, login))}
-        {login.onePassword && itemButton(login.id, login.site)}{/* growth99: bots of a Bitwarden item */}{login.source === "bitwarden" && <div className="flex shrink-0 gap-1">{itemButton(login.id, loginTitle(login))}</div>}
+        {login.onePassword && itemButton(login.id, login.site)}{/* growth99: bots of a Bitwarden item */}{login.source === "bitwarden" && !state.config?.team && <div className="flex shrink-0 gap-1">{itemButton(login.id, loginTitle(login))}</div>}
       </div>
       {editing === login.id && login.onePassword && itemEditor(login.onePassword, login.bots)}
       {editing === login.id && login.source === "bitwarden" && bitwardenEditor(login.id, loginTitle(login), login.bots) /* growth99 */}
@@ -230,7 +230,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
           </div>
         </div>
         {secret.source !== "linked" && rowButtons(secret.id, "secret", secret.name, () => startEdit(secret.id))}
-        {secret.source === "linked" && secret.onePassword && itemButton(secret.id, secret.name)}{/* growth99: bots of a Bitwarden item */}{secret.source === "linked" && secret.provider === "bitwarden" && <div className="flex shrink-0 gap-1">{itemButton(secret.id, secret.name)}</div>}
+        {secret.source === "linked" && secret.onePassword && itemButton(secret.id, secret.name)}{/* growth99: bots of a Bitwarden item */}{secret.source === "linked" && secret.provider === "bitwarden" && !state.config?.team && <div className="flex shrink-0 gap-1">{itemButton(secret.id, secret.name)}</div>}
       </div>
       {editing === secret.id && secret.source === "linked" && secret.onePassword && itemEditor(secret.onePassword, secret.bots)}
       {editing === secret.id && secret.source === "linked" && secret.provider === "bitwarden" && bitwardenEditor(secret.id, secret.name, secret.bots) /* growth99 */}

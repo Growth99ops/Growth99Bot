@@ -608,6 +608,7 @@ logins of google.com can be told apart. Search finds names too.
   of an email before the @; only whole matches count, and when more than one fits, the bot is told which and asks.
 - **Just added in Bitwarden?** The list is read again every 10 minutes, and now also at once (at most once a minute) when
   a bot asks for a login that is not in it. The bot is told to try `fill_login` even when the login is not in its list.
+- It is off on a Team Cloud, where Bitwarden items stay as upstream has them.
 - Bitwarden Secrets Manager and 1Password are unchanged (1Password has its own choice per vault and item).
 - Saved in `<data dir>/growth99/bitwarden-access.json` (mode 600): item ids and bot ids only. It fails closed: while the
   file is damaged no bot can use a Bitwarden item, and changes are refused until it is fixed. Each change is a
