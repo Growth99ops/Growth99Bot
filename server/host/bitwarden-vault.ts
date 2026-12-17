@@ -12,7 +12,7 @@ import { parseTotpKey, totpCode } from "../totp.ts";
 import type { LinkedItem, LinkedValue, VaultProvider } from "../vault/providers.ts";
 import { bitwardenRunner, forgetBitwardenAppData, installBitwardenCli, type BwResult, type BwRun } from "./bitwarden-cli.ts";
 import { bitwardenItemMatches, bitwardenLoginDisposition, bitwardenLoginPlaces, bitwardenPlaceForPage, bitwardenUriRules, type BitwardenUriRule } from "./bitwarden-uri-match.ts";
-import { noteBitwardenListing } from "../../growth99/server/bitwarden/diagnosis.ts"; // growth99: Bitwarden diagnosis
+import { noteBitwardenListing } from "../../growth99/server/bitwarden/diagnosis.ts"; import { bitwardenBots, startBitwardenAccess } from "../../growth99/server/bitwarden/access.ts"; // growth99: Bitwarden diagnosis, which bots may use each item
 
 const ID_PREFIX = "bitwarden:";
 const STALE_MS = 10 * 60_000;
@@ -168,7 +168,7 @@ export class BitwardenLogins implements VaultProvider {
   private entries = new Map<string, ItemEntry>();
   /** Logins that filled no site — an empty or non-http(s) URI list — so they list as secrets, not nowhere. */
   private unplaced = new Set<string>();
-  private refreshedAt: number | null = null;
+  private refreshedAt: number | null = null; private missRefreshedAt: number | null = null; // growth99: refreshOnMiss
   private syncedAt: number | null = null;
   private error: BitwardenProblem | undefined;
   private refreshing: Promise<BitwardenStatus> | null = null;
@@ -205,6 +205,13 @@ export class BitwardenLogins implements VaultProvider {
   async fresh(): Promise<void> {
     if (!this.credentials()) return;
     if (this.refreshedAt === null || this.now() - this.refreshedAt > STALE_MS) await this.refresh();
+  }
+
+  /** growth99: one more read when a fill did not find the login asked for, so one added in Bitwarden since is found. */
+  async refreshOnMiss(): Promise<void> {
+    if (!this.credentials() || (this.missRefreshedAt !== null && this.now() - this.missRefreshedAt < SYNC_EVERY_MS)) return;
+    this.missRefreshedAt = this.now();
+    await this.refresh();
   }
 
   /** Signs the tool out and forgets its settings folder: the account's cached vault goes with it. */
@@ -253,11 +260,11 @@ export class BitwardenLogins implements VaultProvider {
         const places = bitwardenLoginPlaces(rules);
         if (places.length === 0) {
           // A secret of this item is `bitwarden:<item id>`, so a login with no host keeps a suffix.
-          logins.push({ id: `${ID_PREFIX}${item.id}:uri`, itemId: item.id, site: "", hosts: [], exactHost: true, username, hasTotp, uris: rules, listed: false });
+          logins.push({ id: `${ID_PREFIX}${item.id}:uri`, itemId: item.id, site: "", hosts: [], exactHost: true, username, hasTotp, uris: rules, listed: false, name: entry.name /* growth99: the item's name */ });
           continue;
         }
         for (const place of places) {
-          logins.push({ id: `${ID_PREFIX}${item.id}:${place.site}`, itemId: item.id, ...place, username, hasTotp, uris: rules, listed: true });
+          logins.push({ id: `${ID_PREFIX}${item.id}:${place.site}`, itemId: item.id, ...place, username, hasTotp, uris: rules, listed: true, name: entry.name /* growth99: the item's name */ });
         }
       }
       this.logins = logins.sort((a, b) => a.site.localeCompare(b.site) || a.username.localeCompare(b.username));
@@ -346,7 +353,7 @@ export class BitwardenLogins implements VaultProvider {
   private secretOf(entry: ItemEntry): LinkedSecret {
     const used = this.lastUsed.get(entry.itemId);
     return { id: `${ID_PREFIX}${entry.itemId}`, name: entry.name, fields: entry.custom.filter((name) => name !== entry.main), source: "linked", provider: this.id,
-      bots: "all", readOnly: true, ...(used === undefined ? {} : { lastUsedAt: used }) };
+      bots: bitwardenBots(entry.itemId) /* growth99: the bots chosen for this item */, readOnly: true, ...(used === undefined ? {} : { lastUsedAt: used }) };
   }
 
   items(): LinkedItem[] {
@@ -355,7 +362,7 @@ export class BitwardenLogins implements VaultProvider {
       ...this.logins.filter((entry) => entry.listed).map((entry): LinkedItem => {
         const used = this.lastUsed.get(entry.itemId);
         return { kind: "login", id: entry.id, site: entry.site, hosts: [...entry.hosts], exactHost: entry.exactHost, username: entry.username, hasTotp: entry.hasTotp,
-          source: "bitwarden", bots: "all", createdAt: 0, ...(used === undefined ? {} : { lastUsedAt: used }) };
+          source: "bitwarden", bots: bitwardenBots(entry.itemId), ...(entry.name ? { name: entry.name } : {}) /* growth99: the item's name and the bots chosen for it */, createdAt: 0, ...(used === undefined ? {} : { lastUsedAt: used }) };
       }),
       ...this.listedSecrets().sort((a, b) => a.name.localeCompare(b.name)).map((entry): LinkedItem => ({ kind: "secret", ...this.secretOf(entry) })),
     ];
@@ -366,17 +373,17 @@ export class BitwardenLogins implements VaultProvider {
   }
 
   candidatesForPage(pageUrl: string, bots: string | readonly string[]): FillCandidate[] {
-    if (!this.credentials() || !loginUsableBy({ bots: "all" }, bots)) return [];
+    if (!this.credentials()) return [];
     const seen = new Set<string>();
     const found: FillCandidate[] = [];
     for (const entry of this.logins) {
-      if (seen.has(entry.itemId)) continue;
+      if (seen.has(entry.itemId) || !loginUsableBy({ bots: bitwardenBots(entry.itemId) } /* growth99: the bots chosen for this item */, bots)) continue;
       const place = bitwardenPlaceForPage(entry.uris, pageUrl);
       if (!place) continue;
       seen.add(entry.itemId);
       const uris = entry.uris;
       found.push({
-        id: entry.id, site: place.site, hosts: [...place.hosts], exactHost: place.exactHost, username: entry.username, source: "bitwarden", bots: "all",
+        id: entry.id, site: place.site, hosts: [...place.hosts], exactHost: place.exactHost, username: entry.username, source: "bitwarden", bots: bitwardenBots(entry.itemId), ...(entry.name ? { name: entry.name } : {}), // growth99
         acceptsPage: (url) => bitwardenItemMatches(uris, url),
         secrets: async () => {
           const { password, totp } = await this.read(entry.id);
@@ -439,7 +446,7 @@ export function isBitwardenLoginId(id: string): boolean {
 /** Bitwarden for this server: the tool is fetched into `<data>/tools/bitwarden` the first time it is needed, and keeps
  * its own settings and the account's encrypted copy of the vault beside it, which no backup or move carries. */
 export function createBitwardenVault(options: { dataDir: string; credentials: () => BitwardenCredentials | null }): BitwardenLogins {
-  const appDataDir = join(options.dataDir, "tools", "bitwarden", "account");
+  const appDataDir = join(options.dataDir, "tools", "bitwarden", "account"); startBitwardenAccess(options.dataDir); // growth99: which bots may use each item
   const vault = new BitwardenLogins({
     credentials: options.credentials,
     run: bitwardenRunner({ executable: () => installBitwardenCli({ dataDir: options.dataDir }), appDataDir }),

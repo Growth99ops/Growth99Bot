@@ -11,6 +11,7 @@ import { BotAvatar } from "@/components/Avatar";
 import { activeLocale, t } from "@/lib/i18n";
 import { relativeTime } from "@/lib/memory";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
+import { loginSubtitle } from "../../../shared/login-names";
 
 type Item = { kind: "login"; login: LoginSummary } | { kind: "secret"; secret: VaultSecret | LinkedSecret };
 type Row = { element: HTMLElement; item: Item };
@@ -202,7 +203,7 @@ function Columns({ row, byId }: { row: Row; byId: BotIndex }) {
   const bots = item.kind === "login" ? item.login.bots : item.secret.bots;
   const at = item.kind === "login" ? item.login.lastUsedAt : item.secret.lastUsedAt;
   return <>
-    {createPortal(english() ? "Value hidden" : item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
+    {createPortal(item.kind === "login" && item.login.name ? loginSubtitle(item.login) : english() ? "Value hidden" : item.kind === "secret" ? secretLine(item.secret) : loginLine(item.login), hosts.line)}
     {createPortal(<>
       <span data-g99-vault-type="">{item.kind === "login" ? "Login" : "Key"}</span>
       <Who byId={byId} bots={bots} />

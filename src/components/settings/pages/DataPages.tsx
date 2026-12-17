@@ -1,5 +1,8 @@
 import { PeopleSettings } from "../../../../growth99/src/screens/settings/PeopleCards"; // growth99: organization membership
 import { t } from "@/lib/i18n";
+import { useStoreSelector } from "@/state/store-select";
+import { useTeamPeople } from "@/state/team-people";
+import { TeamPeopleCard } from "../../CloudAccountSettings";
 import { ActivitySection } from "../../ActivitySection";
 import { AttachmentStorageSettings } from "../../AttachmentStorageSettings";
 import { AccessOverview } from "../../bot-access/AccessOverview";
@@ -31,7 +34,10 @@ export function DataPage() {
 
 export function PeoplePage() {
   const { ctx } = useSettingsShell();
+  const team = useStoreSelector(s => s.config?.team);
+  const people = useTeamPeople();
   return <>
+    {ctx.team && ctx.admin && people?.admin && team?.cloudPage && <TeamPeopleCard team={team} admin owner={people.me?.role === "owner"} />}
     {!ctx.desktop && !ctx.cloud && <PeopleSettings><PeopleSection /></PeopleSettings>}
     {/* growth99: department access roles */}
     {!ctx.desktop && !ctx.cloud && !ctx.team && <SettingsGroup label="Department access" block="department-access"><DepartmentAccessCard /></SettingsGroup>}

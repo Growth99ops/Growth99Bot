@@ -52,7 +52,7 @@ describe("Bitwarden through its command line tool", () => {
     expect(fake.secretsInArgs, "a secret in an argument").toEqual([]);
     const text = JSON.stringify(vault.items());
     for (const value of [GITHUB_PASSWORD, STRIPE_KEY, NOTE, OAUTH_SECRET, "JBSWY3DPEHPK3PXP", CREDENTIALS.password]) expect(text).not.toContain(value);
-    expect(linkedSites(vault, "pepper")).toEqual([{ site: "github.com", hosts: ["github.com"], exactHost: false, username: "deploy-bot" }]);
+    expect(linkedSites(vault, "pepper")).toEqual([{ site: "github.com", hosts: ["github.com"], exactHost: false, username: "deploy-bot", name: "GitHub" /* growth99: the item's name */ }]);
     // A secret by name: a Secure Note's text, and a Login's custom field; never a custom field named like a built-in one.
     // The two "Deploy" logins have no URI, so no site to fill on; they list as secrets, where a name reads the password.
     expect(linkedSecrets(vault).map((secret) => [secret.name, secret.fields, secret.provider])).toEqual([["Acme OAuth", ["client_secret"], "bitwarden"], ["Deploy", [], "bitwarden"], ["Deploy", [], "bitwarden"], ["Stripe", [], "bitwarden"]]);
@@ -72,7 +72,7 @@ describe("Bitwarden through its command line tool", () => {
     const fake = fakeBw({ ...CREDENTIALS, email: "bot@acme.test", items });
     const vault = new BitwardenLogins({ credentials: () => CREDENTIALS, run: fake.run });
     expect(await vault.refresh(CREDENTIALS)).toEqual({ connected: true, server: "vault.bitwarden.com", account: "bot@acme.test", items: 4 });
-    expect(linkedSites(vault, "pepper")).toEqual([{ site: "example.com", hosts: ["mail.example.com"], exactHost: false, username: "me" }]);
+    expect(linkedSites(vault, "pepper")).toEqual([{ site: "example.com", hosts: ["mail.example.com"], exactHost: false, username: "me", name: "Mail" /* growth99: the item's name */ }]);
     expect(linkedSecrets(vault).map((secret) => [secret.name, secret.provider])).toEqual([["Bank app", "bitwarden"], ["Door code", "bitwarden"], ["Wifi", "bitwarden"]]);
     const read = async (label: string) => { const use = findLinkedSecret([vault], label, "pepper"); return use ? readLinkedSecret(use) : null; };
     expect(await read("Bank app")).toBe("fake-bank-pass");
