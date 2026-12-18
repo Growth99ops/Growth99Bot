@@ -1,6 +1,8 @@
 import { organizationPeopleRoutes } from "./organization-people.ts";
 import { organizationDepartments } from "./department-access/organizations.ts";
-import { installOrganizations, organizationPeople, departmentRecord } from "./organizations.ts";
+import { installOrganizations, organizationPeople, departmentRecord, botOrganization, organizationList } from "./organizations.ts";
+import type { VaultStore } from "../../server/vault-store.ts";
+import { startVaultOrganizations } from "./vault-organizations/scope.ts";
 // Growth99 customization entry point. server/index.ts calls installGrowth99() once, after the store and the routes table
 // exist; everything Growth99 adds to the server is registered from here, so upstream files keep a single hook line.
 import { engineMemory } from "../../server/engine-memory.ts";
@@ -87,7 +89,7 @@ export interface Growth99Deps {
   /** What department admins' template and import routes write through. */
   departmentBots: Pick<DepartmentBotsDeps, "store" | "importDeps" | "publicBot">;
   /** The saved secrets and logins: read by name only for department admins; a member's own secrets for that member. */
-  vault: DepartmentVaultDeps["vault"] & MemberVaultDeps["vault"];
+  vault: DepartmentVaultDeps["vault"] & MemberVaultDeps["vault"] & Pick<VaultStore, "secret">;
   /** A My Cloud or Team Cloud, which keep upstream's own Vault rules. */
   cloudHome: boolean;
   botVisible: MemberVaultDeps["botVisible"];
@@ -135,6 +137,11 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   }));
   deps.routes.push(createBrandingRoutes({ dataDir: deps.dataDir, record: deps.record }));
   deps.routes.push(createBitwardenDiagnosisRoutes());
+  const vaultOrganizations = deps.teamCloud || deps.cloudHome ? null : startVaultOrganizations({
+    dataDir: deps.dataDir, organizationOf: botOrganization, organizations: organizationList, record: deps.record,
+    itemExists: (id) => { const secret = deps.vault.secret(id); return deps.vault.get(id) !== null || (secret !== null && secret.person === undefined); },
+  });
+  if (vaultOrganizations) deps.routes.push(vaultOrganizations.routes);
   deps.routes.push(createBitwardenAccessRoutes({ botExists: (id) => deps.store.bots.some((bot) => bot.id === id), record: deps.record }));
   deps.routes.push(createAllTimeUsageRoutes({ dataDir: deps.dataDir, access: usageAccess }));
   deps.routes.push(createBotStatsRoutes({ dataDir: deps.dataDir, access: usageAccess }));
@@ -164,5 +171,5 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   const automations = createAutomationModels({ ...deps.automations, store: deps.store, log: deps.log });
   automationModels = automations;
   automations.start();
-  return { departmentAccess, close: () => { policies?.close(); automations.close(); } };
+  return { departmentAccess, close: () => { policies?.close(); automations.close(); vaultOrganizations?.close(); } };
 }

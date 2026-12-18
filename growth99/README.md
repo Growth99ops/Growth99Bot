@@ -520,6 +520,23 @@ as one that does not exist, and so is moving one onto such a bot. Viewers stay r
 keeps upstream's rule. App-event automations are unavailable on a self-hosted server (upstream), so nothing changes there.
 Code: `growth99/server/automations/member-webhooks.ts`, test `member-webhooks.test.ts`.
 
+### Vault items for chosen organizations
+
+With more than one organization, **Settings → Vault** asks server admins, when adding or changing a saved login or
+secret, **Which organizations can use it**: Every organization (the default, and every item saved before) or only the
+ones ticked. A bot in another organization cannot use the item, even when the item is given to every bot: it cannot
+fill the login, read the secret, see it in its prompt or use it as an MCP server's key. A kept item shows "Growth99 only"
+(the organizations' names) beside its name. An organization added later gets only the items left on Every organization.
+
+- Saved in `<data dir>/growth99/vault-organizations.json` (mode 600): item ids and organization ids only. It fails closed:
+  while the file is damaged no bot can use a saved login or secret, and changes are refused until it is fixed. Each change
+  is a `vault-organizations.update` row in Settings → Activity.
+- `GET /api/growth99/vault-organizations` → `{ organizations, items: { <item id>: [organization ids] }, error }`; `PUT`
+  with `{ "id": "<item id>", "organizations": [ids] | null }` (admins). Members' own secrets, Bitwarden and 1Password
+  items are not covered.
+- Off on a My Cloud or Team Cloud. Code: `growth99/server/vault-organizations/scope.ts`, `growth99/shared/vault-scope.ts`
+  (the check upstream's `loginUsableBy` calls), `growth99/src/VaultOrganizations.tsx`.
+
 ### Members' own Vault entries
 
 On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.

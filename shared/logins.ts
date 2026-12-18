@@ -8,6 +8,7 @@ import { getDomain } from "tldts";
 import { browserMatesOf } from "./browser-mates.ts";
 
 import { withSpokenName } from "../growth99/shared/login-names.ts"; // growth99: a login's own name
+import { vaultScopeAllows } from "../growth99/shared/vault-scope.ts"; // growth99: the organizations a Vault item is kept to
 export { browserMatesOf };
 
 /** Where a login came from: the sign-in card's Save, Settings, or the person's
@@ -210,7 +211,7 @@ export function loginHeldBackFor(login: { bots: LoginBots }, bots: ReadonlyArray
 /** Whether a bot may use a login; given several (bots that sign in through one browser), whether every one of them may. */
 export function loginUsableBy(login: { bots: LoginBots }, botIds: string | readonly string[]): boolean {
   const bots = login.bots;
-  return bots === "all" || (typeof botIds === "string" ? [botIds] : botIds).every((id) => bots.includes(id));
+  return (bots === "all" || (typeof botIds === "string" ? [botIds] : botIds).every((id) => bots.includes(id))) && vaultScopeAllows(login, botIds); // growth99: the organizations it is kept to
 }
 
 /** A login as a bot hears of it: its site, or its hosts when it is kept to
