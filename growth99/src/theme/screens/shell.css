@@ -1038,7 +1038,6 @@
     }
     [data-scroll-fade-frame] > div {
       padding: 0 4px 18px 22px;
-      scrollbar-width: thin;
     }
     [data-scroll-fade-frame] > div > div > div:first-child {
       padding-top: 0;
@@ -1082,6 +1081,10 @@
       align-items: center;
       justify-content: center;
       margin: 0;
+    }
+    [data-sidebar-group-row] > div:first-child {
+      width: 30px;
+      height: 30px;
     }
     [data-look="sidebar-bot"] > span:first-child [data-avatar] {
       position: relative;

@@ -49,9 +49,9 @@ function CardExtras({ app, bot }: { app: LocalApp; bot: Bot | undefined }) {
   return (
     <>
       {description && <p className="g99-app-desc" dir="auto">{description}</p>}
-      <span aria-hidden="true" className="g99-app-maker g99v-plate" style={{ width: 24, height: 24, "--g99-id": robotColor(maker?.color ?? app.bot?.color ?? "blue", maker?.mascotBodyColor) } as CSSProperties}>
-        {maker && <BotAvatar bot={maker} size={17} animated={false} label="" />}
-      </span>
+      {maker && <span aria-hidden="true" className="g99-app-maker g99v-plate" style={{ width: 24, height: 24, "--g99-id": robotColor(maker.color, maker.mascotBodyColor) } as CSSProperties}>
+        <BotAvatar bot={maker} size={17} animated={false} label="" />
+      </span>}
     </>
   );
 }

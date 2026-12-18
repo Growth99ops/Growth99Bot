@@ -995,6 +995,10 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
         margin: 0;
         padding: 0;
       }
+      [data-look="message-bot"] > [data-message-time] {
+        margin-left: 42px;
+        padding-inline: 0;
+      }
       [data-message-row] > div:first-child > span:last-child {
         color: var(--color-ink-tertiary);
         font-size: 12px;
@@ -1074,8 +1078,6 @@ aside#bot-panel:has(> .g99-bp) > :not(.g99-bp) {
   background: var(--color-frame);
   color: var(--color-ink);
   font: 400 15px/1.5 var(--font-sans);
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-hairline) transparent;
 }
 .g99-bp :focus-visible {
   outline: 2px solid var(--color-focus);

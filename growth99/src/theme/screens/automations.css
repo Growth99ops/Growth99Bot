@@ -1168,8 +1168,6 @@
     min-width: 0;
     max-height: 604px;
     overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--g99-auto-line) transparent;
   }
   .g99-cal-grid {
     display: grid;

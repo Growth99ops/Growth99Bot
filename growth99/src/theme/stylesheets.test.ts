@@ -46,4 +46,11 @@ describe("Growth99 stylesheets", () => {
     expect(rule).toMatch(/margin-left:\s*-/);
     expect(rule).toMatch(/flex:\s*1 1 auto;/);
   });
+
+  it.each(files)("%s leaves Chromium's scrollbars to upstream's slim pill", (file) => {
+    const css = readFileSync(join(THEME, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const outsideFirefox = css.replace(/@supports \(-moz-appearance: none\) \{[\s\S]*?\n\}/g, "");
+    expect(outsideFirefox).not.toMatch(/scrollbar-color\s*:/);
+    expect(outsideFirefox).not.toMatch(/scrollbar-width\s*:\s*thin/);
+  });
 });

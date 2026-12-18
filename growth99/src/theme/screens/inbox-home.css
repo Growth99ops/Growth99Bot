@@ -1097,7 +1097,6 @@
   flex-direction: column;
   overflow-y: auto;
   padding: 4px 8px 12px;
-  scrollbar-width: thin;
 }
 .g99-inbox-group {
   padding: 12px 12px 4px;
