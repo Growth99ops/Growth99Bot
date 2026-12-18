@@ -831,7 +831,7 @@
 .g99-u-columns {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 18px;
 }
 .g99-u-columns > div {
@@ -839,6 +839,9 @@
   min-width: 0;
   flex-direction: column;
   gap: 18px;
+}
+.g99-u-columns > div > :last-child {
+  flex: 1 0 auto;
 }
 .g99-u-columns > div:first-child {
   flex: 3 1 520px;
@@ -1699,6 +1702,10 @@ button.g99-u-bot-row:hover {
       [data-local-app] > div:last-child > span:not(.g99-app-maker) {
         grid-area: facts;
         margin-top: 10px;
+        padding-inline-end: 0;
+      }
+      [data-local-app] > div:last-child:not(:has(> .g99-app-maker)) > span:not(.g99-app-maker) {
+        grid-column: maker-start / facts-end;
       }
       [data-local-app] > div:last-child > span:not(.g99-app-maker) > span:first-child {
         color: var(--g99v-ink-2);

@@ -179,7 +179,15 @@
   /* The desktop shell (screens/shell.css): the labelled nav on the left and the top bar over the main column. */
   --g99-nav-width: 240px;
   --g99-topbar-height: 68px;
-  scrollbar-color: var(--color-scrollbar) transparent;
+}
+
+/* Chromium drops upstream's slim ::-webkit-scrollbar pill wherever scrollbar-width or scrollbar-color is set (they
+   inherit), and Windows then draws its 15px bar; Firefox has only the standard properties. */
+@supports (-moz-appearance: none) {
+  :root:is([data-skin="midnight"], [data-skin="daylight"]) * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
 }
 
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {

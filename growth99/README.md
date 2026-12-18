@@ -200,6 +200,9 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     (`data-tone` from `limits-left.ts`), `.g99-plate` (a provider mark, `growth99/src/shell/ProviderTile.tsx`),
     `.g99-field`, `.g99-tip` (tooltip from `data-tip`);
   - every bot without a picture is the robot on a circle tinted 16% with its identity colour (`Growth99Robot.tsx`).
+  - scrollbars are upstream's slim 8px pill in Chrome and Edge. The theme never sets `scrollbar-color` or
+    `scrollbar-width` there (both inherit and switch the pill off, so Windows draws its 15px bar); Firefox gets its thin
+    scrollbar in the skin's colour. `stylesheets.test.ts` checks this.
 - **Per-screen stylesheets** (`growth99/src/theme/screens/*.css`, imported by the theme): `shell` (nav, top bar, bot
   list, notifications, the + menu and palette additions), `inbox-home` (Home, Inbox, menus, dialogs, sign-in),
   `automations`, `team-apps-usage`, `settings`, `bot-panel`. They target upstream's `data-look` and other `data-*`
