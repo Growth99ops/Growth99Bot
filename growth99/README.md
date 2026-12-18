@@ -540,6 +540,42 @@ fill the login, read the secret, see it in its prompt or use it as an MCP server
 - Off on a My Cloud or Team Cloud. Code: `growth99/server/vault-organizations/scope.ts`, `growth99/shared/vault-scope.ts`
   (the check upstream's `loginUsableBy` calls), `growth99/src/VaultOrganizations.tsx`.
 
+### Connectors: Google Analytics, Search Console, Merchant Center, BigQuery, Cloudflare
+
+Admins open **Connect** (Apps). Under the Google card, and under Marketing or Developer tools, there is a card for each
+of these hosted MCP servers. Each card lists its accounts. **Connect** adds the first one. **Add another account** asks
+for a name (the clinic or brand) and signs it in. **Connect again** restores an expired sign-in, and **Remove** deletes
+an account. Each account is an ordinary URL MCP server named after it (`google-analytics`,
+`google-analytics-smile-dental`, `search-console-g99`), so bots see which account each tool belongs to. Choose
+which bots use each account in Bot settings, as for any MCP server. The accounts also show in Apps → MCP servers.
+
+| Card | Endpoint | Google scope |
+| --- | --- | --- |
+| Google Analytics | `https://analyticsdata.googleapis.com/mcp/v1` | `analytics.readonly` |
+| Google Search Console | `https://searchconsole.googleapis.com/mcp` | `webmasters.readonly` |
+| Google Merchant Center | `https://merchantapi.googleapis.com/mcp` | `content` |
+| Google BigQuery | `https://bigquery.googleapis.com/mcp` | `bigquery` |
+| Cloudflare | `https://mcp.cloudflare.com/mcp` | none (Cloudflare's own sign-in) |
+
+- **Google needs a Google app (client ID and secret), entered once.** Google signs in only apps registered with it. The
+  Google connectors use the app saved on the Google card. Without one, the first Google card's **Set up** takes a client
+  ID and secret, and every other Google connector reuses them. In Google Cloud, create an OAuth client of the
+  "Web application" type and add the redirect URI the card shows (the Google card's, `http://127.0.0.1:<port>/mcp-oauth/callback`).
+  In that project, turn on each product's API (Google Analytics Data API, Search Console API, Merchant API, BigQuery API).
+  On a server reached from another computer, the browser ends on a page that does not load after sign-in. Paste that
+  page's address into the card, as on the Google card.
+- **Cloudflare** registers itself when you connect (dynamic client registration), so it needs no app.
+- Google Ads, Tag Manager, YouTube Analytics, Display & Video 360 and Business Profile have no Google-hosted MCP server
+  yet (checked 2026-12-18). For paid media, use AdPlug's cards (Google Ads, LinkedIn Ads, Merchant Center, Meta) or
+  BigQuery with the Google Ads export.
+- A sign-in is checked by listing the server's tools. A server that answers no tools stays off.
+- Admins only: members and department admins do not see these cards. The server refuses them all three actions.
+
+Code: `growth99/shared/connectors.ts` (the catalog and account names), `growth99/server/connectors/google-app.ts`
+(which Google app signs in), `growth99/src/connectors/Growth99Connectors.tsx` (the cards), `growth99/src/connectors/logos.ts`
+(the brand marks: Google Analytics, Search Console and BigQuery from Simple Icons 16.31.0, CC0, as upstream's own;
+Cloudflare's is upstream's. Merchant Center has no free-licensed mark, so its card shows a shopping bag in Google blue).
+
 ### Members' own Vault entries
 
 On a self-hosted server each member (signed in with an email address) keeps their own secrets: keys, tokens, passwords.

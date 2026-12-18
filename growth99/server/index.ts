@@ -50,6 +50,7 @@ export { trustPickedEngine } from "./models/trust-picked-engine.ts";
 export { withLiveDefaultModel } from "./models/live-default-model.ts";
 export { withMemberVault } from "./member-vault/readers.ts";
 export { withMemberSecretCards } from "./member-vault/secret-cards.ts";
+export { withGoogleConnectors } from "./connectors/google-app.ts";
 
 let ownProfile: <T extends { profile?: unknown }>(config: T, session: SessionRecord | null | undefined) => T = (config) => config;
 

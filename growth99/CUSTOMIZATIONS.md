@@ -6,6 +6,8 @@ merge conflicts, these are the only places to look. After the merge, check that 
 
 | File | Hook | Why |
 | --- | --- | --- |
+| `server/index.ts` (Google connectors) | `withGoogleConnectors(…, () => cfg.mcpServers)` around the `clients` given to `McpOAuthManager`, and its name added to the existing `growth99/server/index.ts` import. No new line. | A Google connector account signs in with its own Google app, else the Google card's, else another Google connector's, returning to the Google card's address. |
+| `src/components/PluginsPanel.tsx` | One import and one JSX line after the Google card: `<Growth99Connectors … />`. | Cards for Google Analytics, Search Console, Merchant Center, BigQuery and Cloudflare, with several accounts each. |
 | `server/index.ts` (workspace size) | `withGrowth99BotLimit(process.env)` around the env given to upstream's `workspaceBotLimit`. | Keep one ceiling across creation, imports and department operations. |
 | `server/index.ts` (organization departments) | Load ownership before the store starts and scope live department frames. | Keep saved bot departments and updates with their organization. |
 | `server/store.ts` (organization departments) | Register local departments and limit membership, rename and delete operations to the current organization. | Departments may share the same display name. |
