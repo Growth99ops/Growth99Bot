@@ -39,4 +39,11 @@ describe("Growth99 stylesheets", () => {
     const all = files.map((file) => readFileSync(join(THEME, file), "utf8")).join("\n");
     expect(all).not.toMatch(/\[data-g99-app-filter\][^{]*\{\s*display:\s*none/);
   });
+
+  it("keep the composer's tools row as wide as its content, so the model button stays under the message box", () => {
+    const chat = readFileSync(join(THEME, "screens", "chat.css"), "utf8");
+    const rule = /\[data-look="composer"\] \[data-composer-tools\] \{([^}]*)\}/.exec(chat)?.[1] ?? "";
+    expect(rule).toMatch(/margin-left:\s*-/);
+    expect(rule).toMatch(/flex:\s*1 1 auto;/);
+  });
 });

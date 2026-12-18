@@ -606,6 +606,9 @@ logins of google.com can be told apart. Search finds names too.
 - **Picking the right login.** A bot's prompt lists each login with its name when the name adds something (a name that is
   only the username or the site is left out). A person can name a login by username, by its Bitwarden name, or by the part
   of an email before the @; only whole matches count, and when more than one fits, the bot is told which and asks.
+- **2-Step Verification.** A login with a 2FA key types the code itself after the password. Google moves its address to
+  the 2-Step page before it takes the filled password box away; that box is now waited past (up to 10 seconds) instead
+  of being read as Google asking for the password again (`growth99/server/bitwarden/outgoing-step.ts`).
 - **Just added in Bitwarden?** The list is read again every 10 minutes, and now also at once (at most once a minute) when
   a bot asks for a login that is not in it. The bot is told to try `fill_login` even when the login is not in its list.
 - It is off on a Team Cloud, where Bitwarden items stay as upstream has them.
