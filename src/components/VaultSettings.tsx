@@ -1,4 +1,4 @@
-import { VaultColumns } from "../../growth99/src/screens/settings/VaultColumns"; import { BitwardenItemBots } from "../../growth99/src/BitwardenAccess"; import { loginSubtitle, loginTitle } from "../../growth99/shared/login-names"; // growth99: saved item metadata, Bitwarden item names and bots
+import { VaultColumns } from "../../growth99/src/screens/settings/VaultColumns"; import { VaultOrganizationsField, VaultOrganizationsTag, saveVaultOrganizations } from "../../growth99/src/VaultOrganizations"; import { BitwardenItemBots } from "../../growth99/src/BitwardenAccess"; import { loginSubtitle, loginTitle } from "../../growth99/shared/login-names"; // growth99: saved item metadata, Bitwarden item names and bots
 import { useEffect, useState } from "react";
 import { ChevronDown, KeyRound, LockKeyhole, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -176,7 +176,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
               <span className="inline-flex items-center gap-0.5 rounded-full bg-ink/[0.07] px-1.5 text-[11px] text-ink-secondary">
                 <ShieldCheck size={11} aria-hidden="true" />{t("settings.logins.twoFactor")}
               </span>
-            )}
+            )}{!login.onePassword && login.source !== "bitwarden" && <VaultOrganizationsTag id={login.id} /> /* growth99 */}
           </div>
           <div dir="auto" className="truncate text-[12px] text-ink-secondary">{(login.name ? loginSubtitle(login) : login.username) /* growth99 */ || t("settings.logins.noUsername")}</div>
           {signInHostsLine(login) && <div dir="ltr" className="truncate text-[12px] text-ink-tertiary" data-login-hosts>{signInHostsLine(login)}</div>}
@@ -201,6 +201,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
             onSubmit={async (fields) => {
               const host = normalizeLoginHost(editSite);
               await changeLogin(login.id, { ...(host && login.hosts.includes(host) ? {} : { site: editSite }), password: fields.password, totp: fields.totp, removeTotp, bots: editBots, ...(editExact === login.exactHost ? {} : { exactHost: editExact }) });
+              await saveVaultOrganizations(login.id, login.id); // growth99: which organizations can use it
               setEditing(null);
               await load();
             }}>
@@ -213,6 +214,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
             <ExactHostChoice checked={editExact} onChange={setEditExact}
               label={t("settings.logins.exactHostFor", { hosts: login.hosts.join(", "), site: login.site })} />
             <LoginBotPicker value={editBots} onChange={setEditBots} bots={bots} />
+            <VaultOrganizationsField choice={login.id} itemId={login.id} />{/* growth99 */}
           </LoginForm>
         </div>
       )}
@@ -224,7 +226,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
       <div className="flex min-w-0 items-start gap-2">
         <KeyRound size={14} aria-hidden="true" className="mt-[3px] shrink-0 text-ink-tertiary" />
         <div className="min-w-0 flex-1">
-          <div dir="auto" className="truncate text-[13px] font-medium text-ink" title={secret.name}>{secret.name}</div>
+          <div dir="auto" className="truncate text-[13px] font-medium text-ink" title={secret.name}>{secret.name}{secret.source !== "linked" && <VaultOrganizationsTag id={secret.id} /> /* growth99 */}</div>
           <div className="mt-0.5 text-[12px] leading-snug text-ink-tertiary">
             {[t(sourceKey(secret)), whoLine(secret.bots, secret.source === "linked" ? secret.onePassword : undefined), used(secret.lastUsedAt)].join(" · ")}
           </div>
@@ -275,7 +277,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
               <LoginForm site={{ value: site, onChange: setSite }} submitLabel={t("settings.logins.save")} autoFocus
                 onCancel={() => setAdding(null)}
                 onSubmit={async (fields) => {
-                  await addLogin(site, fields, scopedBots ?? addBots, addExact);
+                  await saveVaultOrganizations("new-login", (await addLogin(site, fields, scopedBots ?? addBots, addExact)).id); // growth99: which organizations can use it
                   setAdding(null);
                   setSite("");
                   setAddBots(newItemBots);
@@ -284,6 +286,7 @@ export function VaultSettings({ botId }: { botId?: string } = {}) {
                 }}>
                 <ExactHostChoice checked={addExact} onChange={setAddExact} label={t("settings.logins.exactHost")} />
                 {!scopedBots && <LoginBotPicker value={addBots} onChange={setAddBots} bots={bots} />}
+                {!scopedBots && <VaultOrganizationsField choice="new-login" />}{/* growth99 */}
               </LoginForm>
             </div>
           )}

@@ -212,6 +212,14 @@ export function organizationId() {
   return creating.getStore() ?? ROOT;
 }
 
+export function botOrganization(id: string) {
+  return current?.owner(id) ?? ROOT;
+}
+
+export function organizationList(): ReadonlyArray<{ id: string; name: string }> {
+  return current?.list() ?? [{ id: ROOT, name: "Growth99" }];
+}
+
 export function organizationIds() {
   return current?.list().map(org => org.id) ?? [ROOT];
 }

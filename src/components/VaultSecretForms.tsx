@@ -5,7 +5,7 @@ import type { LoginBots } from "../../shared/logins";
 import { VAULT_SECRET_NAME_MAX, type VaultSecret } from "../../shared/vault";
 import { t } from "@/lib/i18n";
 import { addSecret, changeSecret, importEnv, parseEnv } from "@/lib/vault";
-import { LoginBotPicker } from "./LoginForm";
+import { LoginBotPicker } from "./LoginForm"; import { VaultOrganizationsField, saveVaultOrganizations } from "../../growth99/src/VaultOrganizations";
 
 // Security: what was typed is dropped once saved, and a saved value is never shown: it can only be replaced.
 
@@ -55,7 +55,8 @@ export function SecretForm({ secret, bots, fixedBots, onCancel, onSaved }: { sec
     setError(null);
     try {
       if (secret) await changeSecret(secret.id, { ...(name.trim() !== secret.name ? { name: name.trim() } : {}), value, bots: who });
-      else await addSecret(name.trim(), value, lockedBots ?? who);
+      const saved = secret ?? await addSecret(name.trim(), value, lockedBots ?? who);
+      await saveVaultOrganizations(secret?.id ?? "new-secret", saved.id); // growth99: which organizations can use it
       setValue("");
       await onSaved();
     } catch (cause) {
@@ -79,6 +80,7 @@ export function SecretForm({ secret, bots, fixedBots, onCancel, onSaved }: { sec
           onChange={(event) => setValue(event.target.value)} disabled={pending} className={FIELD} />
       </label>
       {!lockedBots && <LoginBotPicker value={who} onChange={setWho} bots={bots} disabled={pending} />}
+      {!lockedBots && <VaultOrganizationsField choice={secret?.id ?? "new-secret"} itemId={secret?.id} disabled={pending} />}{/* growth99 */}
     </Shell>
   );
 }
