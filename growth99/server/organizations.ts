@@ -163,7 +163,7 @@ export function organizationCacheKey(viewer: Viewer) {
 }
 
 export function organizationBot(org: string | undefined, id: string) {
-  return org === undefined || current?.owner(id) === org;
+  return org === undefined || (current?.owner(id) ?? ROOT) === org;
 }
 
 export function organizationGroup(org: string | undefined, ids: readonly string[]) {
