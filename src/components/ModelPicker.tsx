@@ -58,12 +58,14 @@ export function EffortRow({
   className,
   label,
   compact = false,
+  allowPersistent = true,
 }: {
   bot: Bot;
   threadId?: string;
   className?: string;
   label?: ReactNode;
   compact?: boolean;
+  allowPersistent?: boolean;
 }) {
   const state = useStoreSelector((s) => ({ instances: s.instances }), sameFields), dispatch = useStoreDispatch();
   const selection = bot.modelSelection;
@@ -71,7 +73,7 @@ export function EffortRow({
   if (instance?.capabilities?.modelVariants) {
     return <ModelVariantRow bot={bot} threadId={threadId} className={className} label={label} compact={compact} quiet={compact} />;
   }
-  const levels = offeredEffortLevels(instance, selection.model);
+  const levels = offeredEffortLevels(instance, selection.model).filter(level => allowPersistent || level !== "persistent");
   if (!levels?.length) return null;
 
   if (compact) return (
@@ -649,7 +651,7 @@ export function ModelPicker({
           </span>
         )}
       </span>
-      <UsageBars engine={selection.instanceId} compact={!contained} />
+      <UsageBars engine={selection.instanceId} model={selection.model} compact={!contained} />
       <ChevronDown
         size={12}
         className={cn(

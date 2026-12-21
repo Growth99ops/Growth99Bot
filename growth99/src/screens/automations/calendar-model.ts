@@ -55,6 +55,7 @@ export function isFrequent(schedule: RoutineSchedule): boolean {
 function occurrencesOf(routine: Routine, from: number, to: number): number[] {
   const schedule = routine.schedule;
   if (schedule.type === "once") return schedule.at >= from && schedule.at < to ? [schedule.at] : [];
+  if (schedule.type === "event") return [];
   if (schedule.type === "limit_reset") return routine.nextRunAt != null && routine.nextRunAt >= from && routine.nextRunAt < to ? [routine.nextRunAt] : [];
   if (schedule.type === "daily") {
     const out: number[] = [];
