@@ -2040,6 +2040,9 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   cursor: pointer;
   transition: background-color 0.15s ease;
 }
+.g99-mp-model > .g99-mp-row {
+  padding-inline-end: 64px;
+}
 .g99-mp-row:not(:disabled):hover {
   background: var(--color-raised-hover);
 }
@@ -2122,6 +2125,10 @@ aside[aria-labelledby="bot-settings-title"]:has(> .g99-bp-back) {
   padding: 3px;
   border-radius: 11px;
   background: var(--color-raised);
+}
+.g99-mp-seg[data-wrap] {
+  flex-shrink: 1;
+  flex-wrap: wrap;
 }
 .g99-mp-seg > button {
   padding: 5px 12px;

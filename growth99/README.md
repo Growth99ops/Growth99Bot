@@ -418,7 +418,8 @@ Colours, fonts and shadows come from the theme's variables (`--color-*`, `--g99-
   "Use <bot>'s own model … Reset" when the thread has its own pick, Reasoning as a segmented control (Auto and upstream's
   levels), Add a provider and Manage providers. The account pool line (Pool of N accounts, Pick one account / Use the
   whole pool) and upstream's usage bars sit at its foot. It takes upstream's menu data and actions unchanged, so picks,
-  the admin-pick-sets-the-bot rule, sign-ins and favourites work as before. Its columns scroll without a scrollbar.
+  the admin-pick-sets-the-bot rule, sign-ins, favourites and hidden models (the eye on a row; "Hidden models" at the foot
+  of the list brings one back, per browser) work as before. Its columns scroll without a scrollbar.
   **Add a backup AI** (Bot settings and the bot profile) opens the same two panes.
 - **Bot profile** (`growth99/src/screens/team-apps-usage/Growth99BotProfile.tsx`): a page on the frame with a
   breadcrumb, an identity-tinted hero (status, department, lead, model, where it works; Message, Pause, Settings,
@@ -665,8 +666,8 @@ logins of google.com can be told apart. Search finds names too.
 - **2-Step Verification.** A login with a 2FA key types the code itself after the password. Google moves its address to
   the 2-Step page before it takes the filled password box away; that box is now waited past (up to 10 seconds) instead
   of being read as Google asking for the password again (`growth99/server/bitwarden/outgoing-step.ts`).
-- **Just added in Bitwarden?** The list is read again every 10 minutes, and now also at once (at most once a minute) when
-  a bot asks for a login that is not in it. The bot is told to try `fill_login` even when the login is not in its list.
+- **Just added in Bitwarden?** The list is read again every 10 minutes, and each time a bot fills a login (at most once
+  every 5 seconds). The bot is told to try `fill_login` even when the login is not in its list.
 - It is off on a Team Cloud, where Bitwarden items stay as upstream has them.
 - Bitwarden Secrets Manager and 1Password are unchanged (1Password has its own choice per vault and item).
 - Saved in `<data dir>/growth99/bitwarden-access.json` (mode 600): item ids and bot ids only. It fails closed: while the
@@ -997,6 +998,8 @@ How each provider's limits are read:
   id or plan. It reads what the admins' reads keep (plan usage 45 seconds, Antigravity 5 minutes per account, a read in
   flight shared), takes no `?refresh=1`, and starts no `agy` of its own while those are fresh. Pay-per-use keys and
   custom endpoints have no plan limits and are left out (`growth99/server/usage/limits-summary.ts`).
+- **Grok** (SuperGrok): upstream's `/api/plan-usage`, which asks Grok's own CLI for its weekly limit. It answers later
+  than the others, so the first read shows "Reading limits…" and the page reads again when it is in.
 - **Grok Build** and **ChatGPT signed in with Continue with ChatGPT**: their providers give no remaining usage to apps;
   the account says so with a link to Cursor's dashboard or ChatGPT's Usage page, as upstream does. Nothing is scraped.
 

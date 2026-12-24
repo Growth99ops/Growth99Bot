@@ -2,9 +2,10 @@
 // and each account's tile with what is LEFT of every limit window and when it resets. Claude, Codex and OpenCode come
 // from upstream's own reading (`/api/plan-usage`, as Settings → Spending); Antigravity from Google's `agy usage`
 // (`/api/growth99/usage/limits`), read on its own so a slow CLI never holds the other rows.
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { engineDisplayName } from "@/lib/engine-name";
+import { api } from "@/state/api";
 import { formatTokens } from "@/lib/usage";
 import { formatCost } from "@/lib/usage-trace";
 import type { InstanceInfo } from "@/state/store";
@@ -42,6 +43,15 @@ function useRead(path: string, enabled: boolean): [Read<PlanUsageReport>, (refre
 export function useLimitReports(admin: boolean): LimitReports {
   const [plan, loadPlan] = useRead("/api/plan-usage", admin);
   const [antigravity, loadAntigravity] = useRead(GROWTH99_LIMITS_PATH, admin);
+  const grokPending = plan.value?.grokPending === true;
+  useEffect(() => {
+    if (!grokPending) return;
+    let active = true;
+    api("/api/plan-usage?grok=1", { background: true })
+      .then(() => (active ? readShared("/api/plan-usage", { force: true, background: true }) : undefined))
+      .catch(() => {});
+    return () => { active = false; };
+  }, [grokPending]);
   const refresh = useCallback(() => { loadPlan(true); loadAntigravity(true); }, [loadPlan, loadAntigravity]);
   return { plan, antigravity, refresh };
 }
@@ -166,6 +176,7 @@ export type NoLimitsState = Parameters<typeof whyNoLimits>[2];
 export function readState(reports: LimitReports): NoLimitsState {
   return {
     reading: !reports.plan.value && !reports.plan.error,
+    grokReading: reports.plan.value?.grokPending === true,
     antigravityReading: !reports.antigravity.value && !reports.antigravity.error,
     antigravityFailed: Boolean(reports.antigravity.error),
   };

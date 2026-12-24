@@ -41,6 +41,15 @@ describe("the members' limits summary", () => {
     ]);
   });
 
+  it("counts Grok's weekly limit, and the account alone while its read is still running", () => {
+    const grok: InstanceConfigMap = { grok: { driver: "grokAgent" } };
+    const row: PlanProviderRow = { id: "grok", name: "Grok", driver: "grok", ok: true, error: null, plan: null, fiveHour: closed, weekly: { available: true, remainingPercent: 40, usedPercent: 60, resetsAt: null }, extra: [], models: [] };
+    expect(summarizeLimits(grok, () => signedIn, [row], NOW)).toEqual([
+      { driverKind: "grokAgent", accounts: 1, reporting: 1, atLimit: 0, windows: [{ section: null, label: "Weekly", left: 40, resetsAt: null, accounts: 1, atLimit: 0 }] },
+    ]);
+    expect(summarizeLimits(grok, () => signedIn, [{ ...row, ok: false, error: "later" }], NOW)).toMatchObject([{ driverKind: "grokAgent", accounts: 1, reporting: 0, windows: [] }]);
+  });
+
   it("answers anyone with numbers only: no account name, address, id or plan", async () => {
     const limits = { rows: vi.fn(async () => rows.filter((row) => row.driver === "antigravity")) };
     const planUsage = vi.fn(async () => ({ fetchedAt: "", providers: rows.filter((row) => row.driver === "claude") }));

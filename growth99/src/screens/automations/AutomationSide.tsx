@@ -3,7 +3,7 @@
 // strip with how long each took; what it does; the chat with its bot. A webhook keeps upstream's address, calls and
 // secret; an app event keeps upstream's events; Delete stays. Upstream's own panel stays mounted (hidden) beside it, so
 // it still marks the failures shown here as seen.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AppEventsSection } from "@/components/automations/AppEventsSection";
 import type { AutomationActions } from "@/components/automations/app-actions";
@@ -13,6 +13,7 @@ import { t } from "@/lib/i18n";
 import { useMinuteTick } from "@/lib/minute-tick";
 import { modelName } from "@/lib/simple-model-menu";
 import { loadWebhookCredentials, webhookCredentialStore } from "@/lib/webhook-credentials";
+import type { WebhookCredential } from "@/lib/webhooks";
 import { useBotsApartFromTurns } from "@/state/apart-from-turns";
 import { api } from "@/state/store";
 import { sameFields, useStoreDispatch, useStoreSelector } from "@/state/store-select";
@@ -62,7 +63,7 @@ export function AutomationSide({ automation, actions, onClose, onEdit }: {
     : { label: actions.busy === `run:${automation.id}` ? t("automations.starting") : "Run now", run: () => void actions.runNow(automation) };
   const secondEdit = fix?.fix !== "edit";
 
-  const instanceOf = (id: string | undefined) => state.instances.find((instance) => instance.instanceId === id);
+  const instanceOf = (id: string | undefined) => state.instances?.find((instance) => instance.instanceId === id);
   const botModel = bot?.modelSelection ? modelName(instanceOf(bot.modelSelection.instanceId), bot.modelSelection.model, bot.modelSelection.variant) : "";
   const ownModel = routine?.modelSelection ? modelName(instanceOf(routine.modelSelection.instanceId), routine.modelSelection.model, routine.modelSelection.variant) : "";
   const modelInstance = instanceOf(routine?.modelSelection?.instanceId ?? bot?.modelSelection?.instanceId);
@@ -181,15 +182,28 @@ export function AutomationSide({ automation, actions, onClose, onEdit }: {
   );
 }
 
+/** The address and secret this browser keeps for a webhook, once decrypted; `reload` reads them again after a change. */
+function useWebhookCredential(webhookId: string): { credential: WebhookCredential | undefined; reload(): void } {
+  const [version, setVersion] = useState(0);
+  const [loaded, setLoaded] = useState<{ id: string; value: WebhookCredential | undefined } | null>(null);
+  useEffect(() => {
+    let active = true;
+    void loadWebhookCredentials(webhookCredentialStore()).then((kept) => { if (active) setLoaded({ id: webhookId, value: kept[webhookId] }); });
+    return () => { active = false; };
+  }, [webhookId, version]);
+  return { credential: loaded?.id === webhookId ? loaded.value : undefined, reload: () => setVersion((read) => read + 1) };
+}
+
 /** Upstream's address section for a webhook: copy the address, recent calls, the secret on Show, replace the address. */
 function WebhookAddress({ automation, actions }: { automation: Automation; actions: AutomationActions }) {
   const state = useStoreSelector((s) => ({ webhooks: s.webhooks, webhookAttempts: s.webhookAttempts, webhookIngress: s.webhookIngress, config: s.config }), sameFields);
   const [secretShown, setSecretShown] = useState(false);
   const [secretCopied, setSecretCopied] = useState(false);
   const [openCall, setOpenCall] = useState<string | null>(null);
+  const { credential, reload } = useWebhookCredential(automation.id);
   const webhook = state.webhooks.find((candidate) => candidate.id === automation.id);
   if (!webhook) return null;
-  const credential = loadWebhookCredentials(webhookCredentialStore())[webhook.id];
+  const copyAddress = (replace = false) => void actions.copyAddress(webhook.id, replace).then(reload);
   const receiving = state.webhookIngress?.available !== false;
   const calls = webhookCalls(webhook.id, state.webhookAttempts);
   const received = lastReceived(webhook, state.webhookAttempts);
@@ -202,7 +216,7 @@ function WebhookAddress({ automation, actions }: { automation: Automation; actio
     <section className="g99-auto-side-address" aria-label={t("automations.address.title")}>
       <div className="g99-auto-side-address-head">
         <span>{t("automations.address.title")}</span>
-        <button type="button" className="g99-auto-btn" data-size="sm" disabled={Boolean(actions.busy) || !receiving} onClick={() => void actions.copyAddress(webhook.id)}>
+        <button type="button" className="g99-auto-btn" data-size="sm" disabled={Boolean(actions.busy) || !receiving} onClick={() => copyAddress()}>
           <Icon name={actions.copied === webhook.id ? "check" : "copy"} size={15} />
           {actions.copied === webhook.id ? t("automations.address.copied") : t("automations.address.copy")}
         </button>
@@ -240,7 +254,7 @@ function WebhookAddress({ automation, actions }: { automation: Automation; actio
         ) : <p><code>{t("automations.address.secretUnknown")}</code></p>}
         <p>{t("automations.address.header")}</p>
         {webhook.eventTypes?.length ? <p>{t("automations.address.events", { events: webhook.eventTypes.join(", ") })}</p> : null}
-        <button type="button" className="g99-auto-btn" data-size="sm" disabled={Boolean(actions.busy)} onClick={() => { if (window.confirm(t("automations.address.replaceConfirm"))) void actions.copyAddress(webhook.id, true); }}>
+        <button type="button" className="g99-auto-btn" data-size="sm" disabled={Boolean(actions.busy)} onClick={() => { if (window.confirm(t("automations.address.replaceConfirm"))) copyAddress(true); }}>
           <Icon name="rerun" size={14} />{t("automations.address.replace")}
         </button>
       </details>

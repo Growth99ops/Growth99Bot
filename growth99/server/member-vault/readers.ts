@@ -2,9 +2,11 @@
 // self-hosted server. Security invariants: a member's own secrets reach only turns that answer that member's own request
 // and that member's own Settings; Settings never shows a member the server's secrets; what a member types into a secret
 // card is kept as their own, never the server's. Admins read exactly what upstream gives them.
-import type { VaultReaders } from "../../../server/host/vault-readers.ts";
+import type { createVaultReaders } from "../../../server/host/vault-readers.ts";
 import { TEAM_READER, type VaultReader } from "../../../server/vault-store.ts";
 import { cardAnswer, memberVaultPerson } from "./person.ts";
+
+type VaultReaders = ReturnType<typeof createVaultReaders>;
 
 export interface MemberVaultOptions {
   /** Off a Cloud: a Cloud keeps upstream's own rules. */

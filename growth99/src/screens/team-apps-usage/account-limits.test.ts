@@ -75,6 +75,7 @@ describe("Usage limits left", () => {
     const state = { reading: false, antigravityReading: false, antigravityFailed: false };
     expect(whyNoLimits(claude, row({ ok: false, error: "Sign in again in Claude" }), state)).toBe("Sign in again in Settings → AI → Claude to see its limits.");
     expect(whyNoLimits(instance("a", "antigravityAgent", { authenticated: true }), undefined, { ...state, antigravityReading: true })).toBe("Reading limits…");
+    expect(whyNoLimits(instance("g", "grokAgent", { authenticated: true }), undefined, { ...state, grokReading: true })).toBe("Reading limits…");
   });
 
   it("tells how to see the limits of a Claude signed in with a token from the server's environment, not as a failure", () => {

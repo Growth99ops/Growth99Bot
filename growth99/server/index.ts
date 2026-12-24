@@ -36,7 +36,7 @@ import { AntigravityLimits, createLimitsRoutes, type LimitsRouteDeps } from "./u
 import { runAgyUsage } from "./usage/agy-runner.ts";
 import { fixtureAgyRun, fixtureSnapshot } from "./usage/agy-fixture.ts";
 import { createLimitsSummaryRoutes } from "./usage/limits-summary.ts";
-import { loadPlanUsage, planAccountsFromInstances } from "../../server/plan-usage.ts";
+import { loadPlanUsage, planAccountsFromInstances, type PlanUsageCli } from "../../server/plan-usage.ts";
 import { createDepartmentScope } from "./department-admins/scope.ts";
 import { setDepartmentScope } from "./department-admins/hooks.ts";
 import { createDepartmentBotsRoutes, type DepartmentBotsDeps } from "./department-admins/bot-routes.ts";
@@ -96,8 +96,8 @@ export interface Growth99Deps {
   botVisible: MemberVaultDeps["botVisible"];
   /** Automations follow their bot's model; `record` writes a Settings → Activity row with no person behind it. */
   automations: Omit<AutomationModelDeps, "store" | "log" | "healEveryMs">;
-  /** The Usage page's Antigravity limits: each account's config and last snapshot. */
-  usageLimits: Pick<LimitsRouteDeps, "configs" | "snapshot">;
+  /** The Usage page's limits: each account's config and last snapshot, and upstream's reader of the other providers' CLIs. */
+  usageLimits: Pick<LimitsRouteDeps, "configs" | "snapshot"> & { cli: PlanUsageCli };
 }
 
 export interface Growth99 {
@@ -154,7 +154,7 @@ export function installGrowth99(deps: Growth99Deps): Growth99 {
   deps.routes.push(createLimitsSummaryRoutes({
     ...usageLimits,
     limits: antigravityLimits,
-    planUsage: (configs) => loadPlanUsage({ accounts: planAccountsFromInstances(configs) }),
+    planUsage: (configs) => loadPlanUsage({ accounts: planAccountsFromInstances(configs), cli: deps.usageLimits.cli }),
   }));
   deps.routes.push(createDepartmentBotsRoutes({ ...deps.departmentBots, scope, record: deps.record }));
   deps.routes.push(createDepartmentVaultRoutes({ scope, vault: deps.vault, record: deps.record }));
