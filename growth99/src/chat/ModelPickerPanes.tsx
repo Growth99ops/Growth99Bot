@@ -4,10 +4,11 @@
 // upstream SimpleModelMenu's exact input and actions, so every pick, sign-in and setting goes through upstream's code;
 // on phones and other skins upstream's menu shows unchanged.
 import { useState, type ReactNode } from "react";
-import { Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
+import { EyeOff, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
 
 import { BotAvatar } from "@/components/Avatar";
 import { FavoriteStar } from "@/components/FavoriteStar";
+import { HideModelButton } from "@/components/HideModelButton";
 import { effortLabel } from "@/components/ModelPicker";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
 import type { SimpleModelMenuProps } from "@/components/SimpleModelMenu";
@@ -68,6 +69,7 @@ function ModelRow({ instance, row, onPick }: { instance: InstanceInfo; row: Menu
         </span>
       </button>
       <FavoriteStar instanceId={instance.instanceId} model={row.option.id} name={name} />
+      <HideModelButton instanceId={instance.instanceId} model={row.option.nativeModel ?? row.option.id} name={name} current={row.current} />
     </div>
   );
 }
@@ -111,8 +113,38 @@ function Models({ group, props }: { group: MenuGroup; props: SimpleModelMenuProp
   );
 }
 
+/** The provider's models hidden on this device, folded under their count; each row's eye brings one back. */
+function HiddenModels({ hidden, onPick }: { hidden: SimpleModelMenuProps["menu"]["hidden"]; onPick: SimpleModelMenuProps["onPick"] }) {
+  const [shown, setShown] = useState(false);
+  if (!hidden.length) return null;
+  return (
+    <>
+      <button type="button" data-menu-row tabIndex={-1} className="g99-mp-action" aria-expanded={shown} onClick={() => setShown((open) => !open)}>
+        <EyeOff size={14} aria-hidden="true" />{t("model.hidden", { count: hidden.length })}
+      </button>
+      {shown && hidden.map(({ instance, row }) => <ModelRow key={row.option.id} instance={instance} row={row} onPick={onPick} />)}
+    </>
+  );
+}
+
 function Reasoning({ thinking }: { thinking: NonNullable<SimpleModelMenuProps["thinking"]> }) {
-  if ("variants" in thinking) return <div className="g99-mp-reasoning">{thinking.variants}</div>;
+  if ("variants" in thinking) {
+    return (
+      <div className="g99-mp-reasoning">
+        <span className="g99-mp-text">
+          <span className="g99-mp-name">{t("model.simple.reasoning")}</span>
+          {thinking.hint && <span className="g99-mp-sub">{thinking.hint}</span>}
+        </span>
+        <div role="group" aria-label="Reasoning effort" className="g99-mp-seg" data-wrap="">
+          <button type="button" aria-pressed={thinking.current === undefined} title={t("model.variant.clearHint")} onClick={thinking.onReset}>{t("model.variant.session")}</button>
+          {thinking.variants.map((option) => (
+            <button key={option.id} type="button" aria-pressed={thinking.current === option.id} title={t("model.variant.use", { variant: option.label })}
+              onClick={() => thinking.onPick(option.id)}>{option.label}</button>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const auto = thinking.current === undefined;
   const hint = auto ? t("model.simple.thinkingAuto") : t(`model.simple.effortHint.${thinking.current!}`);
   return (
@@ -219,6 +251,7 @@ function Panes(props: SimpleModelMenuProps) {
           {selected?.id === FAVORITES
             ? menu.favorites.map(({ instance, row }) => <ModelRow key={`${instance.instanceId}\n${row.option.id}`} instance={instance} row={row} onPick={props.onPick} />)
             : selected?.group && <Models group={selected.group} props={props} />}
+          {selected?.group && <HiddenModels key={selected.id} hidden={menu.hidden.filter(({ instance }) => instance === selected.group?.instance)} onPick={props.onPick} />}
           {menu.results === 0 && <p className="g99-mp-note">{t("model.noMatch", { query: menu.query })}</p>}
         </div>
         {props.thinking && <Reasoning thinking={props.thinking} />}

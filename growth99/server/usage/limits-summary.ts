@@ -10,7 +10,7 @@ import { antigravityAccounts, type AntigravityLimits } from "./limits.ts";
 
 export const LIMITS_SUMMARY_PATH = "/api/growth99/usage/limits-summary";
 
-const PLAN_DRIVERS = new Set(["antigravityAgent", "claudeAgent", "codex", "opencodeGo"]);
+const PLAN_DRIVERS = new Set(["antigravityAgent", "claudeAgent", "codex", "grokAgent", "opencodeGo"]);
 
 /** Signed in and running, or reporting limits, as the Usage page counts a connected account. Pay-per-use keys and
  * custom endpoints have no plan limits and are left out. */

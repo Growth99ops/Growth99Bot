@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { BotLogins } from "../../../server/bot-logins.ts";
 import { BitwardenLogins } from "../../../server/host/bitwarden-vault.ts";
+import { chooseLogin, prepareFillLogin } from "../../../server/login-choose.ts";
 import { fillLogin, type FillLoginDeps } from "../../../server/login-fill.ts";
 import type { OnePasswordLogins } from "../../../server/onepassword.ts";
 import type { RouteContext } from "../../../server/routes/pass.ts";
@@ -127,20 +128,31 @@ describe("which bots may use a Bitwarden item", () => {
 });
 
 describe("a login a bot is asked for", () => {
+  it("is prepared for filling when asked for by its name, with the bots chosen for it", async () => {
+    const { logins } = await connected();
+    await call("PUT", { id: "bitwarden:i-seo:google.com", bots: ["seo"] });
+    const candidates = (host: string, url?: string) => logins.candidates("seo", host, url, "search console");
+    const choice = await chooseLogin({ username: "search console", botId: "seo", submit: true, candidates, available: async () => [] }, PAGE);
+    if (choice.kind !== "login") throw new Error("no login was chosen");
+    const prepared = await prepareFillLogin(choice.login, { host: choice.pageHost, topUrl: PAGE, wantedUsername: choice.wantedUsername });
+    expect(prepared).toMatchObject({ ok: true, login: { username: "seo@example.test", name: "Search Console", bots: ["seo"], botId: "seo" }, secrets: { password: "fake-pass-i-seo" } });
+  });
+
   it("is found by username or by its Bitwarden name", async () => {
     const { logins } = await connected();
     expect((await fillAs(logins, "seo")).text).toBe('There are 2 saved logins for accounts.google.com: ads@example.test (named "Google Ads"), seo@example.test (named "Search Console"). Call fill_login again with the username or the name to use.');
     for (const asked of ["seo@example.test", "search console", "seo"]) expect((await fillAs(logins, "seo", asked)).text, asked).not.toMatch(/No saved login|There are 2/u);
   });
 
-  it("is found when it was added in Bitwarden after the last read, asking Bitwarden at most once a minute", async () => {
+  it("is found when it was added in Bitwarden after the last read, asking Bitwarden at most once every five seconds", async () => {
     const { vault, logins } = await connected();
     items.push(google("i-new", "Analytics", "analytics@example.test"));
+    clock += 6_000;
     expect((await fillAs(logins, "seo", "analytics@example.test")).text).not.toContain("No saved login");
     expect(logins.sitesFor("seo").map((login) => login.username)).toContain("analytics@example.test");
     items.push(google("i-later", "Later", "later@example.test"));
     expect((await fillAs(logins, "seo", "later@example.test")).text).toContain("No saved login");
-    clock += 61_000;
+    clock += 6_000;
     expect((await fillAs(logins, "seo", "later@example.test")).text).not.toContain("No saved login");
     expect(JSON.stringify(vault.items())).not.toContain("fake-pass");
   });

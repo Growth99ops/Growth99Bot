@@ -19,7 +19,7 @@ export interface PlanProvider {
   models?: Array<{ name: string; windows: PlanExtra[] }>;
   email?: string;
 }
-export interface PlanUsageReport { fetchedAt: string; providers: PlanProvider[] }
+export interface PlanUsageReport { fetchedAt: string; providers: PlanProvider[]; /** Grok's own read is still running; its rows are left out. */ grokPending?: boolean }
 
 export type Meter = LimitWindow;
 
@@ -113,7 +113,7 @@ export function claudeTokenSignIn(instance: Pick<InstanceInfo, "driverKind" | "s
 }
 
 /** Why an account shows no limits, in plain words. `antigravityReading`: its row from `agy usage` is still on its way. */
-export function whyNoLimits(instance: InstanceInfo, row: PlanProvider | undefined, state: { reading: boolean; antigravityReading: boolean; antigravityFailed: boolean }): string {
+export function whyNoLimits(instance: InstanceInfo, row: PlanProvider | undefined, state: { reading: boolean; grokReading?: boolean; antigravityReading: boolean; antigravityFailed: boolean }): string {
   if (claudeTokenSignIn(instance) && !row?.ok) return CLAUDE_TOKEN_LIMITS;
   if (row && !row.ok) {
     if (row.driver === "antigravity" && row.error) return row.error;
@@ -125,7 +125,7 @@ export function whyNoLimits(instance: InstanceInfo, row: PlanProvider | undefine
     if (state.antigravityReading) return "Reading limits…";
     if (state.antigravityFailed) return "Couldn't read Antigravity's limits. Try Refresh.";
   }
-  if (state.reading) return "Reading limits…";
+  if (state.reading || (state.grokReading && instance.driverKind === "grokAgent")) return "Reading limits…";
   if (instance.access === "api" || instance.access === "custom") return "Pay-per-use key: no plan limits, billed per use.";
   if (instance.snapshot.authenticated === false) return "Signed out. Sign in again in Settings → AI.";
   return "This provider does not share its plan limits.";

@@ -1,10 +1,14 @@
 import { PeopleSettings } from "../../../../growth99/src/screens/settings/PeopleCards"; // growth99: organization membership
+import { useState } from "react";
 import { t } from "@/lib/i18n";
+import { useOwnerOrAdmin } from "@/lib/use-owner-or-admin";
+import { useBotsApartFromTurns } from "@/state/apart-from-turns";
 import { useStoreSelector } from "@/state/store-select";
 import { useTeamPeople } from "@/state/team-people";
 import { TeamPeopleCard } from "../../CloudAccountSettings";
 import { ActivitySection } from "../../ActivitySection";
 import { AttachmentStorageSettings } from "../../AttachmentStorageSettings";
+import { MaskedWords } from "../../MaskedWords";
 import { AccessOverview } from "../../bot-access/AccessOverview";
 import { PeopleSection } from "../../PeopleSection";
 import { SettingsGroup, SettingsRows } from "../../SettingsPrimitives";
@@ -18,7 +22,16 @@ import { DepartmentAccessCard } from "../../../../growth99/src/DepartmentAccessC
 import { DepartmentVault } from "../../../../growth99/src/DepartmentVault"; import { MemberVault } from "../../../../growth99/src/MemberVault";
 
 export function VaultPage() {
-  return <div data-settings-block="saved" className="flex flex-col gap-6">{/* growth99: a member's own Vault and a department admin's */}<MemberVault /><DepartmentVault /><VaultSettings /></div>;
+  const ownerOrAdmin = useOwnerOrAdmin(), bots = useBotsApartFromTurns();
+  const [vaultRevision, reloadVault] = useState(0);
+  const [maskRevision, reloadMasks] = useState(0);
+  return (
+    <div data-settings-block="saved" className="flex flex-col gap-6">
+      {/* growth99: a member's own Vault and a department admin's */}<MemberVault /><DepartmentVault />
+      <VaultSettings revision={vaultRevision} onChange={() => reloadMasks(n => n + 1)} />
+      {ownerOrAdmin !== false && <MaskedWords bots={bots} revision={maskRevision} onChange={() => reloadVault(n => n + 1)} />}
+    </div>
+  );
 }
 
 export function DataPage() {
