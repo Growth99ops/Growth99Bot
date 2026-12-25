@@ -18,7 +18,7 @@ import { useMenuMotion } from "../MenuMotion";
 import { modelMenuKey, modelMenuPointerMove } from "../model-menu-keys";
 import { SIMPLE_POPOVER_WIDTH } from "../ModelPicker"; import { v6PickerWidth } from "../../../growth99/src/chat/ModelPickerPanes"; // growth99: Version 6 model menu
 import { InstanceProviderMark } from "../ProviderIcons";
-import { SimpleModelList } from "../SimpleModelMenu";
+import { BackupModelList as SimpleModelList } from "../../../growth99/src/chat/BackupModelList"; // growth99: two panes
 import { BackupReasoning } from "../BackupReasoning";
 import { buttonCls, TrashButton } from "./rows";
 import { sameFields, useStoreActions, useStoreDispatch, useStoreSelector } from "@/state/store-select";

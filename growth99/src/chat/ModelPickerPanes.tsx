@@ -11,7 +11,7 @@ import { FavoriteStar } from "@/components/FavoriteStar";
 import { HideModelButton } from "@/components/HideModelButton";
 import { effortLabel } from "@/components/ModelPicker";
 import { InstanceProviderMark } from "@/components/ProviderIcons";
-import type { SimpleModelMenuProps } from "@/components/SimpleModelMenu";
+import type { SimpleModelListProps } from "@/components/SimpleModelMenu";
 import { t } from "@/lib/i18n";
 import { useEngineLimits, type EngineLimit } from "@/lib/limit-resets";
 import { modelOptionLabel } from "@/lib/model-label";
@@ -51,7 +51,7 @@ function providerState(group: MenuGroup, limit: EngineLimit | undefined): { tone
   return { tone: "ready", line: group.note ?? group.account ?? "Ready" };
 }
 
-function ModelRow({ instance, row, onPick }: { instance: InstanceInfo; row: MenuModelRow; onPick: SimpleModelMenuProps["onPick"] }) {
+function ModelRow({ instance, row, onPick }: { instance: InstanceInfo; row: MenuModelRow; onPick: SimpleModelListProps["onPick"] }) {
   const name = modelOptionLabel(row.option);
   const note = modelNote(row.option.id, name);
   const reason = row.blocked ? t(row.option.needsCliUpdate ? "chat.claudeUpdate.offer" : "model.orgBlocked") : undefined;
@@ -74,7 +74,7 @@ function ModelRow({ instance, row, onPick }: { instance: InstanceInfo; row: Menu
   );
 }
 
-function Models({ group, props }: { group: MenuGroup; props: SimpleModelMenuProps }) {
+function Models({ group, props }: { group: MenuGroup; props: SimpleModelListProps }) {
   const { instance, body } = group;
   if (body.kind === "policy") return <p className="g99-mp-note">{t("policy.managedBy", { organization: body.organization })}</p>;
   if (body.kind === "setUp" || body.kind === "signIn") {
@@ -114,7 +114,7 @@ function Models({ group, props }: { group: MenuGroup; props: SimpleModelMenuProp
 }
 
 /** The provider's models hidden on this device, folded under their count; each row's eye brings one back. */
-function HiddenModels({ hidden, onPick }: { hidden: SimpleModelMenuProps["menu"]["hidden"]; onPick: SimpleModelMenuProps["onPick"] }) {
+function HiddenModels({ hidden, onPick }: { hidden: SimpleModelListProps["menu"]["hidden"]; onPick: SimpleModelListProps["onPick"] }) {
   const [shown, setShown] = useState(false);
   if (!hidden.length) return null;
   return (
@@ -127,7 +127,7 @@ function HiddenModels({ hidden, onPick }: { hidden: SimpleModelMenuProps["menu"]
   );
 }
 
-function Reasoning({ thinking }: { thinking: NonNullable<SimpleModelMenuProps["thinking"]> }) {
+function Reasoning({ thinking }: { thinking: NonNullable<SimpleModelListProps["thinking"]> }) {
   if ("variants" in thinking) {
     return (
       <div className="g99-mp-reasoning">
@@ -166,7 +166,7 @@ function Reasoning({ thinking }: { thinking: NonNullable<SimpleModelMenuProps["t
 
 const FAVORITES = "favorites";
 
-function Panes(props: SimpleModelMenuProps) {
+function Panes(props: SimpleModelListProps) {
   const { menu, query, bot, botModel } = props;
   const limits = useEngineLimits();
   const pool = useAccountPool();
@@ -248,6 +248,7 @@ function Panes(props: SimpleModelMenuProps) {
           )}
           {selected && <div className="g99-mp-heading">{selected.heading ?? selected.label}</div>}
           {selected?.how && <p data-g99-pool-entry="" className="g99-mp-note">{selected.how}</p>}
+          {selected?.group?.note && <p data-g99-provider-note="" className="g99-mp-note">{selected.group.note}</p>}
           {selected?.id === FAVORITES
             ? menu.favorites.map(({ instance, row }) => <ModelRow key={`${instance.instanceId}\n${row.option.id}`} instance={instance} row={row} onPick={props.onPick} />)
             : selected?.group && <Models group={selected.group} props={props} />}
@@ -272,6 +273,6 @@ function Panes(props: SimpleModelMenuProps) {
 /** Version 6's two panes on the Growth99 skins at desktop width, read when upstream's SimpleModelMenu renders (it is
  * re-rendered as the menu opens); null elsewhere, where upstream's menu shows. Not a hook: upstream calls the menu as a
  * plain function in its tests. */
-export function v6ModelMenu(props: SimpleModelMenuProps): ReactNode {
+export function v6ModelMenu(props: SimpleModelListProps): ReactNode {
   return growth99Desktop() ? <Panes {...props} /> : null;
 }

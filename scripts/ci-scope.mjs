@@ -665,8 +665,8 @@ export function prDeferredE2e(files, graph, deferred = PR_DEFERRED_E2E) {
   }).map(([test]) => test);
 }
 
-/** The test files vite.config.ts's include names (ci-scope.test.ts holds them equal). */
-export const VITEST_INCLUDE = /^(?:(?:evals|server|src|shared|packages|companion|enterprise|connector)\/.+\.test\.ts|electron\/.+\.test\.mjs|scripts\/.+\.test\.(?:mjs|ts))$/;
+/** The test files vite.config.ts's include names (ci-scope.test.ts holds them equal). growth99: its folder too. */
+export const VITEST_INCLUDE = /^(?:(?:evals|server|src|shared|packages|companion|enterprise|connector|growth99)\/.+\.test\.ts|electron\/.+\.test\.mjs|scripts\/.+\.test\.(?:mjs|ts))$/;
 
 /** The tests a pull request that runs only the tests its change reaches (prAffectedTests) runs whatever it changes: fast
  * e2e files over a turn, a thread, a failed turn, Cloud send and a Team, and the slow files that caught a real break on

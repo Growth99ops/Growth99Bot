@@ -197,11 +197,14 @@ posixOnly("Growth99 department access, end to end", () => {
       const query = `from=${today}&to=${today}&tz=UTC`;
       const scoped = await api("GET", `/api/growth99/usage/insights?${query}`, undefined, ANKUR);
       expect(scoped.status, JSON.stringify(scoped.body)).toBe(200);
-      expect(scoped.body.totals.turns).toBe(1);
+      // Upstream books a free setup-suggestions turn per new bot here, so spend and bots tell the departments apart.
+      expect(scoped.body.totals.costUsd).toBe(0.5);
       expect(scoped.body.bots.map((bot: { label: string }) => bot.label)).toEqual(["Deployer"]);
-      expect((await api("GET", `/api/growth99/usage/insights?${query}`)).body.totals.turns).toBe(2);
-      expect((await api("GET", "/api/growth99/usage/all-time?tz=UTC", undefined, ANKUR)).body.totals.turns).toBe(1);
-      expect(Object.keys((await api("GET", `/api/growth99/usage/accounts?from=${today}&to=${today}`, undefined, ANKUR)).body.accounts)).toEqual(["engine-DevOps"]);
+      expect((await api("GET", `/api/growth99/usage/insights?${query}`)).body.totals.costUsd).toBe(1);
+      expect((await api("GET", "/api/growth99/usage/all-time?tz=UTC", undefined, ANKUR)).body.totals.costUsd).toBe(0.5);
+      const accounts = Object.keys((await api("GET", `/api/growth99/usage/accounts?from=${today}&to=${today}`, undefined, ANKUR)).body.accounts);
+      expect(accounts).toContain("engine-DevOps");
+      expect(accounts).not.toContain("engine-Infra");
       expect((await api("GET", `/api/usage/insights?${query}`, undefined, ANKUR)).status).toBe(403);
       expect((await api("GET", "/api/plan-usage", undefined, ANKUR)).status).toBe(403);
       for (const path of [`/api/growth99/usage/insights?${query}`, "/api/growth99/usage/all-time?tz=UTC", `/api/growth99/usage/accounts?from=${today}&to=${today}`]) {
