@@ -17,7 +17,7 @@ plugged in, and each such place is a short hook marked with a `growth99:` commen
    hook does. That list is the checklist for every upstream merge.
 4. **Server features register in `growth99/server/index.ts`** (`installGrowth99`). `server/index.ts` calls it once;
    do not add more lines there. New routes go under `/api/growth99/…`. They are admin-only unless you add them to
-   upstream's `CLIENT_ALLOW` (`server/request-auth.ts`), which is an upstream edit and needs a CUSTOMIZATIONS.md row.
+   `growth99/server/client-allow.ts`, which upstream's `CLIENT_ALLOW` (`server/request-auth.ts`) includes.
 5. **Data goes in `<data dir>/growth99/`** (for example `~/.openmausbot/growth99/`), never in upstream's files.
 6. **UI text is plain English in the component**, not in `src/locales/`. Upstream changes its locale files often,
    and adding keys there would cause merge conflicts.
@@ -1062,6 +1062,13 @@ backup list to add, reorder or remove the AIs it moves to at a usage limit. Chan
 the model menu right there (upstream's `ModelPicker` for the bot's own model), not Bot settings. The **Settings** icon opens
 upstream's full Bot settings in the same panel; the panel then keeps opening on Settings in that browser until
 **Profile** (in the panel's header) is pressed.
+
+**Grok Build can be a backup.** An AI can take over only when it has every tool the bot's main AI has. Grok Build may control
+"This computer" only for a bot at Full access (it cannot ask a person first), and upstream read that as not having the
+tool, so it refused Grok Build behind every other AI. It now counts as having it. The Full access rule itself is unchanged:
+below Full access a turn on Grok Build never gets This computer. Another Grok Build sign-in still never carries a usage
+limit. Chat-only AIs (the API key ones, such as Grok's API) still cannot back up a bot that works in files; the menu says
+why above their models. Code: `growth99/shared/recovery-tools.ts`, `growth99/src/chat/BackupModelList.tsx`.
 
 ### Switching between sign-ins of the same plan: not built, on purpose
 

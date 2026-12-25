@@ -1,6 +1,6 @@
 // Loopback requests (Host and Origin both loopback) or paired sessions (bearer, cookie, stream ticket); a session swaps the loopback rule for same-origin (CSRF) and a scope check.
 // Browsers never get loopback trust: a page a bot opens is a browser on this machine too.
-import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
+import type { IncomingHttpHeaders, IncomingMessage } from "node:http"; import { GROWTH99_CLIENT_ALLOW } from "../growth99/server/client-allow.ts"; // growth99
 import { timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { normalizeClientPlatform, type SessionClientPlatform } from "../shared/session-device.ts";
@@ -14,8 +14,6 @@ import type { Scope, SessionRecord, SessionRegistry, TicketPurpose } from "./ses
 import { denyReason as companionDenial, isCompanionNotice } from "../companion/src/routes.ts";
 import type { ServerTextParams } from "../shared/server-text.ts";
 import { userError, type UserError, type UserErrorKey } from "./user-errors.ts";
-import { membersSignInToMcp } from "../growth99/server/connected-tools/mcp-card-sign-in.ts"; // growth99: members sign in to shared MCP servers (growth99/README.md)
-import { membersChangeWebhooks } from "../growth99/server/automations/member-webhooks.ts"; // growth99: members change webhook automations of bots they see (growth99/README.md)
 
 /** `owner`: the machine's owner. `service`: a shared server where every bot's shell is a loopback caller too,
  * so loopback without a session may reach only SERVICE_ALLOW. */
@@ -348,8 +346,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{
   methods: readonly string[];
   path: RegExp;
   feature?: "sharedComputers" | "perBotLocalVm";
-  memberOnly?: boolean;
-  when?: () => boolean; // growth99
+  memberOnly?: boolean; when?: () => boolean; // growth99: `when`
 }> = [
   { methods: ["GET"], path: /^\/api\/auth\/session$/ },
   { methods: ["GET"], path: /^\/api\/notifications$/ },
@@ -611,35 +608,7 @@ export const CLIENT_ALLOW: ReadonlyArray<{
   // GitHub sign-in: a Team Cloud member's own only; anywhere else the handler takes the owner or an admin alone and never
   // answers with a token (routes/github-sign-in.ts)
   { methods: ["GET"], path: /^\/api\/github\/sign-in$/ },
-  { methods: ["POST"], path: /^\/api\/github\/sign-in\/(?:start|cancel|token|sign-out)$/ },
-  // growth99: everyone reads the custom title and whether they are view-only; department admins manage their own departments (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/(?:branding|me|department-access)$/ },
-  { methods: ["PUT"], path: /^\/api\/growth99\/department-access\/departments$/ },
-  { methods: ["GET", "PUT"], path: /^\/api\/growth99\/organization-people$/ }, // growth99: scoped membership handler
-  { methods: ["GET"], path: /^\/api\/growth99\/organizations$/ }, // growth99: organization list
-  { methods: ["POST"], path: /^\/api\/growth99\/organizations\/select$/ }, // growth99: organization selection
-  // growth99: members add AI accounts and sign in the ones added (never the built-in ones); removing, signing out and changing one stay admins' (growth99/README.md).
-  { methods: ["POST"], path: /^\/api\/instances\/(?:(?:claude|chatgpt|antigravity)-accounts|(?:claude|chatgpt|antigravity)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/auth\/(?:start|complete|cancel))$/ },
-  { methods: ["GET"], path: /^\/api\/instances\/(?:claude|chatgpt|antigravity)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/auth\/status$/ },
-  // growth99: department admins read their departments' usage and Vault and add bots from templates there; each handler checks the admin scope or the department itself; everyone reads the combined AI limits (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/(?:usage\/(?:insights|all-time|accounts|limits-summary)|department-vault|department-bots\/templates)$/ },
-  { methods: ["POST"], path: /^\/api\/growth99\/department-bots\/import$/ },
-  // growth99: department admins add, change and delete Vault items kept to their own departments' bots alone; the handler checks each item and bot (growth99/README.md).
-  { methods: ["POST"], path: /^\/api\/growth99\/department-vault\/(?:secrets|logins)$/ },
-  { methods: ["PATCH", "DELETE"], path: /^\/api\/growth99\/department-vault\/(?:secrets|logins)\/[\w-]{1,128}$/ },
-  // growth99: members with an email sign in to a shared MCP server from Apps and test one reached by URL; the Growth99 gate refuses everyone else who is not an admin (growth99/README.md).
-  { methods: ["GET", "POST", "DELETE"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/sign-in(?:\/[0-9a-f-]{36})?$/, when: membersSignInToMcp },
-  { methods: ["POST"], path: /^\/api\/mcp\/servers\/[a-z][a-z0-9_-]{0,31}\/test$/, when: membersSignInToMcp },
-  // growth99: members see which apps are connected and which can be (account names hidden); connecting and removing stay admins' (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/(?:connectors(?:\/(?:catalog|connected|suggestions))?|mcp\/servers)$/ },
-  // growth99: members create, pause, run, edit and delete webhook automations and copy their address; the webhook routes refuse one whose bot or room they cannot see (growth99/README.md).
-  { methods: ["POST"], path: /^\/api\/webhooks(?:\/[\w-]+\/(?:test|rotate))?$/, when: membersChangeWebhooks },
-  { methods: ["PATCH", "DELETE"], path: /^\/api\/webhooks\/[\w-]+$/, when: membersChangeWebhooks },
-  { methods: ["GET"], path: /^\/api\/webhooks\/[\w-]+\/address$/, when: membersChangeWebhooks },
-  // growth99: a member's own Vault entries on a self-hosted server; the handler reads and changes the session's own alone (growth99/README.md).
-  { methods: ["GET"], path: /^\/api\/growth99\/my-vault$/ },
-  { methods: ["POST"], path: /^\/api\/growth99\/my-vault\/secrets$/ },
-  { methods: ["PATCH", "DELETE"], path: /^\/api\/growth99\/my-vault\/secrets\/[\w-]{1,128}$/ },
+  { methods: ["POST"], path: /^\/api\/github\/sign-in\/(?:start|cancel|token|sign-out)$/ }, ...GROWTH99_CLIENT_ALLOW, // growth99: what members and department admins may also do
   // Signed-in members on a self-hosted server in per-bot Local VM mode may view, wake, and take over their accessible
   // bot's isolated container desktop; shared/pool/VPS/cloud computers and anonymous chat-only pairings stay admin-only.
   { methods: ["GET"], path: /^\/api\/bots\/[\w-]+\/local-computer$/, feature: "perBotLocalVm", memberOnly: true },
@@ -658,8 +627,7 @@ export function requiredScope(
   const upper = method.toUpperCase();
   for (const rule of CLIENT_ALLOW) {
     if (rule.feature && features[rule.feature] !== true) continue;
-    if (rule.when && !rule.when()) continue; // growth99: a row is on only while its Growth99 switch is
-    if (rule.memberOnly && !member) continue;
+    if (rule.memberOnly && !member) continue; if (rule.when && !rule.when()) continue; // growth99: a row is on only while its Growth99 switch is
     if (rule.path.test(path) && rule.methods.includes(upper)) return "client";
   }
   return "admin";

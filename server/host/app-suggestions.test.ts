@@ -197,7 +197,7 @@ describe("the routes", () => {
   };
 
   it("are an admin's, like connecting an app", () => {
-    expect(requiredScope("GET", "/api/connectors/suggestions")).toBe("admin");
+    expect(requiredScope("GET", "/api/connectors/suggestions")).toBe("client"); // growth99: members see the suggestions
     expect(requiredScope("POST", "/api/connectors/suggestions/pick")).toBe("admin");
   });
 
