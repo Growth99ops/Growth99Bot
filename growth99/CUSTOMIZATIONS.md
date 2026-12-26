@@ -19,6 +19,7 @@ merge conflicts, these are the only places to look. After the merge, check that 
 | `server/meetings/engine.ts` | Optional `chrome` on `MeetingComputer`, passed on in the bot's config. | The image's Chrome. |
 | `server/meetings/speech.ts` | `"own"` in the `chunks` provider type. | Transcription on this server. |
 | `server/meetings/meetbot.ts` | The wait for the last words is 480 rounds, not 40 (same line). | Our own transcription can lag behind; without it the end of a meeting is lost. |
+| `server/meetings/meetbot.ts` (Meet's guest form) | The name box is found by label or placeholder; "Continue without microphone and camera" is pressed first (same lines). | Google shows guests more than one form. |
 | `server/meetings/routes.ts`, `server/drivers/agents-meeting-tools.ts` | `client_name` on `join_meeting`; `meetingBotName(…)` for the bot's name; the answer names `record.botName`. | A different name in every client's meeting. |
 | `shared/meetings.ts` | `SHOWN_PRODUCT_NAME` in place of "MausBot" (twice) and its import. | The note-taking notice says Growth99 Bot. |
 | `Dockerfile` (meetings) | A layer in the `server` stage before the engine CLIs. | Display, sound, ffmpeg, Whisper and its models. |

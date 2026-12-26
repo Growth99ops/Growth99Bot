@@ -435,14 +435,14 @@ export const ADAPTERS: Record<MeetbotPlatform, Adapter> = {
       return url.toString();
     },
     async prejoin(page, name, until, emit) {
-      const nameField: Spec = { css: 'input[type="text"][aria-label="Your name"], input[type="text"][placeholder="Your name"], input[type="text"][aria-label*="your name" i]' };
+      const nameField: Spec = { css: 'input[aria-label*="your name" i], input[placeholder*="your name" i]' };
       const join: Spec = { css: "button", text: "^(ask to join|join now|switch here)\\b" };
       let signedIn = false;
       while (Date.now() < until) {
         const probe = await page.probe();
         if (probe.notFound || probe.home) return "not_found";
         if (probe.blocked) return "meet_refused";
-        if (await page.exists(nameField)) break;
+        if (!(await page.click({ css: "button", text: "^continue without (microphone|camera)" })) && (await page.exists(nameField))) break;
         const account: string | null = await page.op({ op: "account" });
         if (account && (await page.exists(join))) {
           signedIn = true;

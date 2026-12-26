@@ -13,11 +13,13 @@ import { meetingBotName } from "../shared/meeting-name.ts";
 
 const CLIENTS = [
   { client: "Smile Dental", code: "aaa-bbbb-ccc", speaker: "Alice", says: "Please send the new website design before Friday. We also need more photos of the clinic.", hears: ["website", "friday"], never: ["invoice", "budget"] },
-  { client: "Glow Medspa", code: "ddd-eeee-fff", speaker: "Robert", says: "The monthly budget is too high for us. Can you explain the last invoice to our manager?", hears: ["budget", "invoice"], never: ["website", "friday"] },
+  { client: "Glow Medspa", code: "ddd-eeee-fff", speaker: "Robert", says: "The monthly budget is too high for us. Can you explain the last invoice to our manager?", hears: ["budget", "invoice"], never: ["website", "friday"], newForm: true },
 ];
 
-const page = (speaker: string, audio: string) => `<!doctype html><title>Pretend meeting</title><body>
-<div id="before"><input type="text" aria-label="Your name"><button id="ask">Ask to join</button></div>
+const page = (speaker: string, audio: string, newForm = false) => `<!doctype html><title>Pretend meeting</title><body>
+<div id="before">${newForm
+  ? `<button onclick="this.nextElementSibling.hidden = false; this.remove()">Continue without microphone and camera</button><div hidden><input placeholder="Enter your name"><button id="ask">Ask to join</button></div>`
+  : `<input type="text" aria-label="Your name"><button id="ask">Ask to join</button>`}</div>
 <script>
 const speaker = ${JSON.stringify(speaker)};
 document.getElementById("ask").onclick = () => {
@@ -66,7 +68,7 @@ const server = createServer((req, res) => {
   const client = CLIENTS.find(({ code }) => path.startsWith(`/${code}`));
   if (!client) return void res.writeHead(404).end();
   if (path.endsWith(".wav")) return void res.writeHead(200, { "content-type": "audio/wav" }).end(readFileSync(join(work, `${client.code}.wav`)));
-  res.writeHead(200, { "content-type": "text/html" }).end(page(client.speaker, `/${client.code}.wav`));
+  res.writeHead(200, { "content-type": "text/html" }).end(page(client.speaker, `/${client.code}.wav`, client.newForm));
 });
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
