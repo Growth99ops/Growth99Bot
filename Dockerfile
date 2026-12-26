@@ -262,6 +262,18 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends bubblewrap socat \
   && rm -rf /var/lib/apt/lists/* \
   && bwrap --version && socat -V | head -1 && perl -e 'exit 0'
+# growth99: meetings on this server (growth99/server/meetings): a display and a sound server for each meeting's Chrome, and
+# Whisper with its models in the image, so a meeting never waits for a download and no audio leaves the server.
+ARG FASTER_WHISPER_VERSION=1.2.1
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends xvfb pulseaudio ffmpeg python3 python3-venv \
+  && rm -rf /var/lib/apt/lists/* \
+  && python3 -m venv /opt/growth99-meetings/venv \
+  && /opt/growth99-meetings/venv/bin/pip install --no-cache-dir --disable-pip-version-check faster-whisper==${FASTER_WHISPER_VERSION} \
+  && HOME=/tmp/omb-build-home /opt/growth99-meetings/venv/bin/python -c "from faster_whisper import download_model; [download_model(name, output_dir='/opt/growth99-meetings/models/' + name) for name in ('small.en', 'base.en')]" \
+  && rm -rf /tmp/omb-build-home /opt/growth99-meetings/models/*/.cache \
+  && test -s /opt/growth99-meetings/models/small.en/model.bin && test -s /opt/growth99-meetings/models/base.en/model.bin
+ENV G99_MEETINGS_DIR=/opt/growth99-meetings
 # Optional engine CLIs baked into the image (space-separated npm packages).
 ARG ENGINES=""
 RUN if [ -n "$ENGINES" ]; then HOME=/tmp/omb-build-home npm install -g --no-audit --no-fund $ENGINES && rm -rf /tmp/omb-build-home /tmp/node-compile-cache; fi

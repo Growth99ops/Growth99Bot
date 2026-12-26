@@ -18,6 +18,7 @@ import type { RoutineManager } from "../routines.ts";
 import { conversationLanguage, serverLine } from "../server-lines.ts";
 import type { BotRecord, Store } from "../store.ts";
 import type { TurnOwner } from "../turn-resources.ts";
+import { ownServerMeetings, OWN_SERVER } from "../../growth99/server/meetings/own-server.ts"; // growth99: meetings on this server
 
 const START_BUDGET_MS = 150_000;
 const BUSY_WAIT_MS = 15 * 60_000;
@@ -42,12 +43,13 @@ export type MeetingsHostRoutes = Omit<MeetingRouteDeps, "meetings" | "computerOw
 export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => MeetingsHostRoutes) {
   const { cfg, store } = deps;
   const engine = createBotEngine();
+  const own = ownServerMeetings(deps.dataDir, deps.log); // growth99: this server first, then a cloud computer
   const speaker = (record: MeetingRecord) => {
     const bot = store.bot(record.botId);
     return bot ? { id: bot.id, name: bot.name, color: bot.color } : null;
   };
 
-  const computer = (boxId: string): MeetingComputer => ({
+  const computer = (boxId: string): MeetingComputer => own.computer(boxId) ?? ({ // growth99
     async run(command, timeoutMs) {
       const result = await boat.runCommand(cfg, boxId, boat.isolatedRemoteCommand(command), { timeoutMs });
       return { ok: result.ok, stdout: result.stdout, stderr: result.stderr };
@@ -70,10 +72,11 @@ export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => Meet
   const meetings = createMeetings({
     dataDir: deps.dataDir,
     engine,
-    speech: (record) => speechSource(cfg, { local: record.local === true }),
+    speech: (record) => own.speech() /* growth99 */ ?? speechSource(cfg, { local: record.local === true }),
     async computerFor(record) {
       const bot = store.bot(record.botId);
       if (!bot) return { error: "The bot is gone." };
+      const here = own.computerFor(record); if (here) return here; // growth99
       if (!boat.boatConfigured(cfg)) return { error: "Meeting notes need a cloud computer, and none is set up here." };
       const machine = record.owner === bot.id
         ? await deps.power().start(bot, { threadId: `meeting:${record.id}`, generation: record.id }, { budgetMs: START_BUDGET_MS })
@@ -83,7 +86,7 @@ export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => Meet
       return { boxId: machine.id };
     },
     computer,
-    touch: (owner) => deps.power().used(owner),
+    touch: (owner) => { if (owner !== OWN_SERVER) deps.power().used(owner); }, // growth99
     card: {
       show(record) {
         const bot = speaker(record);
@@ -117,6 +120,7 @@ export function createMeetingsHost(deps: MeetingsHostDeps, routeDeps: () => Meet
     computerOwner(botId) {
       const bot = store.bot(botId);
       if (!bot) return { error: "The bot is gone." };
+      if (own.here) return OWN_SERVER; // growth99
       if (!boat.boatConfigured(cfg)) return { error: MEETINGS_NEED_CLOUD_COMPUTER };
       return deps.computerOwner(bot);
     },

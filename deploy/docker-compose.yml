@@ -60,6 +60,8 @@ services:
       # Raises the most bots one workspace holds from 100, up to 10000, when .env sets it
       # (docs/self-hosting.md, "How many bots").
       OMB_MAX_WORKSPACE_BOTS:
+      # growth99: how many meetings bots may be in at once on this server (6 when unset; growth99/README.md, "Meetings").
+      G99_MEETINGS_AT_ONCE:
       # "service": programs on this server, bots' commands and this server's own openmausbot command included, must
       # sign in (docs/self-hosting.md, "Loopback trust").
       OMB_LOOPBACK_TRUST:

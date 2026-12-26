@@ -10,7 +10,7 @@ import type { json } from "../harness/http.ts";
 import { recordsText } from "../records-block.ts";
 import { PASS } from "../routes/table.ts";
 import { notesCard, type MeetingNotes } from "./cards.ts";
-import { MeetingError, transcriptText, type Meetings } from "./manager.ts";
+import { MeetingError, transcriptText, type Meetings } from "./manager.ts"; import { meetingBotName } from "../../growth99/shared/meeting-name.ts"; // growth99: client names
 
 export interface MeetingRouteContext {
   method: string;
@@ -41,7 +41,7 @@ export interface MeetingRouteDeps {
 
 const id = z.string().min(1).max(80);
 const schemas = {
-  join: z.object({ link: z.string().max(2_000).optional(), note: z.string().max(200).optional(), every_calendar_meeting: z.boolean().optional(), local_transcription: z.boolean().optional() }),
+  join: z.object({ link: z.string().max(2_000).optional(), note: z.string().max(200).optional(), client_name: z.string().max(120).optional() /* growth99 */, every_calendar_meeting: z.boolean().optional(), local_transcription: z.boolean().optional() }),
   status: z.object({ meeting_id: id, page: z.number().int().min(1).optional() }),
   chat: z.object({ meeting_id: id, text: z.string().trim().min(1).max(1_500) }),
   leave: z.object({ meeting_id: id }),
@@ -68,12 +68,12 @@ export function createMeetingRoutes(deps: MeetingRouteDeps) {
         if (!input.link) return { status: 400, error: "Give the meeting link, or every_calendar_meeting: true." };
         const owner = deps.computerOwner(botId);
         if (typeof owner !== "string") return { status: 409, error: owner.error };
-        const { record, already } = meetings.join({ botId, botName: ctx.bot.name, threadId: ctx.threadId, owner, link: input.link, ...(input.note ? { note: input.note } : {}), ...(input.local_transcription ? { local: true } : {}), person: deps.personName(ctx.threadId) });
+        const { record, already } = meetings.join({ botId, botName: meetingBotName(ctx.bot.name, input.client_name) /* growth99 */, threadId: ctx.threadId, owner, link: input.link, ...(input.note ? { note: input.note } : {}), ...(input.local_transcription ? { local: true } : {}), person: deps.personName(ctx.threadId) });
         return {
           status: 200,
           text: already
             ? `You are already in this meeting: meeting_id ${record.id} (${record.phase.replace("_", " ")}).`
-            : `meeting_id ${record.id}. Joining the ${MEETING_PLATFORM_NAMES[record.platform]} meeting in the background as "${ctx.bot.name} (notes)"; the host has to let you in (up to 10 minutes). A card in this conversation follows it. You will get each @notes question and the notes request as their own turns.`,
+            : `meeting_id ${record.id}. Joining the ${MEETING_PLATFORM_NAMES[record.platform]} meeting in the background as "${record.botName} (notes)"; the host has to let you in (up to 10 minutes). A card in this conversation follows it. You will get each @notes question and the notes request as their own turns.`,
         };
       }
       case "status": {

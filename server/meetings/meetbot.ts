@@ -435,14 +435,14 @@ export const ADAPTERS: Record<MeetbotPlatform, Adapter> = {
       return url.toString();
     },
     async prejoin(page, name, until, emit) {
-      const nameField: Spec = { css: 'input[type="text"][aria-label="Your name"], input[type="text"][placeholder="Your name"], input[type="text"][aria-label*="your name" i]' };
+      const nameField: Spec = { css: 'input[aria-label*="your name" i], input[placeholder*="your name" i]' };
       const join: Spec = { css: "button", text: "^(ask to join|join now|switch here)\\b" };
       let signedIn = false;
       while (Date.now() < until) {
         const probe = await page.probe();
         if (probe.notFound || probe.home) return "not_found";
         if (probe.blocked) return "meet_refused";
-        if (await page.exists(nameField)) break;
+        if (!(await page.click({ css: "button", text: "^continue without (microphone|camera)" })) && (await page.exists(nameField))) break;
         const account: string | null = await page.op({ op: "account" });
         if (account && (await page.exists(join))) {
           signedIn = true;
@@ -897,7 +897,7 @@ export function chunkStream(emit: SessionParts["emit"], takeWords: Mail["takeWor
     async stop() {
       flush();
       await Promise.all(encoding);
-      for (let i = 0; i < 40 && answered < sent; i++) await sleep(250);
+      for (let i = 0; i < 480 && answered < sent; i++) await sleep(250); // growth99: up to 2 minutes, our own transcription can lag behind
       clearInterval(words);
     },
   };
