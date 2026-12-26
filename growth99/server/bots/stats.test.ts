@@ -34,6 +34,12 @@ describe("botStats", () => {
     expect(stats.averageTurnLastWeekMs).toBe(47_000);
   });
 
+  it("counts a turn that ran on two models once, with both models' spend", () => {
+    const turn = { turnId: "turn-1", trigger: { kind: "bot", botId: "chief" } } as const;
+    const stats = botStats([timed(1, 40, { ...turn, model: "opus", costUsd: 2 }), timed(1, 40, { ...turn, model: "haiku", costUsd: 1 })], "site", NOW);
+    expect(stats).toMatchObject({ runsThisWeek: 1, handoffsIn: 1, spend30Usd: 3 });
+  });
+
   it("counts work other bots handed it in 30 days and names who handed most", () => {
     const stats = botStats([
       row(1, { trigger: { kind: "bot", botId: "chief" } }),

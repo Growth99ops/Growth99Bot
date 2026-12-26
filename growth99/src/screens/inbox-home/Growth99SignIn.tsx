@@ -13,6 +13,10 @@ import { Growth99Robot, type RobotBot } from "../team-apps-usage/Growth99Robot";
 export interface SignInPage {
   environment: EnvironmentDescriptor | null;
   connected: boolean;
+  /** Signed in already, with a link made on the person's own server: the code signs this browser in once more. */
+  pairsAgain: boolean;
+  /** Just signed in, and where the page goes next. */
+  joined: { to: string; name: string } | null;
   opening: boolean;
   initialCode: string | null;
   reason: string | null;
@@ -94,7 +98,7 @@ function SignInAside() {
 
 /** The design's sign-in page: email first wherever the server offers it, the pairing code a link away. */
 export function Growth99SignIn({ page }: { page: SignInPage }) {
-  const { environment, mode, sent, email } = page;
+  const { environment, mode, sent, email, joined } = page;
   const emailOffered = environment?.capabilities.emailSignIn === true;
   const cloudHome = environment?.capabilities.cloudHome === true;
   const team = environment?.capabilities.cloudTeam === true;
@@ -117,7 +121,13 @@ export function Growth99SignIn({ page }: { page: SignInPage }) {
       <div className="g99-signin-card">
         <div className="g99-signin-brand"><Growth99Logo size={38} /><span>Growth99</span></div>
         {where && unencryptedPublic(where) && <p role="alert" className="g99-signin-warn">{t("pair.notEncrypted")}</p>}
-        {page.opening ? (
+        {joined ? (
+          <div role="status" data-pair-joined="">
+            <h1>{t("pair.joined", { name: joined.name })}</h1>
+            <p className="g99-signin-sub">{t("pair.joinedBrowser")}</p>
+            <p className="g99-signin-sub"><a href={joined.to}>{t("pair.openNow")}</a></p>
+          </div>
+        ) : page.opening ? (
           <h1 role="status">{cloudHome ? t("pair.openingCloud") : t("pair.connectingTo", { name: environment?.label ?? t("pair.thisOpenMausBot") })}</h1>
         ) : (
           <>
@@ -127,9 +137,8 @@ export function Growth99SignIn({ page }: { page: SignInPage }) {
             {teamLink && <a className="g99-signin-primary" href={teamLink}>{t("pair.team.open", { team: environment!.label })}</a>}
           </>
         )}
-        {page.opening ? null : page.connected ? (
-          <p className="g99-signin-sub">{t("pair.alreadyConnected")} <a href="/">{t("pair.openApp")}</a></p>
-        ) : mode === "email" ? (
+        {page.connected && !page.opening && !joined && <p className="g99-signin-sub">{t("pair.alreadyConnected")} <a href="/">{t("pair.openApp")}</a></p>}
+        {page.opening || joined || (page.connected && !page.pairsAgain) ? null : mode === "email" ? (
           <form className="g99-signin-form" onSubmit={page.submitEmail}>
             <Field id="signin-email" label="Work email">
               <span className="g99-signin-input">

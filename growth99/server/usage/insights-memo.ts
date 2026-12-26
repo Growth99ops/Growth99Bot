@@ -39,7 +39,7 @@ export function ledgerStamp(dataDir: string, range: { from: Date; to: Date } | "
 
 /** Whose view of the ledger a request reads: rows can read differently per person on a Team Cloud. */
 export function readerKey(auth: RequestAuth): string {
-  return auth.kind === "session" ? `session:${auth.session.id}` : `loopback:${auth.scopes.join(",")}`;
+  return auth.kind === "session" ? `session:${auth.session.id}` : `loopback:${String(auth.scopes)}`;
 }
 
 export interface InsightsMemoOptions {
@@ -49,7 +49,7 @@ export interface InsightsMemoOptions {
 }
 
 export class InsightsMemo {
-  readonly #entries = new Map<string, { stamp: string; at: number; value: unknown }>();
+  readonly #entries = new Map<string, { stamp: string; at: number; value: Promise<unknown> }>();
   readonly #now: () => number;
   readonly #kept: number;
   readonly #maxAgeMs: number;
@@ -61,18 +61,21 @@ export class InsightsMemo {
   }
 
   /** `compute()`'s answer for `key`, or the one kept while `stamp` is unchanged. `minAgeMs`: a kept answer younger than
-   * this is served even after the ledger changed (All time, which a new turn barely moves). */
-  get<T>(key: string, stamp: string, compute: () => T, minAgeMs = 0): T {
+   * this is served even after the ledger changed (All time, which a new turn barely moves). A question asked while its
+   * answer is worked out waits for that answer; one that fails is not kept. */
+  get<T>(key: string, stamp: string, compute: () => Promise<T>, minAgeMs = 0): Promise<T> {
     const now = this.#now();
     const held = this.#entries.get(key);
     if (held && now - held.at < this.#maxAgeMs && (held.stamp === stamp || now - held.at < minAgeMs)) {
       this.#entries.delete(key);
       this.#entries.set(key, held);
-      return held.value as T;
+      return held.value as Promise<T>;
     }
     const value = compute();
     this.#entries.delete(key);
-    this.#entries.set(key, { stamp, at: now, value });
+    const entry = { stamp, at: now, value };
+    this.#entries.set(key, entry);
+    value.catch(() => { if (this.#entries.get(key) === entry) this.#entries.delete(key); });
     while (this.#entries.size > this.#kept) this.#entries.delete(this.#entries.keys().next().value!);
     return value;
   }
@@ -85,9 +88,7 @@ export class InsightsMemo {
 /** One memo for the server: upstream's `/api/usage/insights` and Growth99's usage routes share it. */
 export const insightsMemo = new InsightsMemo();
 
-/** The hook in upstream's `/api/usage/insights`: its summary, kept per reader, question and ledger state. Known open
- * risk: upstream reads the rows before this stamps the files, so a row written in between shows only after the next
- * write or `MAX_AGE_MS`. */
-export function memoUpstreamInsights<T>(dataDir: string, auth: RequestAuth, search: string, range: { from: Date; to: Date }, compute: () => T): T {
+/** The hook in upstream's `/api/usage/insights`: its summary, kept per reader, question and ledger state. */
+export function memoUpstreamInsights<T>(dataDir: string, auth: RequestAuth, search: string, range: { from: Date; to: Date }, compute: () => Promise<T>): Promise<T> {
   return insightsMemo.get(`upstream|${dataDir}|${readerKey(auth)}|${usageOrganization(auth)}|${search}`, ledgerStamp(dataDir, range), compute);
 }

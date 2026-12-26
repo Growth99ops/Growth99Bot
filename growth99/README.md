@@ -262,6 +262,7 @@ desktop (768px and wider). Phones keep upstream's layout with the Growth99 colou
     in the list until you leave the Inbox (the server files it under Done at once), so the lines never jump;
   - Sign in: the form on the left (email first, the pairing code one link away) and the hero aside on the right. The
     aside is the same for everyone and names nothing on the server, because nobody has signed in yet.
+    A browser that is already signed in can still use a pairing link made on its own server: it signs in once more.
 - Every upstream file touched is a one-line hook listed in [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
 
 Known differences from the design (kept because closing them would drop an upstream feature or needs real data):

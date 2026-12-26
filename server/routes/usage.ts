@@ -1,24 +1,26 @@
+import type { ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
 import { organizationRows } from "../../growth99/server/organizations.ts"; // growth99: organization totals and export
 import { redactSecretsInText } from "../../shared/redact.ts";
 import type { PriceList } from "../prices.ts";
 import type { RequestAuth } from "../request-auth.ts";
+import { responseGone } from "../shared-computers.ts";
 import type { SpendState } from "../spend.ts";
 import type { UsageCapView } from "../host/usage-cap-gate.ts";
 import {
-  firstInTurn,
+  createUsageSummary,
   flushUsageLedger,
-  isOnPlanRow,
   parseUsageRange,
-  readUsage,
-  summarizeUsage,
   usageCsv,
+  usageCsvLines,
+  usageRows,
   USAGE_GROUPINGS,
   USAGE_SPLITS,
   type UsageGroupBy,
   type UsageRow,
   type UsageSplitBy,
 } from "../usage-ledger.ts";
-import { insightReadRange, summarizeInsights, validTimeZone } from "../usage-insights.ts"; import { memoUpstreamInsights } from "../../growth99/server/usage/insights-memo.ts"; // growth99: one summary per ledger state
+import { createInsights, insightReadRange, validTimeZone } from "../usage-insights.ts"; import { memoUpstreamInsights } from "../../growth99/server/usage/insights-memo.ts"; // growth99: one summary per ledger state
 import { DETAIL_MAX, ERROR_MAX } from "../usage-trace/detail.ts";
 import type { ToolReceipt, TraceRecorder } from "../usage-trace/recorder.ts";
 import { createTraceService, PAGE_MAX, type TraceServiceDeps } from "../usage-trace/service.ts";
@@ -33,6 +35,8 @@ export interface UsageRouteDeps {
   /** Whether this engine is signed in with a subscription now: its dollars are an estimate nobody is billed. */
   onPlan(instanceId: string): boolean;
   currency(): string;
+  /** Whether the server has an SDK tenant now. */
+  hasTenants(): boolean;
   recorder: TraceServiceDeps["recorder"];
   messages: TraceServiceDeps["messages"];
   liveBot: TraceServiceDeps["liveBot"];
@@ -51,26 +55,35 @@ const whole = (raw: string | null, fallback: number, max: number): number | null
   return /^\d{1,7}$/.test(raw) && Number(raw) <= max ? Number(raw) : null;
 };
 
-/** Estimated dollars nobody is billed. Recorded local rows are separate; older unlabelled rows use the engine's current
- * subscription state. */
-export function notBilledShare(rows: readonly UsageRow[], onPlan: (instanceId: string) => boolean): { usd: number; turns: number; localUsd?: number; localTurns?: number } {
-  const plan = new Map<string, boolean>(), counted = new Set<string>(), countedLocal = new Set<string>();
-  let usd = 0, turns = 0, localUsd = 0, localTurns = 0;
-  for (const row of rows) {
-    if (typeof row.costUsd !== "number" || !(row.costUsd > 0)) continue;
-    const local = row.billing === "local";
-    if (!local && !isOnPlanRow(row, onPlan, plan)) continue;
-    usd += row.costUsd;
-    // A turn split into a row per model is one turn.
-    if (firstInTurn(counted, row)) turns += 1;
-    if (local) { localUsd += row.costUsd; if (firstInTurn(countedLocal, row)) localTurns += 1; }
-  }
-  return { usd, turns, ...(localTurns ? { localUsd, localTurns } : {}) };
-}
+const addUp = async <Result>(batches: AsyncIterable<readonly UsageRow[]>, into: { add(row: UsageRow): void; result(): Result }): Promise<Result> => {
+  for await (const rows of batches) for (const row of rows) into.add(row);
+  return into.result();
+};
 
 /** The usage endpoints: trace browsing plus the grouped token and cost summary with its CSV export. */
 export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
   const traces = createTraceService({ dataDir: deps.dataDir, recorder: deps.recorder, messages: deps.messages, liveBot: deps.liveBot, heldValues: () => deps.heldValues() });
+  async function* rowsFor(auth: RequestAuth, range: { from: Date; to: Date }, gone?: AbortSignal): AsyncGenerator<UsageRow[]> {
+    const own = deps.rowFor(auth);
+    for await (const rows of usageRows(deps.dataDir, range, { gone })) yield organizationRows(auth, rows).map(own); // growth99: the chosen organization only
+  }
+  let lastInLine: Promise<void> = Promise.resolve();
+  /** One sum at a time: each holds a whole period in memory, and a few at once are more than a small server has. A sum
+   * whose page has gone stops, and answers undefined. A CSV download never waits here: a slow one would hold up everyone. */
+  async function inLine<Result>(res: ServerResponse, sum: (gone: AbortSignal) => Promise<Result>): Promise<Result | undefined> {
+    const gone = responseGone(res);
+    const summed = lastInLine.then(async () => {
+      gone.throwIfAborted();
+      await flushUsageLedger(deps.dataDir);
+      return sum(gone);
+    });
+    lastInLine = summed.then(() => {}, () => {});
+    try {
+      return await summed;
+    } catch (error) {
+      if (!gone.aborted) throw error;
+    }
+  }
   return async ({ res, url, path, method, auth, json }) => {
     if (method === "GET" && path === "/api/usage/traces") {
       const range = parseUsageRange(url.searchParams.get("from"), url.searchParams.get("to"));
@@ -78,9 +91,9 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       const offset = whole(url.searchParams.get("offset"), 0, 10_000_000);
       const limit = whole(url.searchParams.get("limit"), 50, PAGE_MAX);
       if (offset === null || !limit) return json(res, 400, { error: `offset must be a whole number and limit 1 to ${PAGE_MAX}` });
-      await flushUsageLedger(deps.dataDir);
       res.setHeader("cache-control", "no-store");
-      return json(res, 200, await traces.list(range, { offset, limit }, deps.canSee(auth)));
+      const found = await inLine(res, (gone) => traces.list(range, { offset, limit }, deps.canSee(auth), gone));
+      return found && json(res, 200, found);
     }
     const trace = method === "GET" ? TRACE.exec(path) : null;
     if (trace) {
@@ -88,8 +101,8 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       try { id = decodeURIComponent(trace[1]!); } catch { return json(res, 400, { error: "not a trace id" }); }
       const around = url.searchParams.get("at");
       if (around !== null && !/^\d{10,14}$/.test(around)) return json(res, 400, { error: "at must be a time in milliseconds" });
-      await flushUsageLedger(deps.dataDir);
-      const found = await traces.detail(id, around === null ? null : Number(around), deps.canSee(auth));
+      const found = await inLine(res, (gone) => traces.detail(id, around === null ? null : Number(around), deps.canSee(auth), gone));
+      if (found === undefined) return;
       res.setHeader("cache-control", "no-store");
       return found ? json(res, 200, found) : json(res, 404, { error: "no such trace" });
     }
@@ -100,26 +113,28 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       if (!range || !from || !to) return json(res, 400, { error: "from and to must be YYYY-MM-DD, from no later than to, at most a year apart" });
       const timeZone = validTimeZone(url.searchParams.get("tz") ?? "UTC");
       if (!timeZone) return json(res, 400, { error: "tz must be an IANA time zone" });
-      await flushUsageLedger(deps.dataDir);
-      const rows = organizationRows(auth, readUsage(deps.dataDir, insightReadRange(from, to))).map(deps.rowFor(auth));
       res.setHeader("cache-control", "no-store");
-      return json(res, 200, memoUpstreamInsights(deps.dataDir, auth, url.search, insightReadRange(from, to), () => summarizeInsights(rows, { from, to }, timeZone, deps.onPlan))); // growth99: one summary per ledger state
+      const prices = deps.prices();
+      const insights = await inLine(res, (gone) => memoUpstreamInsights(deps.dataDir, auth, url.search, insightReadRange(from, to), /* growth99: one summary per ledger state */ () => addUp(rowsFor(auth, insightReadRange(from, to), gone), createInsights({ from, to }, timeZone, deps.onPlan,
+        { customers: deps.hasTenants(), billing: prices && { prices, currency: deps.currency() } }))));
+      return insights && json(res, 200, insights);
     }
     if (!(method === "GET" && (path === "/api/usage" || path === "/api/usage.csv"))) return PASS;
     const range = parseUsageRange(url.searchParams.get("from"), url.searchParams.get("to"));
     if (!range) return json(res, 400, { error: "from and to must be YYYY-MM-DD, from no later than to, at most a year apart" });
-    await flushUsageLedger(deps.dataDir);
-    const rows = organizationRows(auth, readUsage(deps.dataDir, range)).map(deps.rowFor(auth));
-    const prices = deps.prices();
+    const prices = deps.prices(), currency = deps.currency();
     if (path === "/api/usage.csv") {
+      await flushUsageLedger(deps.dataDir);
       const stamp = (date: Date) => date.toISOString().slice(0, 10);
       res.writeHead(200, {
         "content-type": "text/csv; charset=utf-8",
         "content-disposition": `attachment; filename="usage-${stamp(range.from)}-${stamp(range.to)}.csv"`,
         "cache-control": "no-store",
       });
-      res.end(usageCsv(rows, prices));
-      return;
+      return pipeline(async function* () {
+        yield usageCsv([], prices, currency);
+        for await (const rows of rowsFor(auth, range)) yield usageCsvLines(rows, prices, currency);
+      }, res).catch(() => {});
     }
     const requested = url.searchParams.get("groupBy") ?? "bot";
     if (!USAGE_GROUPINGS.includes(requested as UsageGroupBy)) {
@@ -131,17 +146,22 @@ export function createUsageRoutes(deps: UsageRouteDeps): RouteHandler {
       return json(res, 400, { error: `splitBy must be one of ${USAGE_SPLITS.join(", ")}` });
     }
     const splitBy = requestedSplit === null || requestedSplit === groupBy ? null : requestedSplit as UsageSplitBy;
+    const sums = await inLine(res, async (gone) => {
+      const summary = await addUp(rowsFor(auth, range, gone), createUsageSummary(groupBy, prices, splitBy, deps.onPlan));
+      const budget = deps.budget();
+      const thisMonth = budget && await addUp(usageRows(deps.dataDir, parseUsageRange(null, null)!, { gone }), createUsageSummary("bot"));
+      return { summary, budget: budget && { ...budget, unpriced: thisMonth!.total.unpriced } };
+    });
     res.setHeader("cache-control", "no-store");
-    return json(res, 200, {
+    return sums && json(res, 200, {
       from: range.from.toISOString(),
       to: range.to.toISOString(),
       groupBy,
       splitBy,
-      ...summarizeUsage(rows, groupBy, prices, splitBy),
-      budget: deps.budget(),
+      ...sums.summary,
+      budget: sums.budget,
       caps: deps.caps(auth),
-      notBilled: notBilledShare(rows, deps.onPlan),
-      billing: prices ? { currency: deps.currency() } : null,
+      billing: prices ? { currency } : null,
     });
   };
 }

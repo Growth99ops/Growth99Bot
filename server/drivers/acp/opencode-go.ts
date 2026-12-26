@@ -20,7 +20,7 @@ import { SESSION_STEERING, type AcpRequestSteer } from "./steer.ts";
 import { disableOpenCodeAutomations, parseJsonc } from "./opencode-config.ts";
 import { declareTypedOpenCodeModel } from "./opencode-typed-model.ts";
 import { parseVersionTriple, versionFromProbe } from "./version-probe.ts";
-import { OPENCODE_GO_MODEL_PREFIX, typedOpenCodeModel } from "../../../shared/opencode-model-id.ts";
+import { OPENCODE_GO_MODEL_PREFIX, typedOpenCodeModel, UNMARKED_FREE_GO_MODEL } from "../../../shared/opencode-model-id.ts";
 import {
   declareLiveOpenCodeModels,
   keepOpenCodeModelsFresh,
@@ -31,9 +31,9 @@ import {
   type OpenCodeRefreshSchedule,
 } from "./opencode-model-refresh.ts";
 import { openCodePromptUnreachedModel } from "./opencode-unreached.ts";
+import { carryModelReadMarks, forgetStartupModelCache, modelReadFailed, unconfirmedModelCatalog } from "../../startup-model-catalog.ts";
 import { openCodeLoginsFingerprint, openCodeSignIns, storedAuthPaths } from "./opencode-sign-ins.ts";
 import { readOpenCodeGoUsage } from "./opencode-usage.ts";
-import { forgetStartupModelCache, unconfirmedModelCatalog } from "../../startup-model-catalog.ts";
 import { parseOpenCodeLogLine } from "./quiet-status.ts";
 import type { ModelCatalog, ModelVariantOption, ProviderDriver, ProviderErrorCode } from "../../contracts.ts";
 import { execCliBoxed, resolveCli } from "../../procs.ts";
@@ -199,6 +199,10 @@ export function isFreeOpenCodeModel(id: string, catalog?: ModelCatalog): boolean
   return /(?:^|[-_/])free$/iu.test(id);
 }
 
+/** Whether Go's allowance leaves this model out: "If you reach the usage limit, you can continue using the free models" (opencode.ai/docs/go). */
+export const isFreeOfGoLimit = (id: string, catalog?: ModelCatalog): boolean => isFreeOpenCodeModel(id, catalog)
+  || (id === UNMARKED_FREE_GO_MODEL && !(catalog && catalogPrices.get(catalog)?.paid.includes(id)));
+
 /** OpenCode 2 with a key picks a paid model on its own, so a free model wins unless the catalog is all paid. */
 export function preferredOpenCodeModel(offered: readonly string[], current?: string | null, catalog?: ModelCatalog): string {
   if (current && offered.includes(current) && isFreeOpenCodeModel(current, catalog)) return current;
@@ -359,6 +363,8 @@ function withHeldGoModels(catalog: ModelCatalog, previous: ModelCatalog, goLogin
   if (!held.length) return catalog;
   // The startup cache asks about the very object it is handed, so the merged copy is the one marked.
   const merged = { ...catalog, options: [...catalog.options, ...held] };
+  const prices = catalogPrices.get(catalog);
+  if (prices) catalogPrices.set(merged, prices);
   unconfirmedModelCatalog(merged);
   return merged;
 }
@@ -409,7 +415,14 @@ export async function discoverOpenCodeModels(
   }
   if (context.superseded || context.cache !== cache) return NO_MODELS;
   const previous = cache.lastSuccessfulCatalog;
-  if (!catalog) return previous ? { ...previous } : NO_MODELS;
+  if (!catalog) {
+    const stoodIn = previous ? { ...previous } : { ...NO_MODELS };
+    const prices = previous && catalogPrices.get(previous);
+    if (prices) catalogPrices.set(stoodIn, prices);
+    modelReadFailed(stoodIn);
+    unconfirmedModelCatalog(stoodIn);
+    return stoodIn;
+  }
   if (previous) catalog = withHeldGoModels(catalog, previous, (await openCodeSignIns(cli, environment, allowEnv)).go);
   if (context.superseded || context.cache !== cache) return NO_MODELS;
   if (options.refresh && !sameModelIds(previous, catalog)) cache.catalogRevision++;
@@ -491,6 +504,10 @@ function withholdProviderKeysWhenManaged(
 function opencodeConfigDir(env: Record<string, string | undefined>): string {
   const home = env.HOME || env.USERPROFILE || homedir();
   return join(env.XDG_CONFIG_HOME || join(home, ".config"), "opencode");
+}
+
+function openCodeConfigMtimeMs(env: Record<string, string | undefined>): number | undefined {
+  try { return statSync(join(opencodeConfigDir(env), "opencode.json")).mtimeMs; } catch { return undefined; }
 }
 
 /** Upsert an openai-compatible provider so OpenCode can select host/model. */
@@ -842,15 +859,10 @@ const support = (
     },
     classifyError: classifyOpenCodeError,
     promptUnreachedModel: openCodePromptUnreachedModel,
+    freeOfPlanLimit: (model) => isFreeOfGoLimit(model, priceCatalog ?? currentCache()?.lastSuccessfulCatalog),
     limitFacts: (text, model) => openCodeLimitFacts(text, model, priceCatalog, currentCache()?.lastSuccessfulCatalog),
     describeAccountError: describeOpenCodeAccountError,
-    modelConfigMtimeMs: (env) => {
-      try {
-        return statSync(join(opencodeConfigDir(env), "opencode.json")).mtimeMs;
-      } catch {
-        return undefined;
-      }
-    },
+    modelConfigMtimeMs: openCodeConfigMtimeMs,
     resolveModels: async (environment, config, instanceId, fresh, allowEnv) => {
       priceCatalog = undefined;
       const started = ++generation;
@@ -864,7 +876,9 @@ const support = (
         environment.OPENCODE_CONFIG_CONTENT = preparedContexts.get(environment)!.config;
         declareLiveOpenCodeModels(environment, sources.liveLists);
         catalog = await loadCatalog(environment, config.cli, { refresh: fresh === true, allowEnv });
-        return mergeLocalInject(catalog, environment);
+        const merged = await mergeLocalInject(catalog, environment);
+        carryModelReadMarks(catalog, merged);
+        return merged;
       } finally {
         if (started === generation && cache === currentCache()) {
           generation++;
@@ -908,9 +922,14 @@ export function openCodeLimitFacts(
       : failing?.includes("/") ? failing.slice(0, failing.indexOf("/")) : "";
     if (!provider) return { limit: "engine" };
     const prefix = `${provider}/`;
-    const listed = (catalog ?? lastSuccessful)?.options.map((option) => option.id) ?? [];
-    const paid = provider === "opencode-go" ? ((catalog && catalogPrices.get(catalog)?.paid) ?? []) : [];
-    const models = [...new Set([failing ?? "", ...paid, ...listed].filter((id) => id.startsWith(prefix)))];
+    const known = catalog ?? lastSuccessful;
+    const listed = known?.options.map((option) => option.id) ?? [];
+    const paid = provider === "opencode-go" ? ((known && catalogPrices.get(known)?.paid) ?? []) : [];
+    const shared = provider === "opencode-go" ? listed.filter((id) => !isFreeOfGoLimit(id, known)) : listed;
+    const own = (ids: string[]) => [...new Set(ids.filter((id) => id.startsWith(prefix)))];
+    const charged = own([failing ?? "", ...paid, ...shared]);
+    // With only free Go models listed, the refused one is unknown: they are held rather than every provider's models.
+    const models = charged.length ? charged : own(listed);
     // No model of the named provider is known to hold: the account is held rather than a wrong model guessed.
     return models.length ? { limit: "model", limitModels: models } : { limit: "engine" };
   }
@@ -953,11 +972,19 @@ export function createOpenCodeDriver(
     ...driver,
     async create(input) {
       const ownAccess = new Map<string, boolean>();
-      const hooks = support(loadCatalog, ownAccess, schedule);
+      let disposed = false;
+      const discover: OpenCodeCatalogLoader = async (...args) => {
+        if (disposed) throw new Error("OpenCode instance is disposed");
+        const catalog = await loadCatalog(...args);
+        if (disposed) throw new Error("OpenCode instance is disposed");
+        return catalog;
+      };
+      const hooks = support(discover, ownAccess, schedule);
       const instance = await createAcpDriver(hooks).create(input);
       const dispose = instance.dispose.bind(instance);
-      instance.dispose = async () => { hooks.disposeCatalog(); await dispose(); };
-      keepOpenCodeModelsFresh(instance, input.instanceId, schedule);
+      instance.dispose = async () => { disposed = true; hooks.disposeCatalog(); await dispose(); };
+      instance.prepareModelList = keepOpenCodeModelsFresh(instance, input.instanceId, { ...schedule,
+        configMtimeMs: () => openCodeConfigMtimeMs({ ...process.env, ...input.environment }) });
       const read = instance.snapshot.bind(instance);
       instance.snapshot = async () => {
         const snapshot = await read();

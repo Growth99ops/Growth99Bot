@@ -34,9 +34,10 @@ export function useBotFilter(phone: boolean) {
   const [filter, setFilter] = useState<BotFilter>("all");
   const [search, setSearch] = useState("");
   const query = search.trim().toLowerCase();
-  const active = skin && !phone && (filter !== "all" || Boolean(query));
+  const shown = skin && !phone;
+  const active = shown && (filter !== "all" || Boolean(query));
   return {
-    filter, setFilter, search, setSearch, active,
+    filter, setFilter, search, setSearch, shown, active,
     sectionQuery: active ? query || filter : "",
     matches: (bot: FilterBot) => !active || botMatches(bot, filter, query),
   };
@@ -57,7 +58,7 @@ function Icon({ d }: { d: string }) {
 
 export function Growth99SidebarHeader({ controls, count }: { controls: ReturnType<typeof useBotFilter>; count: number }) {
   const dispatch = useStoreDispatch();
-  const { filter, setFilter, search, setSearch, active } = controls;
+  const { filter, setFilter, search, setSearch, shown, active } = controls;
   const reset = () => { setFilter("all"); setSearch(""); };
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
 
@@ -70,7 +71,7 @@ export function Growth99SidebarHeader({ controls, count }: { controls: ReturnTyp
         </button>
       </div>
       <DepartmentNewBot />
-      <div className="g99-filters">
+      {shown && <div className="g99-filters">
         <input className="g99-bot-search" type="search" aria-label="Search bots by name, role or department"
           placeholder="Search bots" value={search} onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
@@ -84,7 +85,7 @@ export function Growth99SidebarHeader({ controls, count }: { controls: ReturnTyp
             <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
           ))}
         </div>
-      </div>
+      </div>}
       {active && <div className="g99-filter-empty">
         <span role="status">{count ? count + (count === 1 ? " bot" : " bots") : search.trim() ? "No matching bots." : FILTERS.find((item) => item.id === filter)?.empty}</span>
         <button type="button" onClick={reset}>Clear filters</button>

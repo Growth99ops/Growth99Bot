@@ -19,15 +19,15 @@ function ledger(): string {
 }
 
 describe("InsightsMemo", () => {
-  it("answers the same question once while the ledger is unchanged, and again after a write", () => {
+  it("answers the same question once while the ledger is unchanged, and again after a write", async () => {
     const dir = ledger();
     const range = { from: new Date("2026-11-20T00:00:00Z"), to: new Date("2026-12-05T00:00:00Z") };
     const memo = new InsightsMemo();
     let runs = 0;
-    const ask = () => memo.get("k", ledgerStamp(dir, range), () => ++runs);
-    expect([ask(), ask()]).toEqual([1, 1]);
+    const ask = () => memo.get("k", ledgerStamp(dir, range), async () => ++runs);
+    expect([await ask(), await ask()]).toEqual([1, 1]);
     appendFileSync(join(dir, "usage", "2026-12.jsonl"), "{\"more\":true}\n");
-    expect(ask()).toBe(2);
+    expect(await ask()).toBe(2);
   });
 
   it("ignores writes to months outside the range, but not with the whole ledger", () => {
@@ -39,28 +39,37 @@ describe("InsightsMemo", () => {
     expect(ledgerStamp(dir, "all")).not.toBe(all);
   });
 
-  it("works a kept answer out again once it is old, and serves a young one through a write when asked to", () => {
+  it("works a kept answer out again once it is old, and serves a young one through a write when asked to", async () => {
     let now = 0;
     const memo = new InsightsMemo({ now: () => now, maxAgeMs: 60_000 });
     let runs = 0;
-    expect(memo.get("k", "a", () => ++runs, 30_000)).toBe(1);
+    expect(await memo.get("k", "a", async () => ++runs, 30_000)).toBe(1);
     now = 10_000;
-    expect(memo.get("k", "b", () => ++runs, 30_000)).toBe(1);
+    expect(await memo.get("k", "b", async () => ++runs, 30_000)).toBe(1);
     now = 40_000;
-    expect(memo.get("k", "b", () => ++runs, 30_000)).toBe(2);
+    expect(await memo.get("k", "b", async () => ++runs, 30_000)).toBe(2);
     now = 101_000;
-    expect(memo.get("k", "b", () => ++runs)).toBe(3);
+    expect(await memo.get("k", "b", async () => ++runs)).toBe(3);
   });
 
-  it("keeps a bounded number of answers, dropping the least recently used", () => {
+  it("keeps a bounded number of answers, dropping the least recently used", async () => {
     const memo = new InsightsMemo({ kept: 2 });
-    memo.get("a", "", () => 1);
-    memo.get("b", "", () => 2);
-    memo.get("a", "", () => 0);
-    memo.get("c", "", () => 3);
+    await memo.get("a", "", async () => 1);
+    await memo.get("b", "", async () => 2);
+    await memo.get("a", "", async () => 0);
+    await memo.get("c", "", async () => 3);
     expect(memo.size).toBe(2);
-    expect(memo.get("a", "", () => -1)).toBe(1);
-    expect(memo.get("b", "", () => -1)).toBe(-1);
+    expect(await memo.get("a", "", async () => -1)).toBe(1);
+    expect(await memo.get("b", "", async () => -1)).toBe(-1);
+  });
+
+  it("shares one answer between requests that ask while it is worked out, and forgets one that failed", async () => {
+    const memo = new InsightsMemo();
+    let runs = 0;
+    const slow = async () => { await Promise.resolve(); return ++runs; };
+    expect(await Promise.all([memo.get("k", "a", slow), memo.get("k", "a", slow)])).toEqual([1, 1]);
+    await expect(memo.get("bad", "a", async () => { throw new Error("gone"); })).rejects.toThrow("gone");
+    expect(await memo.get("bad", "a", slow)).toBe(2);
   });
 });
 
