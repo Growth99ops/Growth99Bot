@@ -897,7 +897,7 @@ export function chunkStream(emit: SessionParts["emit"], takeWords: Mail["takeWor
     async stop() {
       flush();
       await Promise.all(encoding);
-      for (let i = 0; i < 40 && answered < sent; i++) await sleep(250);
+      for (let i = 0; i < 480 && answered < sent; i++) await sleep(250); // growth99: up to 2 minutes, our own transcription can lag behind
       clearInterval(words);
     },
   };

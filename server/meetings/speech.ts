@@ -19,7 +19,7 @@ export interface HeardWord { w: string; s: number; e: number }
 
 export type SpeechSource =
   | { kind: "relay" | "eleven"; grant(signal?: AbortSignal): Promise<SpeechGrant> }
-  | { kind: "chunks"; provider: "groq" | "openai"; transcribe(audio: Buffer, signal?: AbortSignal): Promise<HeardWord[]> }
+  | { kind: "chunks"; provider: "groq" | "openai" | "own" /* growth99: this server */; transcribe(audio: Buffer, signal?: AbortSignal): Promise<HeardWord[]> }
   | { kind: "whisper" };
 
 export interface SpeechKeys {

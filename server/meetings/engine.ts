@@ -37,6 +37,8 @@ export type MeetingEvent = { seq: number; at: number } & (
 
 /** The computer a meeting runs on: shell commands that answer, and one that is started and left running. */
 export interface MeetingComputer {
+  /** growth99: this computer's Chrome, when it is not the usual one. */
+  chrome?: string;
   run(command: string, timeoutMs: number): Promise<{ ok: boolean; stdout: string; stderr: string }>;
   start(command: string): Promise<{ ok: true } | { ok: false; error: string }>;
 }
@@ -101,7 +103,7 @@ export function createBotEngine(source: () => { text: string; file: string } = b
       const dir = folder(start.id);
       const config = {
         url: start.url, platform: start.platform, name: start.name, consent: start.consent, stt: speech(start.speech),
-        maxMs: start.maxMs, lobbyMs: start.lobbyMs, aloneMs: start.aloneMs,
+        maxMs: start.maxMs, lobbyMs: start.lobbyMs, aloneMs: start.aloneMs, ...(computer.chrome ? { chrome: computer.chrome } : {}), // growth99: own server
       };
       await must(computer, `mkdir -p ${dir} && printf %s ${Buffer.from(JSON.stringify(config)).toString("base64")} | base64 -d > ${dir}/config.json && chmod 600 ${dir}/config.json`, "Setting up the meeting");
       const started = await computer.start(`cd "$HOME" && exec node ${file} run ${dir} >> ${dir}/stdout.log 2>&1`);

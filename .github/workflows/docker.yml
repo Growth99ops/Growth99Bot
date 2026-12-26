@@ -41,6 +41,10 @@ on:
       - server/engine-homes/**
       - shared/bot-sandbox.ts
       - connector/profiles/**
+      # growth99: meetings on this server run what the image brings
+      - growth99/server/meetings/**
+      - growth99/testing/**
+      - server/meetings/**
       - .github/workflows/docker.yml
       - "!**/*.test.ts"
       - "!**/*.test.tsx"
@@ -118,6 +122,11 @@ jobs:
           grep -q '"success":true' <<<"$answer"
           docker exec omb test -s /tmp/relay.jpg
           timeout 15 docker exec omb agent-browser --session ci-browser close
+      - name: Two pretend client meetings at once, joined and transcribed by the image alone
+        # growth99: the real meeting bot, Chrome, sound and Whisper, with no network, so nothing outside is used.
+        run: |
+          set -euo pipefail
+          docker run --rm --init --shm-size=512m --network none -v "$PWD:/repo:ro" openmausbot:ci node /repo/growth99/testing/pretend-meetings.ts
       - name: Prove the server never binds a public interface
         # The loopback-trust model is the auth model, so the image must keep
         # the server unreachable from the container's own network. Probe from a

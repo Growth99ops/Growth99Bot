@@ -1077,6 +1077,38 @@ See Account pool above. Upstream moves a conversation to another AI, a pay-per-u
 account the providers allow. It refuses to rotate sign-ins of one Claude, ChatGPT, Grok or Antigravity subscription to get past a
 limit. Do not add it.
 
+### Meetings on this server (free)
+
+Bots can join Google Meet and Microsoft Teams meetings, write down what is said with speaker names, answer @notes
+questions in the meeting chat and post a **Meeting notes** card with the transcript. Upstream needs a paid cloud computer
+(Boat) for this. Here the server does it itself: no outside service, no key, no cost per meeting, and the audio never
+leaves the server.
+
+- **Use it**: ask a bot "join this client's meeting and take notes: <link>, the client is Smile Dental". People in the
+  meeting see **"Smile Dental - Growth99 (notes)"**, a different name for every client. Without a client it uses the
+  bot's own name, as upstream does.
+- **Somebody in the meeting has to let it in.** It joins as a guest, because a signed-in Google account always shows
+  that account's own name. It waits up to 10 minutes. A meeting that does not let guests ask to join refuses it.
+- The first thing it does inside is post a line in the meeting chat saying it takes notes. Nothing is captured before
+  that line is posted, and "@notes stop" makes it leave.
+- **Several at once**: 6 meetings by default. `G99_MEETINGS_AT_ONCE` (1 to 30) changes it. A meeting is refused, with the
+  reason in the chat, when the server is at that limit or has under 900 MB of memory free. Plan for about 1 GB of memory
+  per meeting, plus about 1 GB for the speech model they share (estimates: measure on your server).
+- **Busy server**: transcription waits in one queue and switches to a quicker model while more than 6 pieces wait. When a
+  meeting ends the bot waits up to 2 minutes for the rest of its words. Anything later than that is lost.
+- English only. No Zoom, and no Jitsi here (Chrome's own sandbox is off in most containers, so the server opens only
+  Google's and Microsoft's pages).
+- Restarting the container ends the meetings running in it. Update the server when no meeting is on.
+- The short audio pieces sent for transcription stay in `<data dir>/growth99/meetings-work/` for a day, then they are
+  deleted. The transcript stays with upstream's meeting records.
+- It needs the programs in the Docker image (`G99_MEETINGS_DIR`). Elsewhere, or with `G99_OWN_MEETINGS=0`, upstream's
+  rules apply (a Boat key). When both are there, this server is used.
+
+Code: `growth99/server/meetings/` (`own-server.ts` runs the meetings, `transcriber.ts` the shared speech-to-text,
+`whisper-worker.ts` its Python), `growth99/shared/meeting-name.ts` (the client's name).
+`growth99/testing/pretend-meetings.ts` runs two pretend client meetings at once inside the image, with no network, on every
+pull request that touches them. It does not prove that Google lets the bot into a real meeting: try that by hand.
+
 ### Using bots from your own application (Bot API)
 
 Nothing to add here: upstream already has a per-bot HTTP API, documented in [docs/bot-api.md](../docs/bot-api.md).
