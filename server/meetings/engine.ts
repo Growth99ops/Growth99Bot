@@ -1,6 +1,6 @@
 // How a meeting is run on a cloud computer. The tools, cards and routine only see MeetingEngine, so another engine (a
 // hosted meeting-bot service, say) can stand in for this one without changing them.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { MeetingEndReason, MeetingPlatform } from "../../shared/meetings.ts";
 import { resolveProxy } from "../proxy-paths.ts";
@@ -86,9 +86,10 @@ export function createBotEngine(source: () => { text: string; file: string } = b
     const node = await computer.run("node -v", 30_000);
     if (!node.ok || Number(/^v(\d+)/.exec(node.stdout.trim())?.[1] ?? 0) < 22) throw new MeetingEngineError("The cloud computer needs Node.js 22 or newer for meeting notes.");
     const encoded = Buffer.from(bot.text).toString("base64");
-    await must(computer, `mkdir -p ${ROOT} && : > ${bot.file}.b64`, "Preparing the meeting bot");
-    for (let i = 0; i < encoded.length; i += CHUNK) await must(computer, `printf %s ${quote(encoded.slice(i, i + CHUNK))} >> ${bot.file}.b64`, "Copying the meeting bot");
-    await must(computer, `base64 -d ${bot.file}.b64 > ${bot.file}.tmp && mv ${bot.file}.tmp ${bot.file} && rm -f ${bot.file}.b64`, "Unpacking the meeting bot");
+    const part = `${bot.file}.${randomUUID()}`; // growth99: meetings that start together on one server each copy their own file
+    await must(computer, `mkdir -p ${ROOT} && : > ${part}.b64`, "Preparing the meeting bot");
+    for (let i = 0; i < encoded.length; i += CHUNK) await must(computer, `printf %s ${quote(encoded.slice(i, i + CHUNK))} >> ${part}.b64`, "Copying the meeting bot");
+    await must(computer, `base64 -d ${part}.b64 > ${part}.tmp && mv ${part}.tmp ${bot.file} && rm -f ${part}.b64`, "Unpacking the meeting bot");
     return bot.file;
   }
   async function put(computer: MeetingComputer, id: string, command: Record<string, unknown>): Promise<void> {

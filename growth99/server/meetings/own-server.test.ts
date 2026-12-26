@@ -49,6 +49,29 @@ describe("meetings on this server", () => {
     expect(script.indexOf("Xvfb -displayfd")).toBeLessThan(script.indexOf(started));
   });
 
+  it("copy the bot whole when two meetings start at the same moment", async () => {
+    const files = new Map<string, string>();
+    const text = "the meeting bot ".repeat(10_000);
+    const engine = createBotEngine(() => ({ text, file: "$HOME/.mausbot-meet/meetbot-x.mjs" }));
+    const computer = {
+      run: async (command: string) => {
+        await new Promise((resolve) => setImmediate(resolve));
+        if (command.startsWith("test -s")) return { ok: files.has("$HOME/.mausbot-meet/meetbot-x.mjs"), stdout: "", stderr: "" };
+        const emptied = /&& : > (\S+)$/.exec(command)?.[1];
+        if (emptied) files.set(emptied, "");
+        const added = /^printf %s '([^']*)' >> (\S+)$/.exec(command);
+        if (added) files.set(added[2]!, files.get(added[2]!)! + added[1]!);
+        const unpacked = /^base64 -d (\S+) > \S+ && mv \S+ (\S+) /.exec(command);
+        if (unpacked) files.set(unpacked[2]!, Buffer.from(files.get(unpacked[1]!)!, "base64").toString());
+        return { ok: true, stdout: "v24.0.0", stderr: "" };
+      },
+      start: async () => ({ ok: true as const }),
+    };
+    const start = { url: "https://meet.google.com/abc-defg-hij", platform: "meet" as const, name: "Ada", consent: "Hi", speech: { kind: "chunks" as const }, maxMs: 1, lobbyMs: 1, aloneMs: 1 };
+    await Promise.all(["m-11111111", "m-22222222"].map((id) => engine.join(computer, { ...start, id })));
+    expect(files.get("$HOME/.mausbot-meet/meetbot-x.mjs")).toBe(text);
+  });
+
   it("delete a meeting's working files a day after it, never the bot itself", () => {
     const home = mkdtempSync(join(tmpdir(), "g99-meetings-"));
     const root = join(home, ".mausbot-meet");
