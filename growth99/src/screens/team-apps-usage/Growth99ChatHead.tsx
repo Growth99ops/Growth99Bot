@@ -60,7 +60,7 @@ export function Growth99ChatHead({ bot }: { bot: Bot }) {
 
   return (
     <div ref={root} className="g99-chathead" data-g99-chathead={bot.id} data-compact={screenOpen || undefined}>
-      <Growth99ProfileHost bot={bot} />
+      {panelOpen && <Growth99ProfileHost bot={bot} />}
       <button type="button" className="g99-chathead-avatar" aria-label={`Open ${bot.name}'s profile`} onClick={toggleProfile}>
         <BotPlate bot={bot} size={36} face={25} />
         {(status.tone === "working" || status.tone === "needs-you") && <StatusDot tone={status.tone} />}

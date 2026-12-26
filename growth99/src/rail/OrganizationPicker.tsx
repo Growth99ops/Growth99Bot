@@ -65,7 +65,7 @@ export function OrganizationPicker({ title, home }: { title: string; home(): voi
   const [busy, setBusy] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const load = () => api<Directory>(endpoint).then(setData, e => setError(message(e)));
+  const load = () => api<Directory>(endpoint).then(next => { if (next.organizations) setData(next); }, e => setError(message(e)));
   useEffect(() => {
     void load();
     const updates = typeof BroadcastChannel === "function" ? new BroadcastChannel(channel) : null;

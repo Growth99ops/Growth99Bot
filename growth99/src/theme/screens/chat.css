@@ -444,6 +444,10 @@ main:not(:has([data-call-button="composer"])) .g99-chathead [data-g99-call] {
   }
 }
 
+.g99-composer-skills {
+  display: none;
+}
+
 /* The bot's profile (upstream's bot panel in Simple mode) is a page of its own in the design, from tablet width up: it
    takes the place of the bot list and the chat, as a card on the frame, until it is closed. */
 :root:is([data-skin="midnight"], [data-skin="daylight"]) {

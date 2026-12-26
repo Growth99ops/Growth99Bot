@@ -3,10 +3,11 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { summarizeInsights, validTimeZone } from "../../../server/usage-insights.ts";
-import { flushUsageLedger, readUsage } from "../../../server/usage-ledger.ts";
+import { validTimeZone } from "../../../server/usage-insights.ts";
+import { flushUsageLedger } from "../../../server/usage-ledger.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
 import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
+import { scopedInsights } from "./insights.ts";
 import { insightsMemo, ledgerStamp } from "./insights-memo.ts";
 
 export const ALL_TIME_PATH = "/api/growth99/usage/all-time";
@@ -41,10 +42,9 @@ export function createAllTimeUsageRoutes(deps: { dataDir: string; access: UsageA
     const to = today(timeZone);
     const from = firstUsageDay(deps.dataDir) ?? to;
     const stamp = ledgerStamp(deps.dataDir, "all");
-    const summary = insightsMemo.get(`all-time|${deps.dataDir}|${deps.access.scopeKey(auth)}|${timeZone}|${to}`, stamp, () => {
-      const rows = filter(readUsage(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }));
-      return summarizeInsights(rows, { from: from > to ? to : from, to }, timeZone);
-    }, ALL_TIME_FRESH_MS);
+    const summary = await insightsMemo.get(`all-time|${deps.dataDir}|${deps.access.scopeKey(auth)}|${timeZone}|${to}`, stamp,
+      () => scopedInsights(deps.dataDir, { from: new Date(`${from}T00:00:00Z`), to: new Date() }, filter, { from: from > to ? to : from, to }, timeZone),
+      ALL_TIME_FRESH_MS);
     res.setHeader("cache-control", "no-store");
     return json(res, 200, summary);
   };

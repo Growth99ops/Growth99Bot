@@ -12,6 +12,7 @@ import { GroupChatsFeatureRow } from "../../../../growth99/src/GroupChatsFeature
 const COPY: Record<Feature, { title: LocaleKey; line: LocaleKey }> = {
   skillBurger: { title: "settings.features.skillBurger", line: "settings.features.skillBurgerLine" },
   threadTabs: { title: "settings.features.threadTabs", line: "settings.features.threadTabsLine" },
+  teamLayout: { title: "settings.features.teamLayout", line: "settings.features.teamLayoutLine" },
   suggestedReplies: { title: "settings.features.suggestedReplies", line: "settings.features.suggestedRepliesLine" },
   skillsLibrary: { title: "settings.features.skillsLibrary", line: "settings.features.skillsLibraryLine" },
   promotions: { title: "settings.features.promotions", line: "settings.features.promotionsLine" },
@@ -54,12 +55,13 @@ export function FeaturesPage() {
     <>
       <SettingsGroup block="features">
         <SettingsRows>
-          <FeatureRow name="skillBurger" />
-          <FeatureRow name="threadTabs" />
+          {!ctx.teamLayout && <FeatureRow name="skillBurger" />}
+          {!ctx.teamLayout && <FeatureRow name="threadTabs" />}
+          <FeatureRow name="teamLayout" />
           <FeatureRow name="suggestedReplies" />
           {ctx.advanced && <FeatureRow name="skillsLibrary" />}
-          <FeatureRow name="promotions" />
-          {/* growth99: department group chats */}<GroupChatsFeatureRow />
+          {!ctx.teamLayout && <FeatureRow name="promotions" />}
+          {/* growth99: department group chats */}{!ctx.teamLayout && <GroupChatsFeatureRow />}
         </SettingsRows>
       </SettingsGroup>
       <ExternalMemorySettings />

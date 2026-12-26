@@ -86,5 +86,5 @@ export function useSpend(): Spend | null {
   const query = `from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}&tz=${encodeURIComponent(timeZone())}`;
   const path = !reads ? null : reader === "admin" ? `/api/usage/insights?${query}` : `/api/growth99/usage/insights?${query}`;
   const insights = useSharedRead<UsageInsights>(path, { version: tick, freshMs: READ_EVERY_MS, bumpFreshMs: READ_EVERY_MS / 2 }).value;
-  return useMemo(() => (reads && insights ? spendOf(insights) : null), [reads, insights]);
+  return useMemo(() => (reads && insights?.buckets ? spendOf(insights) : null), [reads, insights]);
 }

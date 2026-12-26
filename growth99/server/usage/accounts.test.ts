@@ -12,4 +12,9 @@ describe("usageByAccount", () => {
       openai: { turns: 1, tokens: 106, costUsd: 1.25, unpriced: 0 },
     });
   });
+
+  it("counts a turn that ran on two models once", () => {
+    const ofTurn = (costUsd: number | null) => ({ ...row("claude", costUsd), turnId: "turn-1" });
+    expect(usageByAccount([ofTurn(0.5), ofTurn(null), ofTurn(null)])).toEqual({ claude: { turns: 1, tokens: 48, costUsd: 0.5, unpriced: 1 } });
+  });
 });

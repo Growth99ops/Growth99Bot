@@ -1228,6 +1228,7 @@
     /* Advanced mode: what the design has no place for stays reachable elsewhere (a bot's threads in the chat's tabs
        bar, Tools in the nav). Dragging a row or a department still reorders it. */
     [data-sidebar-recent],
+    div:has(> [data-sidebar-unread-filter][aria-pressed="false"]),
     [data-glass-bar="top"] > div:not(.g99-sidebar-header):has(> div > input[aria-label]),
     [data-sidebar-section-id="builtin:bots"] > [data-section],
     div:has(> [data-look="sidebar-bot"]) > button[aria-expanded][aria-label$=" threads"],

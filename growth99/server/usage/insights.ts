@@ -1,9 +1,10 @@
 // Growth99 customization: the Usage page's charts read through `UsageAccess`, so a department admin sees only their
 // departments' bots. Upstream's /api/usage/insights stays admin-only: off a Team Cloud it does not narrow rows for members.
-import { insightReadRange, summarizeInsights, validTimeZone } from "../../../server/usage-insights.ts";
-import { flushUsageLedger, parseUsageRange, readUsage, type UsageRow } from "../../../server/usage-ledger.ts";
+import { createInsights, insightReadRange, summarizeInsights, validTimeZone } from "../../../server/usage-insights.ts";
+import { flushUsageLedger, parseUsageRange, readUsage, usageRows, type UsageRow } from "../../../server/usage-ledger.ts";
+import type { UsageInsights } from "../../../shared/usage-insights.ts";
 import { PASS, type RouteHandler } from "../../../server/routes/pass.ts";
-import { USAGE_REFUSAL, type UsageAccess } from "./access.ts";
+import { USAGE_REFUSAL, type RowFilter, type UsageAccess } from "./access.ts";
 import { insightsMemo, ledgerStamp } from "./insights-memo.ts";
 
 export const INSIGHTS_PATH = "/api/growth99/usage/insights";
@@ -20,6 +21,13 @@ export function botSeries(rows: readonly UsageRow[], ids: readonly string[], ran
     costUsd: bucket.costUsd,
     tokens: bucket.input + bucket.cachedInput + bucket.output,
   }))]));
+}
+
+/** One period's charts from the rows `filter` keeps, added up a batch at a time so the server gets on with other work. */
+export async function scopedInsights(dataDir: string, read: { from: Date; to: Date }, filter: RowFilter, period: { from: string; to: string }, timeZone: string): Promise<UsageInsights> {
+  const insights = createInsights(period, timeZone);
+  for await (const rows of usageRows(dataDir, read)) for (const row of filter(rows)) insights.add(row);
+  return insights.result();
 }
 
 export function seriesIds(value: string | null): string[] | null {
@@ -43,13 +51,13 @@ export function createScopedInsightsRoutes(deps: { dataDir: string; access: Usag
     const stamp = ledgerStamp(deps.dataDir, range);
     const ids = seriesIds(url.searchParams.get("bots"));
     if (ids) {
-      const bots = insightsMemo.get(`series|${deps.dataDir}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
-        () => botSeries(filter(readUsage(deps.dataDir, range)), ids, { from, to }, timeZone));
+      const bots = await insightsMemo.get(`series|${deps.dataDir}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
+        async () => botSeries(filter(await readUsage(deps.dataDir, range)), ids, { from, to }, timeZone));
       res.setHeader("cache-control", "no-store");
       return json(res, 200, { bots });
     }
-    const summary = insightsMemo.get(`scoped|${deps.dataDir}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
-      () => summarizeInsights(filter(readUsage(deps.dataDir, range)), { from, to }, timeZone));
+    const summary = await insightsMemo.get(`scoped|${deps.dataDir}|${deps.access.scopeKey(auth)}|${url.search}`, stamp,
+      () => scopedInsights(deps.dataDir, range, filter, { from, to }, timeZone));
     res.setHeader("cache-control", "no-store");
     return json(res, 200, summary);
   };

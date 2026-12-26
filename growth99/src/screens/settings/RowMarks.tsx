@@ -57,7 +57,7 @@ const SPECS: Spec[] = [
   { page: "features", find: feature("groupChats"), icon: ICONS.team, group: "app" },
   { page: "features", find: (row) => row.querySelector('[data-growth99="group-chats-switch"]') !== null, icon: ICONS.team, group: "app" },
   { page: "features", find: feature("promotions"), icon: ICONS.flag, group: "app" },
-  { page: "features", find: () => true, group: "app" },
+  { page: "features", find: (row) => row.closest('[data-settings-block="features"]') !== null, group: "app" },
   { page: "general", find: titled("settings.followUp.title"), tag: "follow-up" },
   { page: "appearance", find: titled("settings.userBubbles.simpleTitle"), line: "Your bubbles take the color of the bot you are talking to." },
   { page: "general", find: titled("settings.deviceNotifications.title"), icon: ICONS.bell },

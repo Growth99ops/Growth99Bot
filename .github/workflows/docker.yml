@@ -13,7 +13,9 @@ on:
       - deploy/**
       - server/**
       - src/**
+      - shared/escape-attribute.ts
       - enterprise/**
+      - scripts/bundle-ascii.mjs
       # growth99: the fork's code, and shared files the app and server bundle (growth99/CUSTOMIZATIONS.md)
       - growth99/**
       - shared/**
@@ -23,6 +25,10 @@ on:
       - package.json
       - pnpm-lock.yaml
       - .github/workflows/docker.yml
+      # .dockerignore keeps these out of the image.
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!**/*.test.mjs"
   pull_request:
     # The bots' sandbox and what runs in it get the real box (the smoke below) before they merge, not after.
     paths:
@@ -36,6 +42,9 @@ on:
       - shared/bot-sandbox.ts
       - connector/profiles/**
       - .github/workflows/docker.yml
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!**/*.test.mjs"
 
 permissions:
   contents: read

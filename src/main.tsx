@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  previewBrowserSignIn, readSessionState, rememberTeamSignIn, takeBrowserSignInFromLocation, takePairingCodeFromLocation, takeInvitedEmailFromLocation,
+  previewBrowserSignIn, rememberTeamSignIn, takeBrowserSignInFromLocation, takePairingCodeFromLocation, takeInvitedEmailFromLocation,
 } from "./lib/session";
+import { readSharedSessionState } from "./lib/shared-session";
 import { bootstrapBrand, productName } from "./lib/brand";
 // growth99: the fork's customizations (growth99/README.md).
 import { bootstrapCustomTitle } from "../growth99/src/custom-title";
@@ -73,7 +74,7 @@ async function chooseRoot(): Promise<React.ReactNode> {
     }
     return framed(<PairPage initialCode={takePairingCodeFromLocation()} initialEmail={takeInvitedEmailFromLocation()} />);
   }
-  const session = await readSessionState();
+  const session = await readSharedSessionState();
   if (session.kind === "unauthenticated") {
     if (session.errorKey === "serverError.auth.teamLeft" || session.error === TEAM_LEFT_REFUSAL) {
       signInGateShown("team_left");
