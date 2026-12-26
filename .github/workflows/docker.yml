@@ -126,7 +126,9 @@ jobs:
         # growth99: the real meeting bot, Chrome, sound and Whisper, with no network, so nothing outside is used.
         run: |
           set -euo pipefail
-          docker run --rm --init --shm-size=512m --network none -v "$PWD:/repo:ro" openmausbot:ci node /repo/growth99/testing/pretend-meetings.ts
+          # The sources import zod, which the image has only inside its bundle.
+          npm install --silent --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/pretend" "zod@$(jq -r '.dependencies.zod // .devDependencies.zod' package.json)"
+          docker run --rm --init --shm-size=512m --network none -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/pretend/node_modules:/node_modules:ro" openmausbot:ci node /repo/growth99/testing/pretend-meetings.ts
       - name: Prove the server never binds a public interface
         # The loopback-trust model is the auth model, so the image must keep
         # the server unreachable from the container's own network. Probe from a
